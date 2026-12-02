@@ -238,10 +238,12 @@ def test_seed_database_users_have_secure_hashes(app):
     seed_database()
 
     for email, plain_pw in [
-        ('admin@intellitrack.dev', 'admin123'),
-        ('dev@intellitrack.dev', 'dev123'),
-        ('sarah@intellitrack.dev', 'dev123'),
-        ('reporter@intellitrack.dev', 'reporter123'),
+        ('saisanath@intellitrack.dev', 'admin123'),
+        ('hanvith@intellitrack.dev', 'dev123'),
+        ('aathilakshmi@intellitrack.dev', 'dev123'),
+        ('deepanshu@intellitrack.dev', 'dev123'),
+        ('lahari@intellitrack.dev', 'reporter123'),
+        ('aakash@intellitrack.dev', 'reporter123'),
     ]:
         user = User.query.filter_by(email=email).first()
         assert user is not None, f"User {email} not found"

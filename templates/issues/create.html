@@ -60,6 +60,12 @@
                             {% for t in valid_types %}<option value="{{ t }}">{{ t|replace('_',' ')|title }}</option>{% endfor %}
                         </select>
                     </div>
+                    {% if current_user.is_reporter %}
+                    <p class="form-hint" id="autoTriageNote" style="margin:0 0 12px">
+                        Severity, priority and the assigned developer are set automatically by IntelliTrack
+                        from your description and the team's current workload.
+                    </p>
+                    {% else %}
                     <div class="form-group">
                         <label class="form-label" for="severity">Severity</label>
                         <select id="severity" name="severity" class="form-select">
@@ -72,6 +78,7 @@
                             {% for p in valid_priorities %}<option value="{{ p }}" {{ 'selected' if p == 'medium' }}>{{ p|title }}</option>{% endfor %}
                         </select>
                     </div>
+                    {% endif %}
                     <div class="form-group">
                         <label class="form-label" for="category">Category</label>
                         <select id="category" name="category" class="form-select">
@@ -88,8 +95,10 @@
                         <input type="text" id="environment" name="environment" class="form-input" placeholder="e.g. Chrome 120, Windows 11">
                     </div>
 
+                    {% if not current_user.is_reporter %}
                     <button type="button" class="btn btn-secondary btn-block" id="getSuggestionsBtn" style="margin-bottom:12px">Suggest Classification</button>
                     <div id="suggestionsPanel" class="suggestions-panel" style="display:none"></div>
+                    {% endif %}
                 </div>
             </div>
             <div class="form-actions-sidebar">

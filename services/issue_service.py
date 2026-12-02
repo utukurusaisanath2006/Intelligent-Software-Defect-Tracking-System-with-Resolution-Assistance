@@ -159,8 +159,8 @@ class IssueService:
         return Issue.query.filter_by(issue_key=key).first()
 
     @staticmethod
-    def assign_issue(issue, assignee, actor):
-        """Assign or reassign an issue."""
+    def assign_issue(issue, assignee, actor, details=None):
+        """Assign or reassign an issue. ``details`` overrides the activity text (e.g. auto-assignment)."""
         old_assignee_name = issue.assignee.full_name if issue.assignee else 'Unassigned'
         new_assignee_name = assignee.full_name if assignee else 'Unassigned'
 
@@ -180,7 +180,7 @@ class IssueService:
             field_name='assignee',
             old_value=old_assignee_name,
             new_value=new_assignee_name,
-            details=f"Issue assigned to {new_assignee_name}",
+            details=details or f"Issue assigned to {new_assignee_name}",
         )
         db.session.add(activity)
 
@@ -224,9 +224,23 @@ class IssueService:
 
     @staticmethod
     def get_similar_issues(issue, limit=5):
-        """Find similar issues using text matching on title and description."""
+        """Find similar issues: TF-IDF cosine similarity, keyword matching as the fallback."""
         if not issue.title:
             return []
+
+        from services import ml_service
+        ranked = ml_service.find_similar(issue, limit=limit)
+        if ranked is not None:
+            if not ranked:
+                return []
+            by_id = {i.id: i for i in Issue.query.filter(Issue.id.in_([r[0] for r in ranked])).all()}
+            results = []
+            for issue_id, score in ranked:
+                match = by_id.get(issue_id)
+                if match is not None:
+                    match.similarity = round(score, 3)
+                    results.append(match)
+            return results
 
         words = issue.title.lower().split()
         # Use significant words (>3 chars)

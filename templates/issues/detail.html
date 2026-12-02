@@ -17,12 +17,97 @@
     <span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span>
     <span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span>
     <span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span>
+    {% if assignment_lock %}<span class="badge badge-critical" title="Force-assigned by {{ assignment_lock.locked_by.full_name }}">Locked to assignee</span>{% endif %}
 </div>
 {% endblock %}
 
 {% block content %}
 <div class="issue-detail-layout">
     <div class="issue-main">
+        {% if suggestions and suggestions.risk and not current_user.is_reporter %}
+        {% set risk = suggestions.risk %}
+        <!-- ML Risk Analysis -->
+        <div class="card risk-card" id="risk-card" data-level="{{ risk.level }}" data-score="{{ risk.score }}">
+            <div class="card-header risk-header">
+                <h3>ML Risk Analysis</h3>
+                <button type="button" class="btn btn-secondary btn-sm" id="riskReplay">Replay analysis</button>
+            </div>
+            <div class="card-body">
+                <div class="risk-layout">
+                    <ol class="risk-steps">
+                        <li class="risk-step" data-running="Reading the report…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Report analysed</span><span class="risk-step-status">{{ risk.words }} words</span></div>
+                        </li>
+                        <li class="risk-step" data-running="Scoring with the severity model…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Severity model</span><span class="risk-step-status">{{ 'text classifier' if risk.probabilities else 'unavailable' }}</span></div>
+                            {% if risk.probabilities %}
+                            <div class="risk-step-detail">
+                                {% for p in risk.probabilities %}
+                                <div class="risk-bar">
+                                    <span class="risk-bar-label">{{ p.severity|title }}</span>
+                                    <div class="risk-bar-track"><div class="risk-bar-fill sev-{{ p.severity }}" style="--w: {{ (p.probability * 100)|round(1) }}%"></div></div>
+                                    <span class="risk-bar-value mono">{{ (p.probability * 100)|round|int }}%</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                        <li class="risk-step" data-running="Checking escalation rules…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Escalation rules</span><span class="risk-step-status">{{ risk.critical_hits|length }} critical indicator{{ '' if risk.critical_hits|length == 1 else 's' }}</span></div>
+                            {% if risk.critical_hits %}
+                            <div class="risk-step-detail risk-chips">
+                                {% for kw in risk.critical_hits %}<span class="risk-chip">{{ kw }}</span>{% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                        <li class="risk-step" data-running="Comparing with other tickets…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Compared with {{ risk.compared }} ticket{{ '' if risk.compared == 1 else 's' }}</span><span class="risk-step-status">{{ risk.duplicates }} likely duplicate{{ '' if risk.duplicates == 1 else 's' }}</span></div>
+                            {% if risk.nearest %}
+                            <div class="risk-step-detail">
+                                {% for n in risk.nearest %}
+                                <div class="risk-row">
+                                    <a href="{{ url_for('issues.view_issue', key=n.key) }}" class="mono">{{ n.key }}</a>
+                                    <span class="risk-row-title">{{ n.title|truncate(42) }}</span>
+                                    <span class="badge badge-severity badge-{{ n.severity }}">{{ n.severity|title }}</span>
+                                    <span class="mono {{ 'risk-dup' if n.duplicate else 'text-muted' }}" title="TF-IDF cosine similarity">{{ '%.2f'|format(n.similarity) }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                        <li class="risk-step" data-running="Checking team workload…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Team workload</span><span class="risk-step-status">{{ risk.team|length }} developer{{ '' if risk.team|length == 1 else 's' }} compared</span></div>
+                            {% if risk.team %}
+                            {% set max_load = (risk.team|map(attribute='load')|max) or 1 %}
+                            <div class="risk-step-detail">
+                                {% for t in risk.team %}
+                                <div class="risk-bar{{ ' risk-bar-owner' if t.assigned }}">
+                                    <span class="risk-bar-label">{{ t.name }}{% if t.assigned %} ★{% endif %}</span>
+                                    <div class="risk-bar-track"><div class="risk-bar-fill risk-load" style="--w: {{ ((t.load / max_load) * 100)|round(1) if max_load else 0 }}%"></div></div>
+                                    <span class="risk-bar-value mono" title="weighted workload / open issues">{{ '%g'|format(t.load) }} · {{ t.open_count }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                    </ol>
+                    <div class="risk-verdict risk-{{ risk.level }}">
+                        <div class="risk-gauge" style="--p: {{ risk.score }}">
+                            <div class="risk-gauge-inner"><span class="risk-score mono" data-target="{{ risk.score }}">{{ risk.score }}</span><span class="risk-score-of">/100</span></div>
+                        </div>
+                        <div class="risk-label">{{ risk.label }}</div>
+                        <div class="risk-badges">
+                            <span class="badge badge-severity badge-{{ risk.severity }}">{{ risk.severity|title }}</span>
+                            <span class="badge badge-priority badge-{{ risk.priority }}">{{ risk.priority|title }}</span>
+                        </div>
+                        <ul class="risk-factors">
+                            {% for f in risk.factors %}<li>{{ f }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
         <!-- Description -->
         <div class="card">
             <div class="card-header"><h3>Description</h3></div>
@@ -147,6 +232,80 @@
         </div>
         {% endif %}
 
+        <!-- Assignment & Transfers -->
+        {% if not current_user.is_reporter and (issue.assignee_id or current_user.is_admin) %}
+        <div class="card" id="assignment-card">
+            <div class="card-header"><h3>Assignment &amp; Transfers</h3></div>
+            <div class="card-body">
+                {% if assignment_lock %}
+                <p style="margin:0 0 8px"><span class="badge badge-critical">Locked</span>
+                    Force-assigned by <strong>{{ assignment_lock.locked_by.full_name }}</strong>.
+                    {{ issue.assignee.full_name if issue.assignee else 'The assignee' }} has to work on this and cannot transfer it.</p>
+                {% if assignment_lock.reason %}<p class="text-muted text-sm" style="margin:0 0 8px">Reason: {{ assignment_lock.reason }}</p>{% endif %}
+                {% endif %}
+
+                {% if pending_transfer %}
+                <div style="margin-bottom:10px">
+                    <p style="margin:0 0 6px"><strong>Transfer pending:</strong>
+                        {{ pending_transfer.from_user.full_name }} → {{ pending_transfer.to_user.full_name }}</p>
+                    <p class="text-muted text-sm" style="margin:0 0 8px">Reason: {{ pending_transfer.reason }}</p>
+                    {% if current_user.id == pending_transfer.to_user_id %}
+                    <form method="POST" action="{{ url_for('issues.respond_transfer', key=issue.issue_key, req_id=pending_transfer.id, action='accept') }}" style="margin-bottom:6px">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary btn-sm btn-block">Accept — take this issue</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('issues.respond_transfer', key=issue.issue_key, req_id=pending_transfer.id, action='decline') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="note" class="form-input form-input-sm" placeholder="Optional note (why not)" style="margin-bottom:6px">
+                        <button type="submit" class="btn btn-secondary btn-sm btn-block">Decline</button>
+                    </form>
+                    {% elif current_user.id == pending_transfer.from_user_id or current_user.is_admin %}
+                    <form method="POST" action="{{ url_for('issues.respond_transfer', key=issue.issue_key, req_id=pending_transfer.id, action='cancel') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary btn-sm btn-block">Cancel request</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% elif current_user.id == issue.assignee_id and current_user.is_developer and not assignment_lock and issue.is_open %}
+                {% if transfer_targets %}
+                <form method="POST" action="{{ url_for('issues.request_transfer', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="form-label" for="to_user_id">Ask another developer to take over</label>
+                    <select id="to_user_id" name="to_user_id" class="form-select form-select-sm" style="margin-bottom:6px" required>
+                        {% for u in transfer_targets %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}
+                    </select>
+                    <input type="text" name="reason" class="form-input form-input-sm" placeholder="Reason (required)" required style="margin-bottom:6px">
+                    <button type="submit" class="btn btn-secondary btn-sm btn-block">Request transfer</button>
+                </form>
+                {% else %}
+                <p class="text-muted text-sm" style="margin:0">No other developers on this project to transfer to.</p>
+                {% endif %}
+                {% elif not assignment_lock and not current_user.is_admin %}
+                <p class="text-muted text-sm" style="margin:0">Only {{ issue.assignee.full_name }} can request a transfer.</p>
+                {% endif %}
+
+                {% if current_user.is_admin %}
+                {% if assignment_lock or pending_transfer %}<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">{% endif %}
+                <form method="POST" action="{{ url_for('issues.force_assign', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="form-label" for="force_assignee">Force-assign (no transfers allowed)</label>
+                    <select id="force_assignee" name="assignee_id" class="form-select form-select-sm" style="margin-bottom:6px" required>
+                        {% for u in project_developers %}<option value="{{ u.id }}" {{ 'selected' if issue.assignee_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
+                    </select>
+                    <input type="text" name="reason" class="form-input form-input-sm" placeholder="Reason (optional)" style="margin-bottom:6px">
+                    <button type="submit" class="btn btn-primary btn-sm btn-block">Force-assign &amp; lock</button>
+                </form>
+                {% if assignment_lock %}
+                <form method="POST" action="{{ url_for('issues.unlock_assignment', key=issue.issue_key) }}" style="margin-top:6px">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-secondary btn-sm btn-block">Remove lock</button>
+                </form>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Issue Details -->
         <div class="card">
             <div class="card-header"><h3>Metadata</h3></div>
@@ -156,13 +315,19 @@
                     <span class="detail-label">Assignee</span>
                     <span>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</span>
                 </div>
-                {% if current_user.is_admin or current_user.is_developer %}
+                {% if current_user.is_admin %}
                 <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" class="detail-row-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <select name="assignee_id" class="form-select form-select-sm" onchange="this.form.submit()">
                         <option value="">Unassigned</option>
                         {% for u in assignable_users %}<option value="{{ u.id }}" {{ 'selected' if issue.assignee_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
                     </select>
+                </form>
+                {% elif current_user.is_developer and not issue.assignee_id %}
+                <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" class="detail-row-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="assignee_id" value="{{ current_user.id }}">
+                    <button type="submit" class="btn btn-secondary btn-sm btn-block">Assign to me</button>
                 </form>
                 {% endif %}
                 <div class="detail-row"><span class="detail-label">Reporter</span><span>{{ issue.reporter.full_name if issue.reporter else '—' }}</span></div>
@@ -230,6 +395,8 @@
                     <h4>Automated Classification</h4>
                     <p><strong>Category:</strong> {{ suggestions.classification.suggested_category|replace('_',' ')|title }} <span class="text-muted">({{ suggestions.classification.category_confidence|int }}% confidence)</span></p>
                     <p class="text-muted text-sm">{{ suggestions.classification.category_reason }}</p>
+                    <p style="margin-top:6px"><strong>Suggested Severity:</strong> {{ suggestions.classification.suggested_severity|title }}</p>
+                    <p class="text-muted text-sm">{{ suggestions.classification.severity_reason }}</p>
                     <p style="margin-top:6px"><strong>Recommended Priority:</strong> {{ suggestions.classification.suggested_priority|title }}</p>
                     <p class="text-muted text-sm">{{ suggestions.classification.priority_reason }}</p>
                 </div>
@@ -241,6 +408,19 @@
                         {% endfor %}
                     </ol>
                 </div>
+                {% if suggestions.assignment_ranking and not current_user.is_reporter %}
+                <div class="suggestion-section">
+                    <h4>Developer Fit (workload + past work)</h4>
+                    {% for r in suggestions.assignment_ranking %}
+                    <div class="related-issue">
+                        <strong>{{ r.name }}</strong>
+                        {% if issue.assignee_id == r.user_id %}<span class="badge badge-active">Assigned</span>{% endif %}
+                        <span class="text-muted text-sm">{{ r.reason }}</span>
+                        <span class="mono" title="Fit score (0-1)">{{ '%.2f'|format(r.score) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
                 {% if suggestions.related_issues %}
                 <div class="suggestion-section">
                     <h4>Potential Duplicates &amp; Related</h4>
@@ -248,6 +428,7 @@
                     <div class="related-issue">
                         <a href="{{ url_for('issues.view_issue', key=ri.issue_key) }}" class="mono">{{ ri.issue_key }}</a>
                         <span>{{ ri.title|truncate(35) }}</span>
+                        {% if ri.similarity %}<span class="text-muted mono" title="TF-IDF cosine similarity">{{ '%.2f'|format(ri.similarity) }}</span>{% endif %}
                         <span class="badge badge-status badge-{{ ri.status|replace('_','-') }}">{{ ri.status|replace('_',' ')|title }}</span>
                     </div>
                     {% endfor %}
@@ -259,4 +440,5 @@
     </div>
 </div>
 {% endblock %}
-{% block extra_scripts %}<script src="{{ url_for('static', filename='js/issues.js') }}"></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/risk.css') }}">{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/issues.js') }}"></script><script src="{{ url_for('static', filename='js/risk.js') }}"></script>{% endblock %}

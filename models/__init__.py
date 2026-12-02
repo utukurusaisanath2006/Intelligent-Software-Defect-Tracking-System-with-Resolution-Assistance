@@ -9,8 +9,10 @@ from models.attachment import Attachment
 from models.sprint import Sprint
 from models.release import Release
 from models.notification import Notification
+from models.assignment import AssignmentLock, TransferRequest
 
 __all__ = [
     'User', 'Project', 'ProjectMembership', 'Issue', 'Comment',
     'Activity', 'Attachment', 'Sprint', 'Release', 'Notification',
+    'AssignmentLock', 'TransferRequest',
 ]

@@ -165,6 +165,20 @@ class ResolutionAssistant:
         # Get related issues
         related_issues = IssueService.get_similar_issues(issue, limit=5)
 
+        from services.assignment_service import AssignmentService
+        from services import risk_service
+        ranking = AssignmentService.rank(issue)
+        risk = risk_service.analyze(issue, classification, ranking)
+        assignment_ranking = [
+            {
+                'name': r['user'].full_name,
+                'user_id': r['user'].id,
+                'score': r['score'],
+                'reason': r['reason'],
+            }
+            for r in ranking
+        ]
+
         return {
             'classification': classification,
             'debugging_steps': debugging_steps,
@@ -176,9 +190,13 @@ class ResolutionAssistant:
                     'status': ri.status,
                     'severity': ri.severity,
                     'resolution_notes': ri.resolution_notes or '',
+                    'root_cause': ri.root_cause or '',
+                    'similarity': getattr(ri, 'similarity', None),
                 }
                 for ri in related_issues
             ],
+            'assignment_ranking': assignment_ranking,
+            'risk': risk,
             'has_suggestions': True,
         }
 

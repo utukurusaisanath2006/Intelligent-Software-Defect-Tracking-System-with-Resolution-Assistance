@@ -1,0 +1,40 @@
+{
+  "overall": {
+    "pairs": 1021,
+    "keyword@5": 0.008,
+    "tfidf@1": 0.345,
+    "tfidf@5": 0.519,
+    "tfidf@10": 0.586
+  },
+  "per_project": {
+    "hadoop": {
+      "pairs": 126,
+      "keyword@5": 0.008,
+      "tfidf@1": 0.452,
+      "tfidf@5": 0.698,
+      "tfidf@10": 0.762
+    },
+    "hbase": {
+      "pairs": 107,
+      "keyword@5": 0.009,
+      "tfidf@1": 0.374,
+      "tfidf@5": 0.533,
+      "tfidf@10": 0.626
+    },
+    "spark": {
+      "pairs": 496,
+      "keyword@5": 0.002,
+      "tfidf@1": 0.284,
+      "tfidf@5": 0.438,
+      "tfidf@10": 0.504
+    },
+    "cassandra": {
+      "pairs": 292,
+      "keyword@5": 0.017,
+      "tfidf@1": 0.39,
+      "tfidf@5": 0.575,
+      "tfidf@10": 0.634
+    }
+  },
+  "note": "recall of the known duplicate among the top-k results"
+}

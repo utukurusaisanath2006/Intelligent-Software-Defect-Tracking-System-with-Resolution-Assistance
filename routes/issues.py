@@ -154,8 +154,13 @@ def create_issue():
         )
 
         category = request.form.get('category') or classification['suggested_category']
-        severity = request.form.get('severity') or classification['suggested_severity']
-        priority = request.form.get('priority') or classification['suggested_priority']
+        if current_user.is_reporter:
+            # Reporters describe the problem; severity and priority are always classified.
+            severity = classification['suggested_severity']
+            priority = classification['suggested_priority']
+        else:
+            severity = request.form.get('severity') or classification['suggested_severity']
+            priority = request.form.get('priority') or classification['suggested_priority']
 
         data = {
             'title': title,
@@ -172,6 +177,11 @@ def create_issue():
         }
 
         issue = IssueService.create_issue(data, reporter=current_user, project=project)
+
+        auto_assigned = None
+        if current_app.config.get('AUTO_ASSIGN', True):
+            from services.assignment_service import AssignmentService
+            auto_assigned = AssignmentService.auto_assign(issue, actor=current_user)
 
         # Handle file attachment if provided
         file = request.files.get('attachment')
@@ -195,7 +205,14 @@ def create_issue():
                 db.session.add(attachment)
                 db.session.commit()
 
-        flash(f'Issue {issue.issue_key} was created successfully.', 'success')
+        if auto_assigned:
+            flash(
+                f'Issue {issue.issue_key} was created, classified as {issue.severity} / {issue.priority} '
+                f'and assigned to {auto_assigned["user"].full_name}.',
+                'success',
+            )
+        else:
+            flash(f'Issue {issue.issue_key} was created successfully.', 'success')
         return redirect(url_for('issues.view_issue', key=issue.issue_key))
 
     return render_template(
@@ -226,6 +243,7 @@ def view_issue(key):
     suggestions = ResolutionAssistant.get_suggestions(issue)
 
     # Assignable users (developers & admins in project)
+    from services.transfer_service import TransferService
     assignable_users = User.query.join(ProjectMembership).filter(
         ProjectMembership.project_id == issue.project_id,
         User.role.in_(['developer', 'admin']),
@@ -249,6 +267,10 @@ def view_issue(key):
         available_transitions=available_transitions,
         suggestions=suggestions,
         assignable_users=assignable_users,
+        assignment_lock=TransferService.lock_for(issue),
+        pending_transfer=TransferService.pending_for(issue),
+        transfer_targets=TransferService.transfer_targets(issue),
+        project_developers=TransferService.project_developers(issue.project_id),
         sprints=sprints,
         releases=releases,
         valid_statuses=Issue.VALID_STATUSES,
@@ -334,8 +356,111 @@ def assign_issue(key):
     assignee_id = request.form.get('assignee_id', type=int)
     assignee = User.query.get(assignee_id) if assignee_id else None
 
-    IssueService.assign_issue(issue, assignee, actor=current_user)
+    from services.transfer_service import TransferService, AssignmentControlError
+    try:
+        if current_user.is_admin:
+            TransferService.admin_assign(issue, assignee, current_user)
+        elif assignee is not None and assignee.id == current_user.id:
+            TransferService.take(issue, current_user)
+        else:
+            raise AssignmentControlError(
+                'Developers cannot reassign issues directly. The assignee can send a transfer request instead.')
+    except AssignmentControlError as e:
+        flash(str(e), 'error')
+        return redirect(url_for('issues.view_issue', key=key))
+
     flash(f'Issue assigned to {assignee.full_name if assignee else "Unassigned"}.', 'success')
+    return redirect(url_for('issues.view_issue', key=key))
+
+
+def _issue_or_404(key):
+    issue = IssueService.get_issue_by_key(key)
+    if not issue:
+        abort(404)
+    if not check_project_access(issue.project_id):
+        abort(403)
+    return issue
+
+
+def _transfer_request_or_404(issue, req_id):
+    from models.assignment import TransferRequest
+    req = TransferRequest.query.get(req_id)
+    if not req or req.issue_id != issue.id:
+        abort(404)
+    return req
+
+
+@issues_bp.route('/<key>/force-assign', methods=['POST'])
+@login_required
+def force_assign(key):
+    """Admin: assign and lock, so the developer has to work on it themselves."""
+    issue = _issue_or_404(key)
+    if not current_user.is_admin:
+        abort(403)
+    from services.transfer_service import TransferService, AssignmentControlError
+    assignee_id = request.form.get('assignee_id', type=int)
+    assignee = User.query.get(assignee_id) if assignee_id else None
+    try:
+        TransferService.force_assign(issue, assignee, current_user, request.form.get('reason', ''))
+        flash(f'{issue.issue_key} force-assigned to {assignee.full_name}. They cannot transfer it.', 'success')
+    except AssignmentControlError as e:
+        flash(str(e), 'error')
+    return redirect(url_for('issues.view_issue', key=key))
+
+
+@issues_bp.route('/<key>/unlock', methods=['POST'])
+@login_required
+def unlock_assignment(key):
+    """Admin: remove the assignment lock."""
+    issue = _issue_or_404(key)
+    if not current_user.is_admin:
+        abort(403)
+    from services.transfer_service import TransferService, AssignmentControlError
+    try:
+        TransferService.unlock(issue, current_user)
+        flash('Assignment lock removed.', 'success')
+    except AssignmentControlError as e:
+        flash(str(e), 'error')
+    return redirect(url_for('issues.view_issue', key=key))
+
+
+@issues_bp.route('/<key>/transfer', methods=['POST'])
+@login_required
+def request_transfer(key):
+    """Assignee asks another developer to take the issue over."""
+    issue = _issue_or_404(key)
+    from services.transfer_service import TransferService, AssignmentControlError
+    target_id = request.form.get('to_user_id', type=int)
+    target = User.query.get(target_id) if target_id else None
+    try:
+        TransferService.request_transfer(issue, current_user, target, request.form.get('reason', ''))
+        flash(f'Transfer request sent to {target.full_name}.', 'success')
+    except AssignmentControlError as e:
+        flash(str(e), 'error')
+    return redirect(url_for('issues.view_issue', key=key))
+
+
+@issues_bp.route('/<key>/transfer/<int:req_id>/<action>', methods=['POST'])
+@login_required
+def respond_transfer(key, req_id, action):
+    """Accept, decline or cancel a transfer request."""
+    issue = _issue_or_404(key)
+    req = _transfer_request_or_404(issue, req_id)
+    from services.transfer_service import TransferService, AssignmentControlError
+    try:
+        if action == 'accept':
+            TransferService.accept(req, current_user)
+            flash(f'You now own {issue.issue_key}.', 'success')
+        elif action == 'decline':
+            TransferService.decline(req, current_user, request.form.get('note', ''))
+            flash('Transfer declined.', 'success')
+        elif action == 'cancel':
+            TransferService.cancel(req, current_user)
+            flash('Transfer request cancelled.', 'success')
+        else:
+            abort(404)
+    except AssignmentControlError as e:
+        flash(str(e), 'error')
     return redirect(url_for('issues.view_issue', key=key))
 
 
@@ -404,6 +529,11 @@ def update_issue(key):
         'root_cause': request.form.get('root_cause', issue.root_cause),
         'resolution_notes': request.form.get('resolution_notes', issue.resolution_notes),
     }
+
+    if current_user.is_reporter:
+        # Severity and priority are set by classification and triage, not by the reporter.
+        data['severity'] = issue.severity
+        data['priority'] = issue.priority
 
     sprint_id = request.form.get('sprint_id', type=int)
     if sprint_id != issue.sprint_id:

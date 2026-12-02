@@ -104,6 +104,34 @@ class ClassificationService:
             suggested_severity = 'minor'
             severity_reason = "No specific severity indicators detected; defaulting to minor"
 
+        # Hybrid severity. A trained text model (TF-IDF + logistic regression with
+        # severity-aware class weights) decides; an explicit critical keyword always escalates
+        # to critical because missing a critical defect costs more than over-flagging one
+        # (validated: macro-F1 unchanged, critical recall up). Rules alone are the fallback.
+        severity_source = 'rules'
+        ml_severity = None
+        from services import ml_service
+        ml_prediction = ml_service.predict_severity(title, description)
+        critical_hits = [kw for kw in cls.SEVERITY_KEYWORDS['critical'] if kw in text]
+        if ml_prediction:
+            ml_severity = ml_prediction
+            suggested_severity = ml_prediction['severity']
+            severity_source = 'ml'
+            severity_reason = (
+                f"Text model suggests {suggested_severity} (score {ml_prediction['score']:.2f}). "
+                "Trained on real bug reports; a suggestion, not a verdict."
+            )
+        if critical_hits:
+            if ml_prediction and ml_prediction['severity'] != 'critical':
+                severity_reason = (
+                    f"Critical indicators found ({', '.join(critical_hits[:4])}); escalated to critical. "
+                    f"Text model alone suggested {ml_prediction['severity']} (score {ml_prediction['score']:.2f})."
+                )
+            else:
+                severity_reason = f"Severity indicators found: {', '.join(critical_hits[:4])}"
+            suggested_severity = 'critical'
+            severity_source = 'rules_escalation' if ml_prediction else 'rules'
+
         # Priority from matrix
         suggested_priority = cls.get_priority_from_severity(suggested_severity, issue_type)
         priority_reason = f"Based on {suggested_severity} severity and {issue_type} type"
@@ -114,6 +142,8 @@ class ClassificationService:
             'category_reason': category_reason,
             'suggested_severity': suggested_severity,
             'severity_reason': severity_reason,
+            'severity_source': severity_source,
+            'ml_severity': ml_severity,
             'suggested_priority': suggested_priority,
             'priority_reason': priority_reason,
         }

@@ -1,0 +1,249 @@
+{
+  "grid_validation": [
+    {
+      "alpha": 0.25,
+      "C": 1.0,
+      "val_macro_f1": 0.29028367180654635,
+      "val_critical_recall": 0.055865921787709494
+    },
+    {
+      "alpha": 0.25,
+      "C": 4.0,
+      "val_macro_f1": 0.3405206055464827,
+      "val_critical_recall": 0.0782122905027933
+    },
+    {
+      "alpha": 0.5,
+      "C": 1.0,
+      "val_macro_f1": 0.3261422995301115,
+      "val_critical_recall": 0.10614525139664804
+    },
+    {
+      "alpha": 0.5,
+      "C": 4.0,
+      "val_macro_f1": 0.356886475229771,
+      "val_critical_recall": 0.11731843575418995
+    },
+    {
+      "alpha": 0.75,
+      "C": 1.0,
+      "val_macro_f1": 0.37055361659678354,
+      "val_critical_recall": 0.19553072625698323
+    },
+    {
+      "alpha": 0.75,
+      "C": 4.0,
+      "val_macro_f1": 0.37985675864203705,
+      "val_critical_recall": 0.1787709497206704
+    },
+    {
+      "alpha": 1.0,
+      "C": 1.0,
+      "val_macro_f1": 0.3849622340306541,
+      "val_critical_recall": 0.3407821229050279
+    },
+    {
+      "alpha": 1.0,
+      "C": 4.0,
+      "val_macro_f1": 0.3841408676601755,
+      "val_critical_recall": 0.20670391061452514
+    }
+  ],
+  "chosen": {
+    "alpha": 1.0,
+    "C": 1.0,
+    "val_macro_f1": 0.3849622340306541,
+    "val_critical_recall": 0.3407821229050279
+  },
+  "test": {
+    "macro_f1": 0.39470146279710283,
+    "accuracy": 0.6840518006031577,
+    "critical_precision": 0.15637860082304528,
+    "critical_recall": 0.4245810055865922,
+    "critical_f1": 0.22857142857142856,
+    "per_class_f1": {
+      "critical": 0.22857142857142856,
+      "major": 0.8073017408123792,
+      "minor": 0.4007525870178739,
+      "trivial": 0.14218009478672985
+    },
+    "per_class_recall": {
+      "critical": 0.4245810055865922,
+      "major": 0.8018731988472623,
+      "minor": 0.3669250645994832,
+      "trivial": 0.11278195488721804
+    },
+    "macro_f1_ci95": [
+      0.37448306803385467,
+      0.4183374823539477
+    ]
+  },
+  "baselines_test": {
+    "E1_unweighted": {
+      "macro_f1": 0.2792138491340362,
+      "accuracy": 0.7528827390455917,
+      "critical_precision": 0.5,
+      "critical_recall": 0.00558659217877095,
+      "critical_f1": 0.011049723756906077,
+      "per_class_f1": {
+        "critical": 0.011049723756906077,
+        "major": 0.856479527226678,
+        "minor": 0.24932614555256064,
+        "trivial": 0.0
+      },
+      "per_class_recall": {
+        "critical": 0.00558659217877095,
+        "major": 0.9745437079731027,
+        "minor": 0.15934539190353145,
+        "trivial": 0.0
+      }
+    },
+    "E2_balanced": {
+      "macro_f1": 0.4008217517138781,
+      "accuracy": 0.6409437644136953,
+      "critical_precision": 0.17737789203084833,
+      "critical_recall": 0.3854748603351955,
+      "critical_f1": 0.24295774647887325,
+      "per_class_f1": {
+        "critical": 0.24295774647887325,
+        "major": 0.7660749506903353,
+        "minor": 0.4386347131445171,
+        "trivial": 0.15561959654178675
+      },
+      "per_class_recall": {
+        "critical": 0.3854748603351955,
+        "major": 0.6995677233429395,
+        "minor": 0.5202411714039621,
+        "trivial": 0.20300751879699247
+      }
+    },
+    "majority_class": {
+      "macro_f1": 0.21242730333639426,
+      "accuracy": 0.7386907929749867,
+      "critical_precision": 0.0,
+      "critical_recall": 0.0,
+      "critical_f1": 0.0,
+      "per_class_f1": {
+        "critical": 0.0,
+        "major": 0.849709213345577,
+        "minor": 0.0,
+        "trivial": 0.0
+      },
+      "per_class_recall": {
+        "critical": 0.0,
+        "major": 1.0,
+        "minor": 0.0,
+        "trivial": 0.0
+      }
+    }
+  },
+  "leave_one_project_out": {
+    "hadoop": {
+      "macro_f1": 0.3441842262716088,
+      "accuracy": 0.5521374350779065,
+      "critical_precision": 0.1523545706371191,
+      "critical_recall": 0.3395061728395062,
+      "critical_f1": 0.21032504780114722,
+      "per_class_f1": {
+        "critical": 0.21032504780114722,
+        "major": 0.6984894259818731,
+        "minor": 0.30297397769516726,
+        "trivial": 0.16494845360824742
+      },
+      "per_class_recall": {
+        "critical": 0.3395061728395062,
+        "major": 0.6651323360184119,
+        "minor": 0.30241187384044527,
+        "trivial": 0.125
+      }
+    },
+    "hbase": {
+      "macro_f1": 0.33480238605546947,
+      "accuracy": 0.5848602628169536,
+      "critical_precision": 0.12087912087912088,
+      "critical_recall": 0.36531365313653136,
+      "critical_f1": 0.181651376146789,
+      "per_class_f1": {
+        "critical": 0.181651376146789,
+        "major": 0.7357377049180328,
+        "minor": 0.2535961640916356,
+        "trivial": 0.16822429906542055
+      },
+      "per_class_recall": {
+        "critical": 0.36531365313653136,
+        "major": 0.7133774160732451,
+        "minor": 0.21955719557195572,
+        "trivial": 0.15517241379310345
+      }
+    },
+    "spark": {
+      "macro_f1": 0.2838677748533235,
+      "accuracy": 0.6254500616522811,
+      "critical_precision": 0.05244215938303342,
+      "critical_recall": 0.2203023758099352,
+      "critical_f1": 0.08471760797342193,
+      "per_class_f1": {
+        "critical": 0.08471760797342193,
+        "major": 0.7718478546986048,
+        "minor": 0.23305025755255465,
+        "trivial": 0.04585537918871252
+      },
+      "per_class_recall": {
+        "critical": 0.2203023758099352,
+        "major": 0.7742936361235807,
+        "minor": 0.20014347202295552,
+        "trivial": 0.026970954356846474
+      }
+    }
+  },
+  "metadata": {
+    "name": "IntelliTrack severity model",
+    "method": "TF-IDF (word 1-2 grams) + logistic regression, severity-aware class weights",
+    "weights": {
+      "alpha": 1.0,
+      "C": 1.0,
+      "importance": {
+        "critical": 2.0,
+        "major": 1.5,
+        "minor": 1.0,
+        "trivial": 0.5
+      },
+      "formula": "W_c = (N_max/N_c)^alpha * S_c, normalised to mean 1"
+    },
+    "labels": [
+      "critical",
+      "major",
+      "minor",
+      "trivial"
+    ],
+    "data": "GitBugs Hadoop+HBase+Spark (Patil 2025, CC BY 4.0, arXiv:2504.09651); Jira priority as severity proxy",
+    "split": "60/20/20 stratified, seed 42; alpha and C chosen on validation; test scored once",
+    "n_train_final": 22544,
+    "n_test": 5637,
+    "sklearn": "1.9.1",
+    "trained_on_date": "2026-12-02",
+    "test": {
+      "macro_f1": 0.39470146279710283,
+      "accuracy": 0.6840518006031577,
+      "critical_precision": 0.15637860082304528,
+      "critical_recall": 0.4245810055865922,
+      "critical_f1": 0.22857142857142856,
+      "per_class_f1": {
+        "critical": 0.22857142857142856,
+        "major": 0.8073017408123792,
+        "minor": 0.4007525870178739,
+        "trivial": 0.14218009478672985
+      },
+      "per_class_recall": {
+        "critical": 0.4245810055865922,
+        "major": 0.8018731988472623,
+        "minor": 0.3669250645994832,
+        "trivial": 0.11278195488721804
+      },
+      "macro_f1_ci95": [
+        0.37448306803385467,
+        0.4183374823539477
+      ]
+    }
+  }
+}

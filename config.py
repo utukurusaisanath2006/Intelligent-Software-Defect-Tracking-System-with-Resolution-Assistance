@@ -21,6 +21,8 @@ class Config:
     UPLOAD_FOLDER = os.path.join(basedir, os.environ.get('UPLOAD_FOLDER', 'uploads'))
     MAX_CONTENT_LENGTH = int(os.environ.get('MAX_CONTENT_LENGTH', 16 * 1024 * 1024))
     ITEMS_PER_PAGE = 20
+    USE_ML = os.environ.get('USE_ML', 'true').lower() not in ('false', '0', 'no')
+    AUTO_ASSIGN = os.environ.get('AUTO_ASSIGN', 'true').lower() not in ('false', '0', 'no')
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'pdf', 'txt', 'log', 'zip'}
 
     # Session cookie hardening & sliding idle expiration
