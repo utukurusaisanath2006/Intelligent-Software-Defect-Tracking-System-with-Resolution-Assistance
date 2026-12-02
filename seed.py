@@ -2,6 +2,7 @@
 
 import os
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
 from extensions import db
 from models.user import User
@@ -13,29 +14,48 @@ from models.sprint import Sprint
 from models.release import Release
 from models.notification import Notification
 
+load_dotenv()
+
+# Fallback hashes for development accounts if environment variables are not set
+# Default passwords: admin -> admin123, dev -> dev123, reporter -> reporter123
+DEFAULT_ADMIN_HASH = "scrypt:32768:8:1$a40PJiQ4zDLA7t11$67af35d4b2840a05c0025b09090bbe6f0fd8ae4dc03e7d1d8fb3dccf3e2a095335753abcfeb69e9fb5837692904394be6ab5f0a524a8616c8928b5f664cc4644"
+DEFAULT_DEV_HASH = "scrypt:32768:8:1$FN6v7VT09DhMcxXF$41084d066b30c3df04c8bd1049bf060066b50f293bc513d1a6047c0cb108b841e889522dee4abd0ce53aa343f166b736dac7b3a0392c5ec3f9c2d2ddd71f27cd"
+DEFAULT_REPORTER_HASH = "scrypt:32768:8:1$GPupfw3PlvgDzZA7$f7bd4406f76e40c8224dc65338b60a64456143ae27519c1a7346ef160e0475d8fa47e5af02d85dc09c2ef13456bac09712ff2372f9b73aae32d5464f4c5f65e7"
+
+
+def _resolve_password_hash(hash_env_keys, pwd_env_keys, fallback_hash):
+    """Resolve password hash from environment (plaintext to hash, or direct hash, or fallback)."""
+    for key in pwd_env_keys:
+        val = os.environ.get(key)
+        if val:
+            return generate_password_hash(val)
+    for key in hash_env_keys:
+        val = os.environ.get(key)
+        if val:
+            return val
+    return fallback_hash
+
 
 def seed_database():
     """Populate database with demo users, projects, issues, and audit records."""
 
+    admin_hash = _resolve_password_hash(
+        ['SEED_ADMIN_PASSWORD_HASH', 'ADMIN_PASSWORD_HASH'],
+        ['SEED_ADMIN_PASSWORD', 'ADMIN_PASSWORD'],
+        DEFAULT_ADMIN_HASH
+    )
+    dev_hash = _resolve_password_hash(
+        ['SEED_DEV_PASSWORD_HASH', 'DEV_PASSWORD_HASH'],
+        ['SEED_DEV_PASSWORD', 'DEV_PASSWORD'],
+        DEFAULT_DEV_HASH
+    )
+    reporter_hash = _resolve_password_hash(
+        ['SEED_REPORTER_PASSWORD_HASH', 'REPORTER_PASSWORD_HASH'],
+        ['SEED_REPORTER_PASSWORD', 'REPORTER_PASSWORD'],
+        DEFAULT_REPORTER_HASH
+    )
+
     # 1. Create Users
-    # Passwords are secure Werkzeug hashes (never stored as hardcoded plaintext).
-    # Optional environment variables (SEED_ADMIN_PASSWORD, SEED_DEV_PASSWORD, SEED_REPORTER_PASSWORD)
-    # can be supplied to override initial credentials if desired.
-    admin_hash = (
-        generate_password_hash(os.environ['SEED_ADMIN_PASSWORD'])
-        if os.environ.get('SEED_ADMIN_PASSWORD')
-        else 'scrypt:32768:8:1$rRiyyINMZncPdXRV$a32409372463a6028f15cf301aa78b50d92865ad52bf681881aeea57e133cadd2d7ea320fd04c6dba79e259db47cea72ca0708e6525e61ca27b55e5a4c0af239'
-    )
-    dev_hash = (
-        generate_password_hash(os.environ['SEED_DEV_PASSWORD'])
-        if os.environ.get('SEED_DEV_PASSWORD')
-        else 'scrypt:32768:8:1$nnqB8eWiY3DPzQny$d37ed8f2f03ce790ed87f22b5aac6205a591c6105d3f895af812ca4a80ab7871c70237fbd94f67cc7f30ac17af4c395bfd7a2d513733a28e0caf829cc82e8979'
-    )
-    reporter_hash = (
-        generate_password_hash(os.environ['SEED_REPORTER_PASSWORD'])
-        if os.environ.get('SEED_REPORTER_PASSWORD')
-        else 'scrypt:32768:8:1$IMXJ2MA6OQOXf4ig$4d02bb37e10832b2f0a1b6feff16bb54e24eb0f4239cb37b70b923241bd671cbc97ee77a0bdf6c9a9474a8b6a3c7d112e6cb95774d08026622a030609ac4d45a'
-    )
 
     users_data = [
         {
@@ -102,10 +122,12 @@ def seed_database():
                 is_active=True,
                 created_at=datetime.utcnow() - timedelta(days=60)
             )
+            user.password_hash = udata['password_hash']
             db.session.add(user)
             db.session.flush()
             users[udata['username']] = user
         else:
+            existing.password_hash = udata['password_hash']
             users[udata['username']] = existing
 
     admin_user = users['saisanath']
