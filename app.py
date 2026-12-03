@@ -7,7 +7,7 @@ from flask import Flask, render_template, request, jsonify, url_for, abort, sess
 from flask_login import current_user
 from markupsafe import Markup, escape
 from flask_wtf.csrf import CSRFError
-from config import config
+from config import config, resolve_database_uri
 from extensions import db, login_manager, csrf, migrate
 import models  # Register all models for SQLAlchemy metadata and migrations
 from routes import register_blueprints
@@ -20,8 +20,10 @@ def create_app(config_name=None):
 
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config.get(config_name, config['default']))
-    if os.environ.get('DATABASE_URL'):
-        app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+    # Re-read DATABASE_URL here (it may be set after config.py was imported), with the
+    # same relative-path handling. Tests keep their in-memory database.
+    if os.environ.get('DATABASE_URL') and config_name != 'testing':
+        app.config['SQLALCHEMY_DATABASE_URI'] = resolve_database_uri(os.environ.get('DATABASE_URL'))
 
     # Ensure instance and upload directories exist
     os.makedirs(app.instance_path, exist_ok=True)
