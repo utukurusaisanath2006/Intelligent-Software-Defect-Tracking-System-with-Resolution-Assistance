@@ -6,8 +6,9 @@ Rules
 * While an issue is locked its assignee cannot hand it on: no transfer requests, no
   reassigning. Only an admin can reassign it or remove the lock.
 * Developers cannot reassign issues directly. They can take an unassigned issue for
-  themselves, or the current assignee can ask another developer in the project to take
-  it over. The issue only moves when that developer accepts.
+  themselves. Hand-overs work both ways: the current assignee can ask another developer
+  in the project to take it over (an *offer*), or another developer can ask the assignee
+  to hand it to them (a *claim*). The issue only moves when the other side accepts.
 * Any reassignment cancels pending transfer requests for the issue.
 """
 
@@ -197,6 +198,38 @@ class TransferService:
         return req
 
     @classmethod
+    def request_handover(cls, issue, requester, reason):
+        """A developer asks the current assignee to hand the issue over to them."""
+        assignee = issue.assignee
+        if assignee is None:
+            raise AssignmentControlError('This issue has no assignee; pick it up instead.')
+        if assignee.id == requester.id:
+            raise AssignmentControlError('This issue is already yours.')
+        lock = cls.lock_for(issue)
+        if lock:
+            raise AssignmentControlError(
+                f'{lock.locked_by.full_name} force-assigned this issue to {assignee.full_name}, '
+                'so it cannot be handed over.')
+        if not issue.is_open:
+            raise AssignmentControlError('Closed or resolved issues cannot be transferred.')
+        cls._check_developer(issue, requester)
+        reason = (reason or '').strip()
+        if not reason:
+            raise AssignmentControlError(f'Give a reason so {assignee.full_name} knows why.')
+        if cls.pending_for(issue):
+            raise AssignmentControlError('A transfer request is already pending for this issue.')
+
+        req = TransferRequest(issue_id=issue.id, from_user_id=requester.id, to_user_id=assignee.id,
+                              kind=TransferRequest.KIND_CLAIM, reason=reason)
+        db.session.add(req)
+        cls._log(issue, requester,
+                 f'{requester.full_name} asked {assignee.full_name} to hand the issue over. Reason: {reason}')
+        cls._notify(assignee, issue,
+                    f'{requester.full_name} asked you to hand over {issue.issue_key}: {issue.title[:50]}')
+        db.session.commit()
+        return req
+
+    @classmethod
     def _get_pending(cls, req):
         if not req.is_pending:
             raise AssignmentControlError(f'This request was already {req.status}.')
@@ -210,20 +243,24 @@ class TransferService:
         issue = req.issue
         if cls.is_locked(issue):
             raise AssignmentControlError('An admin has locked this issue; the transfer can no longer happen.')
-        if issue.assignee_id != req.from_user_id:
+        if issue.assignee_id != req.owner_id:
             req.status = TransferRequest.STATUS_CANCELLED
             req.response_note = 'Cancelled: the issue was reassigned before it was accepted.'
             req.decided_at = datetime.utcnow()
             db.session.commit()
             raise AssignmentControlError('The issue changed hands before you accepted, so the request was cancelled.')
 
+        new_owner = req.new_owner
+        old_owner = req.to_user if req.is_claim else req.from_user
         req.status = TransferRequest.STATUS_ACCEPTED
         req.decided_at = datetime.utcnow()
-        cls._notify(req.from_user, issue, f'{user.full_name} accepted {issue.issue_key}; it is now theirs.')
+        if not req.is_claim:
+            # For a claim the new owner hears about it from the normal assignment notice.
+            cls._notify(req.from_user, issue, f'{user.full_name} accepted {issue.issue_key}; it is now theirs.')
         from services.issue_service import IssueService
         IssueService.assign_issue(
-            issue, user, actor=user,
-            details=f'Transfer accepted: {req.from_user.full_name} → {user.full_name}. Reason: {req.reason}',
+            issue, new_owner, actor=user,
+            details=f'Transfer accepted: {old_owner.full_name} → {new_owner.full_name}. Reason: {req.reason}',
         )
 
     @classmethod
@@ -235,10 +272,14 @@ class TransferService:
         req.status = TransferRequest.STATUS_DECLINED
         req.response_note = note
         req.decided_at = datetime.utcnow()
-        msg = f'{user.full_name} declined the transfer'
+        if req.is_claim:
+            msg = f'{user.full_name} declined to hand the issue over to {req.from_user.full_name}'
+            told = f'{user.full_name} declined to hand over {req.issue.issue_key}'
+        else:
+            msg = f'{user.full_name} declined the transfer'
+            told = f'{user.full_name} declined taking over {req.issue.issue_key}'
         cls._log(req.issue, user, msg + (f'. Note: {note}' if note else ''))
-        cls._notify(req.from_user, req.issue,
-                    f'{user.full_name} declined taking over {req.issue.issue_key}' + (f': {note}' if note else '.'))
+        cls._notify(req.from_user, req.issue, told + (f': {note}' if note else '.'))
         db.session.commit()
 
     @classmethod

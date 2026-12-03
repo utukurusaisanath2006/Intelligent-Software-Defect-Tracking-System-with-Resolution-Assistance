@@ -214,3 +214,127 @@ def test_reporter_cannot_transfer_or_respond(client, sample_data):
     res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
     assert b'Only the developer it was sent to' in res.data
     assert b'Only the current assignee' in _request(client, 'CORE-2', dev2).data
+
+
+# ------------------------------------------------- hand-over requests (claims)
+
+def _ask(client, key, reason='I wrote this module'):
+    return client.post(f'/issues/{key}/request-handover', data={'reason': reason}, follow_redirects=True)
+
+
+def test_developer_asks_assignee_and_assignee_accepts(client, sample_data):
+    dev2 = _second_dev(sample_data)
+    issue = sample_data['issue2']  # assigned to dev
+
+    login(client, 'dev2_t@test.dev')
+    res = _ask(client, 'CORE-2')
+    assert b'Request sent to' in res.data
+    req = _pending(issue)
+    assert req.kind == TransferRequest.KIND_CLAIM
+    assert req.from_user_id == dev2.id and req.to_user_id == sample_data['dev'].id
+    assert issue.assignee_id == sample_data['dev'].id  # nothing moves until accepted
+    assert Notification.query.filter_by(user_id=sample_data['dev'].id, issue_id=issue.id).count() == 1
+
+    # the requester cannot approve their own request
+    res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
+    assert b'Only the developer it was sent to' in res.data
+
+    client.get('/auth/logout')
+    login(client, 'dev@test.dev')
+    res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
+    assert b'handed over to Second Dev' in res.data
+    db.session.refresh(issue)
+    db.session.refresh(req)
+    assert issue.assignee_id == dev2.id
+    assert req.status == 'accepted'
+    assert Notification.query.filter_by(user_id=dev2.id, issue_id=issue.id).count() == 1
+
+
+def test_assignee_can_decline_a_handover_request(client, sample_data):
+    _second_dev(sample_data)
+    login(client, 'dev2_t@test.dev')
+    _ask(client, 'CORE-2')
+    req = _pending(sample_data['issue2'])
+    client.get('/auth/logout')
+    login(client, 'dev@test.dev')
+    client.post(f'/issues/CORE-2/transfer/{req.id}/decline', data={'note': 'Almost done'})
+    db.session.refresh(req)
+    assert req.status == 'declined'
+    assert sample_data['issue2'].assignee_id == sample_data['dev'].id
+
+
+def test_requester_can_cancel_a_handover_request(client, sample_data):
+    _second_dev(sample_data)
+    login(client, 'dev2_t@test.dev')
+    _ask(client, 'CORE-2')
+    req = _pending(sample_data['issue2'])
+    client.post(f'/issues/CORE-2/transfer/{req.id}/cancel')
+    db.session.refresh(req)
+    assert req.status == 'cancelled'
+
+
+def test_handover_request_rules(client, sample_data):
+    _second_dev(sample_data)
+    dev3 = _second_dev(sample_data, 'dev3_t')
+
+    login(client, 'dev@test.dev')  # the assignee
+    assert b'already yours' in _ask(client, 'CORE-2').data
+
+    client.get('/auth/logout')
+    login(client, 'dev2_t@test.dev')
+    assert b'Give a reason' in _ask(client, 'CORE-2', reason='  ').data
+    assert b'no assignee' in _ask(client, 'CORE-1').data  # unassigned: pick it up instead
+    _ask(client, 'CORE-2')
+
+    client.get('/auth/logout')
+    login(client, 'dev3_t@test.dev')
+    assert b'already pending' in _ask(client, 'CORE-2').data
+    assert dev3.id  # used
+
+
+def test_locked_issue_cannot_be_requested(client, sample_data):
+    _second_dev(sample_data)
+    login(client, 'admin@test.dev')
+    client.post('/issues/CORE-2/force-assign', data={'assignee_id': sample_data['dev'].id})
+    client.get('/auth/logout')
+    login(client, 'dev2_t@test.dev')
+    assert b'cannot be handed over' in _ask(client, 'CORE-2').data
+    assert _pending(sample_data['issue2']) is None
+
+
+def test_outsider_and_reporter_cannot_request_handover(client, sample_data):
+    stranger = User(username='str_t', email='str@test.dev', password_hash=TEST_PASSWORD_HASH,
+                    first_name='Stran', last_name='Ger', role=User.ROLE_DEVELOPER, is_active=True)
+    db.session.add(stranger)
+    db.session.commit()
+    login(client, 'str@test.dev')
+    res = _ask(client, 'CORE-2')
+    assert res.status_code == 403 or b'not a developer on this project' in res.data
+    assert _pending(sample_data['issue2']) is None
+
+    client.get('/auth/logout')
+    login(client, 'reporter@test.dev')
+    _ask(client, 'CORE-2')
+    assert _pending(sample_data['issue2']) is None
+
+
+def test_handover_cancelled_if_assignee_changes(client, sample_data):
+    dev2 = _second_dev(sample_data)
+    login(client, 'dev2_t@test.dev')
+    _ask(client, 'CORE-2')
+    req = _pending(sample_data['issue2'])
+    client.get('/auth/logout')
+    login(client, 'admin@test.dev')
+    client.post('/issues/CORE-2/assign', data={'assignee_id': dev2.id})
+    db.session.refresh(req)
+    assert req.status == 'cancelled'
+
+
+def test_issue_page_shows_request_form_to_other_developers(client, sample_data):
+    _second_dev(sample_data)
+    login(client, 'dev2_t@test.dev')
+    res = client.get('/issues/CORE-2')
+    assert b'Request this issue' in res.data
+    _ask(client, 'CORE-2')
+    res = client.get('/issues/CORE-2')
+    assert b'Hand-over requested' in res.data

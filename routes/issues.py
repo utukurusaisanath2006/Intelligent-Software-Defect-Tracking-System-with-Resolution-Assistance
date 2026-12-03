@@ -440,6 +440,20 @@ def request_transfer(key):
     return redirect(url_for('issues.view_issue', key=key))
 
 
+@issues_bp.route('/<key>/request-handover', methods=['POST'])
+@login_required
+def request_handover(key):
+    """A developer asks the current assignee to hand the issue over to them."""
+    issue = _issue_or_404(key)
+    from services.transfer_service import TransferService, AssignmentControlError
+    try:
+        TransferService.request_handover(issue, current_user, request.form.get('reason', ''))
+        flash(f'Request sent to {issue.assignee.full_name}.', 'success')
+    except AssignmentControlError as e:
+        flash(str(e), 'error')
+    return redirect(url_for('issues.view_issue', key=key))
+
+
 @issues_bp.route('/<key>/transfer/<int:req_id>/<action>', methods=['POST'])
 @login_required
 def respond_transfer(key, req_id, action):
@@ -450,7 +464,10 @@ def respond_transfer(key, req_id, action):
     try:
         if action == 'accept':
             TransferService.accept(req, current_user)
-            flash(f'You now own {issue.issue_key}.', 'success')
+            if req.is_claim:
+                flash(f'{issue.issue_key} handed over to {req.from_user.full_name}.', 'success')
+            else:
+                flash(f'You now own {issue.issue_key}.', 'success')
         elif action == 'decline':
             TransferService.decline(req, current_user, request.form.get('note', ''))
             flash('Transfer declined.', 'success')
