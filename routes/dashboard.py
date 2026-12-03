@@ -30,45 +30,10 @@ def index():
 
 
 def developer_dashboard():
-    """Developer focused workspace."""
-    # Assigned open issues
-    assigned_query = Issue.query.filter_by(assignee_id=current_user.id)
-    
-    assigned_open = assigned_query.filter(Issue.status.in_(Issue.OPEN_STATUSES)).order_by(Issue.priority.asc(), Issue.created_at.desc()).all()
-    in_progress = assigned_query.filter(Issue.status == Issue.STATUS_IN_PROGRESS).all()
-    critical_assigned = assigned_query.filter(
-        Issue.severity == Issue.SEV_CRITICAL,
-        Issue.status.in_(Issue.OPEN_STATUSES)
-    ).all()
-    awaiting_qa = assigned_query.filter(Issue.status == Issue.STATUS_QA_VERIFICATION).all()
-    recently_resolved = assigned_query.filter(
-        Issue.status.in_([Issue.STATUS_RESOLVED, Issue.STATUS_CLOSED])
-    ).order_by(Issue.resolved_at.desc()).limit(5).all()
-
-    # Recent activity for assigned issues
-    assigned_issue_ids = [i.id for i in assigned_query.all()]
-    recent_activities = Activity.query.filter(
-        Activity.issue_id.in_(assigned_issue_ids) if assigned_issue_ids else False
-    ).order_by(Activity.created_at.desc()).limit(10).all()
-
-    # Workload summary
-    stats = {
-        'assigned_open': len(assigned_open),
-        'in_progress': len(in_progress),
-        'critical': len(critical_assigned),
-        'awaiting_qa': len(awaiting_qa),
-        'resolved_count': len(recently_resolved),
-    }
-
-    return render_template(
-        'dashboards/developer.html',
-        stats=stats,
-        work_queue=assigned_open,
-        in_progress_issues=in_progress,
-        critical_issues=critical_assigned,
-        awaiting_qa_issues=awaiting_qa,
-        recent_activities=recent_activities,
-    )
+    """Developer focused workspace (shared with /developer/dashboard)."""
+    from routes.developer import build_developer_dashboard_context
+    ctx = build_developer_dashboard_context()
+    return render_template('dashboards/developer.html', **ctx)
 
 
 def reporter_dashboard():

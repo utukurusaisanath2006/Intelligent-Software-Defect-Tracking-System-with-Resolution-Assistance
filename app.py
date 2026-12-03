@@ -7,7 +7,8 @@ from flask import Flask, render_template, request, jsonify, url_for, abort, sess
 from flask_login import current_user
 from markupsafe import Markup, escape
 from flask_wtf.csrf import CSRFError
-from config import config, resolve_database_uri
+from werkzeug.middleware.proxy_fix import ProxyFix
+from config import config, normalize_database_url
 from extensions import db, login_manager, csrf, migrate
 import models  # Register all models for SQLAlchemy metadata and migrations
 from routes import register_blueprints
@@ -20,10 +21,9 @@ def create_app(config_name=None):
 
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config.get(config_name, config['default']))
-    # Re-read DATABASE_URL here (it may be set after config.py was imported), with the
-    # same relative-path handling. Tests keep their in-memory database.
-    if os.environ.get('DATABASE_URL') and config_name != 'testing':
-        app.config['SQLALCHEMY_DATABASE_URI'] = resolve_database_uri(os.environ.get('DATABASE_URL'))
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+    if os.environ.get('DATABASE_URL') and not app.config.get('TESTING'):
+        app.config['SQLALCHEMY_DATABASE_URI'] = normalize_database_url(os.environ.get('DATABASE_URL'))
 
     # Ensure instance and upload directories exist
     os.makedirs(app.instance_path, exist_ok=True)
@@ -50,6 +50,11 @@ def create_app(config_name=None):
 
     # Register blueprints
     register_blueprints(app)
+
+    @app.route('/health')
+    def healthcheck():
+        """Lightweight healthcheck endpoint for deployment platforms."""
+        return jsonify({'status': 'ok'}), 200
 
     # Custom Jinja2 filters
     @app.template_filter('nl2br')
@@ -158,10 +163,26 @@ def create_app(config_name=None):
             seed_database()
             click.echo("Database seeded successfully with demo projects, users, and issues.")
 
+    @app.cli.command('seed-if-empty')
+    def seed_if_empty_command():
+        """Seed demo data only when the users table has no records yet."""
+        with app.app_context():
+            import models  # noqa: F401
+            from models.user import User
+            if User.query.first() is None:
+                from seed import seed_database
+                seed_database()
+                click.echo("Empty database seeded successfully.")
+            else:
+                click.echo("Database already populated; skipping seed.")
+
     return app
 
 
 app = create_app()
 
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    port = int(os.environ.get('PORT', 5000))
+    host = os.environ.get('HOST', '0.0.0.0' if os.environ.get('PORT') else '127.0.0.1')
+    debug = os.environ.get('FLASK_ENV', 'development') == 'development'
+    app.run(host=host, port=port, debug=debug)

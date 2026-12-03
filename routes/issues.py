@@ -178,8 +178,21 @@ def create_issue():
 
         issue = IssueService.create_issue(data, reporter=current_user, project=project)
 
+        manual_assignee = None
+        if not current_user.is_reporter:
+            assignee_id = request.form.get('assignee_id', type=int)
+            if assignee_id:
+                candidate = User.query.filter(
+                    User.id == assignee_id,
+                    User.role.in_([User.ROLE_DEVELOPER, User.ROLE_ADMIN]),
+                    User.is_active == True,
+                ).first()
+                if candidate and candidate.has_project_access(project.id):
+                    manual_assignee = candidate
+                    IssueService.assign_issue(issue, manual_assignee, actor=current_user)
+
         auto_assigned = None
-        if current_app.config.get('AUTO_ASSIGN', True):
+        if not manual_assignee and current_app.config.get('AUTO_ASSIGN', True):
             from services.assignment_service import AssignmentService
             auto_assigned = AssignmentService.auto_assign(issue, actor=current_user)
 
@@ -215,9 +228,17 @@ def create_issue():
             flash(f'Issue {issue.issue_key} was created successfully.', 'success')
         return redirect(url_for('issues.view_issue', key=issue.issue_key))
 
+    project_ids = [p.id for p in projects]
+    assignable_users = User.query.join(ProjectMembership).filter(
+        ProjectMembership.project_id.in_(project_ids),
+        User.role.in_([User.ROLE_DEVELOPER, User.ROLE_ADMIN]),
+        User.is_active == True,
+    ).distinct().order_by(User.first_name.asc()).all() if project_ids else []
+
     return render_template(
         'issues/create.html',
         projects=projects,
+        assignable_users=assignable_users,
         valid_types=Issue.VALID_TYPES,
         valid_severities=Issue.VALID_SEVERITIES,
         valid_priorities=Issue.VALID_PRIORITIES,
@@ -248,7 +269,7 @@ def view_issue(key):
         ProjectMembership.project_id == issue.project_id,
         User.role.in_(['developer', 'admin']),
         User.is_active == True
-    ).all()
+    ).order_by(User.first_name.asc()).all()
 
     # Active sprints for assignment if applicable
     sprints = Sprint.query.filter_by(

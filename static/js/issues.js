@@ -1,6 +1,6 @@
 /**
  * IntelliTrack Issue Form & Detail Interactions
- * Handles explainable classification suggestions on issue creation.
+ * Handles explainable classification suggestions and real-time semantic duplicate detection.
  */
 
 (function () {
@@ -8,11 +8,129 @@
 
   function escapeHtml(text) {
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = text == null ? '' : String(text);
     return div.innerHTML;
   }
 
+  function debounce(fn, delay) {
+    let timer;
+    return function (...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  function getToken() {
+    return (window.getCsrfToken ? window.getCsrfToken() : '') ||
+      (document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '');
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    const titleInput = document.getElementById('title');
+    const descriptionInput = document.getElementById('description');
+    const projectSelect = document.getElementById('project_id');
+    const similarPanel = document.getElementById('similarIssuesPanel');
+
+    // Real-time Semantic Duplicate & Related-Issue Detection
+    if (titleInput && projectSelect && similarPanel) {
+      let activeController = null;
+
+      const renderSimilarIssues = (items) => {
+        if (!items || !items.length) {
+          similarPanel.style.display = 'none';
+          similarPanel.innerHTML = '';
+          return;
+        }
+
+        const listHtml = items
+          .map((item) => {
+            const key = item.key || item.issue_key || '';
+            const statusText = (item.status || '').replace(/_/g, ' ');
+            const statusCls = (item.status || '').replace(/_/g, '-');
+            const notes = (item.resolution_notes || '').trim();
+            const snippet = notes.length > 120 ? notes.slice(0, 117) + '...' : notes;
+            const resolutionHtml = snippet
+              ? `<div class="similar-issue-resolution"><strong>Resolution:</strong> ${escapeHtml(snippet)}</div>`
+              : '';
+
+            return `
+              <div class="similar-issue-item">
+                <div class="similar-issue-top">
+                  <a href="/issues/${encodeURIComponent(key)}" target="_blank" rel="noopener noreferrer" class="similar-issue-link">
+                    <span class="mono">${escapeHtml(key)}</span>
+                    <span>${escapeHtml(item.title)}</span>
+                  </a>
+                  <div class="similar-issue-badges">
+                    <span class="badge badge-status badge-${escapeHtml(statusCls)}">${escapeHtml(statusText)}</span>
+                    <span class="badge badge-match">${escapeHtml(item.similarity_score)}% match</span>
+                  </div>
+                </div>
+                ${resolutionHtml}
+              </div>
+            `;
+          })
+          .join('');
+
+        similarPanel.innerHTML = `
+          <div class="similar-issues-header">
+            <span>Possible Duplicate / Related Issues</span>
+            <span>${items.length} ${items.length === 1 ? 'match' : 'matches'}</span>
+          </div>
+          <div class="similar-issues-list">${listHtml}</div>
+        `;
+        similarPanel.style.display = 'block';
+      };
+
+      const checkSimilarIssues = async () => {
+        const title = (titleInput.value || '').trim();
+        const description = (descriptionInput?.value || '').trim();
+        const projectId = projectSelect.value;
+
+        if (!projectId || title.length < 5) {
+          renderSimilarIssues([]);
+          return;
+        }
+
+        if (activeController) {
+          activeController.abort();
+        }
+        activeController = new AbortController();
+
+        try {
+          const res = await fetch('/api/v1/issues/similar', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getToken(),
+            },
+            body: JSON.stringify({
+              project_id: Number(projectId),
+              title,
+              description,
+            }),
+            signal: activeController.signal,
+          });
+          if (!res.ok) {
+            renderSimilarIssues([]);
+            return;
+          }
+          const json = await res.json();
+          renderSimilarIssues(json.similar_issues || []);
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            renderSimilarIssues([]);
+          }
+        }
+      };
+
+      const debouncedCheck = debounce(checkSimilarIssues, 400);
+      titleInput.addEventListener('input', debouncedCheck);
+      if (descriptionInput) {
+        descriptionInput.addEventListener('input', debouncedCheck);
+      }
+      projectSelect.addEventListener('change', debouncedCheck);
+    }
+
     const suggestBtn = document.getElementById('getSuggestionsBtn');
     const panel = document.getElementById('suggestionsPanel');
 

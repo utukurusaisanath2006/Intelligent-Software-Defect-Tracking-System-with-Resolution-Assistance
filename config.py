@@ -8,21 +8,21 @@ load_dotenv()
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 
-def resolve_database_uri(raw_url):
-    """Turn a DATABASE_URL into a SQLAlchemy URI.
 
-    A relative SQLite path such as ``sqlite:///instance/intellitrack.db`` is made absolute
-    against the project folder, so it works whatever folder the app is started from.
-    Other URLs pass through; no URL means the default instance database.
-    """
-    if raw_url and raw_url.startswith('sqlite:///') and not os.path.isabs(raw_url[10:]):
+def normalize_database_url(raw_url):
+    """Normalize DATABASE_URL for SQLAlchemy 2.x (handles postgres:// and relative SQLite paths)."""
+    if not raw_url:
+        return None
+    if raw_url.startswith('postgres://'):
+        return 'postgresql://' + raw_url[len('postgres://'):]
+    if raw_url.startswith('sqlite:///') and not os.path.isabs(raw_url[10:]):
         return 'sqlite:///' + os.path.join(basedir, raw_url[10:])
-    if raw_url:
-        return raw_url
-    return 'sqlite:///' + os.path.join(basedir, 'instance', 'intellitrack.db')
+    return raw_url
 
 
-_default_db_uri = resolve_database_uri(os.environ.get('DATABASE_URL'))
+_default_db_uri = normalize_database_url(os.environ.get('DATABASE_URL')) or (
+    'sqlite:///' + os.path.join(basedir, 'instance', 'intellitrack.db')
+)
 
 
 class Config:

@@ -138,6 +138,27 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.sidebar-user:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.topbar-user-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.topbar-caret-btn {
+  width: 26px;
+  height: 30px;
+  border-color: transparent;
 }
 
 .sidebar-user-info {

@@ -76,3 +76,57 @@ def test_admin_project_creation_and_archiving(client, sample_data):
     res_arch = client.post(f'/admin/projects/{proj.id}/archive', follow_redirects=True)
     assert res_arch.status_code == 200
     assert Project.query.get(proj.id).status == Project.STATUS_ARCHIVED
+
+
+def test_admin_assigns_project_membership_and_developer_appears_in_assignee_dropdown(client, sample_data):
+    login(client, 'admin@test.dev')
+    proj1 = sample_data['proj1']
+
+    # Create a new developer with CORE project access
+    res = client.post('/admin/users/new', data={
+        'first_name': 'Lahari',
+        'last_name': 'Bahari',
+        'username': 'lahari_dev',
+        'email': 'lahari@test.dev',
+        'role': 'developer',
+        'password': 'password123',
+        'project_ids': [str(proj1.id)],
+    }, follow_redirects=True)
+    assert res.status_code == 200
+    lahari = User.query.filter_by(email='lahari@test.dev').first()
+    assert lahari is not None
+    assert lahari.has_project_access(proj1.id)
+
+    # Check Assignee dropdown on CORE-1 contains Lahari Bahari
+    detail_res = client.get('/issues/CORE-1')
+    assert detail_res.status_code == 200
+    assert b'Lahari Bahari' in detail_res.data
+
+    # Admin assigns CORE-1 to Lahari Bahari
+    assign_res = client.post('/issues/CORE-1/assign', data={'assignee_id': lahari.id}, follow_redirects=True)
+    assert assign_res.status_code == 200
+    assert b'Lahari Bahari' in assign_res.data
+
+    # Lahari logs in (by username) and is redirected to /developer/dashboard
+    client.get('/auth/logout')
+    login_res = login(client, 'lahari_dev', 'password123')
+    assert login_res.status_code == 200
+    assert b'Developer Workspace' in login_res.data
+    assert b'CORE-1' in login_res.data
+
+    # Dedicated /developer/dashboard route enforces developer/admin role
+    dev_dash = client.get('/developer/dashboard?severity=critical')
+    assert dev_dash.status_code == 200
+    assert b'CORE-1' in dev_dash.data
+
+    # /dashboard also stays accessible for developers
+    dash = client.get('/dashboard')
+    assert dash.status_code == 200
+    assert b'Developer Workspace' in dash.data
+
+    # Reporter is blocked (403) from /developer/dashboard and direct assign endpoint
+    client.get('/auth/logout')
+    login(client, 'reporter@test.dev')
+    rep_dev_dash = client.get('/developer/dashboard')
+    assert rep_dev_dash.status_code == 403
+    assert client.post('/issues/CORE-1/assign', data={'assignee_id': lahari.id}).status_code == 403

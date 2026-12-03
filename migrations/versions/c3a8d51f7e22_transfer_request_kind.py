@@ -1,7 +1,7 @@
 """transfer requests work both ways: offer or claim
 
 Revision ID: c3a8d51f7e22
-Revises: b7e41c2d9a10
+Revises: c3d8e1f4a209
 Create Date: 2026-12-03 14:30:00.000000
 
 Adds ``kind`` to ``transfer_requests``. Existing rows become ``offer``, which is what
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c3a8d51f7e22'
-down_revision = 'b7e41c2d9a10'
+down_revision = 'c3d8e1f4a209'
 branch_labels = None
 depends_on = None
 

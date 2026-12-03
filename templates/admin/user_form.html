@@ -63,6 +63,23 @@
                 <input type="password" id="password" name="password" class="form-input" {{ '' if is_edit else 'required' }} minlength="6" placeholder="{{ 'Leave blank to keep existing' if is_edit else 'Minimum 6 characters' }}">
             </div>
 
+            {% if projects %}
+            <input type="hidden" name="manage_projects" value="1">
+            <div class="form-group">
+                <label class="form-label">Project Access (Memberships)</label>
+                <div style="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper)">
+                    {% for p in projects %}
+                    <label style="display:flex;align-items:center;gap:8px;font-size:var(--text-sm);cursor:pointer">
+                        <input type="checkbox" name="project_ids" value="{{ p.id }}" {{ 'checked' if p.id in user_project_ids }}>
+                        <span class="mono">{{ p.key }}</span>
+                        <span>{{ p.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                <small class="form-hint">Developers must be members of a project to appear in its Assignee dropdown and fix issues.</small>
+            </div>
+            {% endif %}
+
             <div style="display:flex;gap:8px;margin-top:16px">
                 <button type="submit" class="btn btn-primary">{{ 'Save Changes' if is_edit else 'Create User' }}</button>
                 <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">Cancel</a>

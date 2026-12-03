@@ -77,6 +77,8 @@ def users():
 @admin_bp.route('/users/new', methods=['GET', 'POST'])
 def create_user():
     """Create a new user account."""
+    projects = Project.query.filter_by(status=Project.STATUS_ACTIVE).order_by(Project.name.asc()).all()
+
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         email = request.form.get('email', '').strip().lower()
@@ -87,15 +89,15 @@ def create_user():
 
         if not username or not email or not password:
             flash('Username, email, and password are required.', 'error')
-            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES)
+            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids={p.id for p in projects})
 
         if User.query.filter_by(email=email).first():
             flash('Email is already registered.', 'error')
-            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES)
+            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids={p.id for p in projects})
 
         if User.query.filter_by(username=username).first():
             flash('Username is already taken.', 'error')
-            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES)
+            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids={p.id for p in projects})
 
         user = User(
             username=username,
@@ -109,6 +111,12 @@ def create_user():
         db.session.add(user)
         db.session.flush()
 
+        # Assign project memberships if selected
+        selected_project_ids = request.form.getlist('project_ids', type=int)
+        for pid in selected_project_ids:
+            if Project.query.get(pid):
+                db.session.add(ProjectMembership(user_id=user.id, project_id=pid, role='member'))
+
         # Audit activity
         act = Activity(
             actor_id=current_user.id,
@@ -121,13 +129,21 @@ def create_user():
         flash(f'User {user.full_name} created successfully.', 'success')
         return redirect(url_for('admin.users'))
 
-    return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES)
+    return render_template(
+        'admin/user_form.html',
+        is_edit=False,
+        valid_roles=User.VALID_ROLES,
+        projects=projects,
+        user_project_ids={p.id for p in projects},
+    )
 
 
 @admin_bp.route('/users/<int:user_id>/edit', methods=['GET', 'POST'])
 def edit_user(user_id):
     """Edit user details and role."""
     user = User.query.get_or_404(user_id)
+    projects = Project.query.filter_by(status=Project.STATUS_ACTIVE).order_by(Project.name.asc()).all()
+    user_project_ids = {m.project_id for m in user.memberships.all()}
 
     if request.method == 'POST':
         user.first_name = request.form.get('first_name', '').strip()
@@ -140,18 +156,29 @@ def edit_user(user_id):
             admin_count = User.query.filter_by(role=User.ROLE_ADMIN, is_active=True).count()
             if admin_count <= 1:
                 flash('Cannot revoke admin role from the sole active administrator.', 'error')
-                return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES)
+                return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids=user_project_ids)
 
         # Prevent users from modifying their own role
         if user.id == current_user.id and new_role and new_role != user.role:
             flash('You cannot modify your own role.', 'error')
-            return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES)
+            return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids=user_project_ids)
 
         if new_role in User.VALID_ROLES:
             user.role = new_role
 
         if password and len(password) >= 6:
             user.set_password(password)
+
+        # Sync project memberships when submitted from UI form
+        if request.form.get('manage_projects') == '1':
+            selected_ids = set(request.form.getlist('project_ids', type=int))
+            existing_memberships = {m.project_id: m for m in user.memberships.all()}
+            for pid, membership in existing_memberships.items():
+                if pid not in selected_ids:
+                    db.session.delete(membership)
+            for pid in selected_ids:
+                if pid not in existing_memberships and Project.query.get(pid):
+                    db.session.add(ProjectMembership(user_id=user.id, project_id=pid, role='member'))
 
         act = Activity(
             actor_id=current_user.id,
@@ -164,7 +191,14 @@ def edit_user(user_id):
         flash(f'User {user.full_name} updated successfully.', 'success')
         return redirect(url_for('admin.users'))
 
-    return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES)
+    return render_template(
+        'admin/user_form.html',
+        is_edit=True,
+        user=user,
+        valid_roles=User.VALID_ROLES,
+        projects=projects,
+        user_project_ids=user_project_ids,
+    )
 
 
 @admin_bp.route('/users/<int:user_id>/toggle-active', methods=['POST'])

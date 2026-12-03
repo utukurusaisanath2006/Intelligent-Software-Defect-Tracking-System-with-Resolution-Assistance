@@ -47,6 +47,45 @@ def get_issues():
     })
 
 
+@api_bp.route('/issues/similar', methods=['POST'])
+@login_required
+def find_similar_issues_api():
+    """Find semantically similar existing issues within the selected project."""
+    payload = request.get_json(silent=True) or {}
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'error': 'Invalid JSON payload'}), 400
+
+    project_id = payload.get('project_id')
+    title = (payload.get('title') or '').strip()
+    description = (payload.get('description') or '').strip()
+
+    if project_id is None or project_id == '' or not title:
+        return jsonify({'success': False, 'error': 'project_id and title are required'}), 400
+
+    try:
+        project_id = int(project_id)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Invalid project_id'}), 400
+
+    if not current_user.has_project_access(project_id):
+        return jsonify({'success': False, 'error': 'Forbidden'}), 403
+
+    project = db.session.get(Project, project_id)
+    if not project:
+        return jsonify({'success': False, 'error': 'Project not found'}), 404
+
+    similar = ResolutionAssistant.find_similar_issues(
+        project_id=project_id,
+        title=title,
+        description=description,
+    )
+
+    return jsonify({
+        'success': True,
+        'similar_issues': similar,
+    })
+
+
 @api_bp.route('/issues/<key>', methods=['GET'])
 @login_required
 def get_issue(key):

@@ -40,6 +40,8 @@ def login():
     if current_user.is_authenticated:
         if current_user.is_admin:
             return redirect(url_for('admin.overview'))
+        if current_user.is_developer:
+            return redirect(url_for('developer.dashboard'))
         return redirect(url_for('dashboard.index'))
 
     if request.method == 'POST':
@@ -51,19 +53,21 @@ def login():
             flash('Too many login attempts. Please wait 1 minute before trying again.', 'error')
             return render_template('auth/login.html'), 429
 
-        email = request.form.get('email', '').strip().lower()
+        identifier = request.form.get('email', '').strip()
         password = request.form.get('password', '')
         remember = bool(request.form.get('remember'))
 
-        if not email or not password:
-            flash('Please provide both email and password.', 'error')
+        if not identifier or not password:
+            flash('Please provide both email/username and password.', 'error')
             return render_template('auth/login.html')
 
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(
+            (User.email == identifier.lower()) | (User.username == identifier)
+        ).first()
 
         if user and user.check_password(password):
             if not user.is_active:
-                current_app.logger.warning(f"Security Alert: Deactivated user '{email}' attempted login from ip={client_ip}")
+                current_app.logger.warning(f"Security Alert: Deactivated user '{identifier}' attempted login from ip={client_ip}")
                 flash('Your account has been deactivated. Please contact an administrator.', 'error')
                 return render_template('auth/login.html')
 
@@ -78,9 +82,11 @@ def login():
 
             if user.is_admin:
                 return redirect(url_for('admin.overview'))
+            if user.is_developer:
+                return redirect(url_for('developer.dashboard'))
             return redirect(url_for('dashboard.index'))
         else:
-            current_app.logger.warning(f"Security Alert: Failed login attempt for email='{email}' from ip={client_ip}")
+            current_app.logger.warning(f"Security Alert: Failed login attempt for identifier='{identifier}' from ip={client_ip}")
             flash('Invalid email address or password.', 'error')
 
     return render_template('auth/login.html')
