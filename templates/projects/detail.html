@@ -59,4 +59,53 @@
     </div>
 </div>
 {% endif %}
+
+<div class="content-section">
+    <h2 class="section-title">Project Members ({{ members|length }})</h2>
+    {% if current_user.is_admin and available_users %}
+    <div class="filter-bar" style="margin-bottom:12px">
+        <form method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}" class="filter-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add">
+            <div class="filter-group" style="min-width:260px">
+                <select name="user_id" class="form-select form-select-sm" required>
+                    <option value="">Select user to add...</option>
+                    {% for u in available_users %}
+                    <option value="{{ u.id }}">{{ u.full_name }} — {{ u.role|title }} ({{ u.email }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Add Member</button>
+        </form>
+    </div>
+    {% endif %}
+    {% if members %}
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th>{% if current_user.is_admin %}<th>Action</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for m in members %}
+                <tr>
+                    <td><strong>{{ m.full_name }}</strong></td>
+                    <td class="text-muted">{{ m.email }}</td>
+                    <td><span class="badge badge-role badge-{{ m.role }}">{{ m.role|title }}</span></td>
+                    {% if current_user.is_admin %}
+                    <td>
+                        <form method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}" style="display:inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="remove">
+                            <input type="hidden" name="user_id" value="{{ m.id }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><p>No members assigned to this project.</p></div>
+    {% endif %}
+</div>
 {% endblock %}

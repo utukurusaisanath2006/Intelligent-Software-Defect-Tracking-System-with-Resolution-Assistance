@@ -10,8 +10,8 @@
     <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
-            <label class="form-label" for="email">Email Address</label>
-            <input type="email" id="email" name="email" class="form-input" required autofocus placeholder="you@example.com">
+            <label class="form-label" for="email">Email or Username</label>
+            <input type="text" id="email" name="email" class="form-input" required autofocus placeholder="you@example.com or username">
         </div>
         <div class="form-group">
             <label class="form-label" for="password">Password</label>
@@ -23,7 +23,8 @@
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
     </form>
     <div class="auth-footer">
-        <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a></p>
+        <p>Sign in to open your role workspace (<strong>Admin</strong>, <strong>Developer</strong>, or <strong>Reporter / QA</strong>).</p>
+        <p style="margin-top:6px">Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a></p>
     </div>
 </div>
 {% endblock %}

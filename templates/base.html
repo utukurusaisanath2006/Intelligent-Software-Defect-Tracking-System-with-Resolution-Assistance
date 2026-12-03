@@ -61,19 +61,27 @@
                 <span>System Settings</span>
             </a>
             {% elif current_user.is_developer %}
-            <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+            <a href="{{ url_for('developer.dashboard') }}" class="nav-item {% if request.endpoint in ['developer.dashboard', 'dashboard.index'] %}active{% endif %}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
                 <span>Dashboard</span>
             </a>
-            <a href="{{ url_for('issues.list_issues', assignee_id=current_user.id) }}" class="nav-item">
+            <a href="{{ url_for('issues.list_issues', assignee_id=current_user.id) }}" class="nav-item {% if request.endpoint == 'issues.list_issues' and request.args.get('assignee_id')|string == current_user.id|string and not request.args.get('status') %}active{% endif %}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
                 <span>My Work Queue</span>
             </a>
-            <a href="{{ url_for('issues.list_issues') }}" class="nav-item {% if request.endpoint == 'issues.list_issues' and not request.args.get('assignee_id') %}active{% endif %}">
+            <a href="{{ url_for('issues.list_issues', status='in_progress', assignee_id=current_user.id) }}" class="nav-item {% if request.args.get('status') == 'in_progress' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>In Progress</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', status='qa_verification', assignee_id=current_user.id) }}" class="nav-item {% if request.args.get('status') == 'qa_verification' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Awaiting Verification</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues') }}" class="nav-item {% if request.endpoint == 'issues.list_issues' and not request.args.get('assignee_id') and not request.args.get('severity') %}active{% endif %}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span>All Issues</span>
             </a>
-            <a href="{{ url_for('issues.list_issues', severity='critical') }}" class="nav-item">
+            <a href="{{ url_for('issues.list_issues', severity='critical') }}" class="nav-item {% if request.args.get('severity') == 'critical' %}active{% endif %}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 <span>Critical Issues</span>
             </a>
@@ -82,7 +90,7 @@
                 <span>Projects</span>
             </a>
             <a href="{{ url_for('sprints.list_sprints') }}" class="nav-item {% if request.blueprint == 'sprints' %}active{% endif %}">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 <span>Sprints</span>
             </a>
             <a href="{{ url_for('releases.list_releases') }}" class="nav-item {% if request.blueprint == 'releases' %}active{% endif %}">
@@ -121,15 +129,19 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                 <span>Notifications{% if unread_notifications_count > 0 %} <span class="nav-badge">{{ unread_notifications_count }}</span>{% endif %}</span>
             </a>
+            <a href="{{ url_for('profile.view_profile') }}" class="nav-item {% if request.blueprint == 'profile' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+            </a>
         </nav>
         <div class="sidebar-footer">
-            <div class="sidebar-user">
+            <a href="{{ url_for('profile.view_profile') }}" class="sidebar-user" title="Open Profile">
                 <div class="avatar avatar-sm">{{ current_user.initials }}</div>
                 <div class="sidebar-user-info">
                     <span class="sidebar-user-name">{{ current_user.full_name }}</span>
                     <span class="badge badge-role badge-{{ current_user.role }}">{{ current_user.role|title }}</span>
                 </div>
-            </div>
+            </a>
         </div>
     </aside>
 
@@ -176,17 +188,25 @@
                 </div>
 
                 <div class="topbar-user-menu">
-                    <button class="topbar-user-btn" id="userMenuToggle">
-                        <div class="avatar avatar-sm">{{ current_user.initials }}</div>
-                        <span class="topbar-user-name">{{ current_user.full_name }}</span>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
+                    <div class="topbar-user-group">
+                        <a href="{{ url_for('profile.view_profile') }}" class="topbar-user-btn" title="Open Profile">
+                            <div class="avatar avatar-sm">{{ current_user.initials }}</div>
+                            <span class="topbar-user-name">{{ current_user.full_name }}</span>
+                        </a>
+                        <button class="topbar-icon-btn topbar-caret-btn" id="userMenuToggle" aria-label="Account menu">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                    </div>
                     <div class="dropdown-menu" id="userDropdown">
-                        <div class="dropdown-header">
+                        <a href="{{ url_for('profile.view_profile') }}" class="dropdown-header" style="display:flex">
                             <strong>{{ current_user.full_name }}</strong>
                             <small>{{ current_user.email }}</small>
-                        </div>
+                        </a>
                         <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('profile.view_profile') }}" class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            Profile
+                        </a>
                         <a href="{{ url_for('auth.logout') }}" class="dropdown-item">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                             Log Out

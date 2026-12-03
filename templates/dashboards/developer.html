@@ -1,12 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Developer Dashboard — IntelliTrack{% endblock %}
-{% block breadcrumb %}<span class="breadcrumb-item">Dashboard</span>{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item">Developer</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Dashboard</span>{% endblock %}
 {% block page_title %}Developer Workspace{% endblock %}
+{% block page_subtitle %}<span class="text-muted text-sm">Assigned defect queue, engineering workload, and resolution assistance</span>{% endblock %}
 {% block page_actions %}
 <a href="{{ url_for('issues.list_issues', assignee_id=current_user.id) }}" class="btn btn-secondary">View All Assigned</a>
 {% endblock %}
 
 {% block content %}
+{% if projects %}
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+    <span class="text-muted text-sm">Active Projects:</span>
+    {% for p in projects %}
+    <a href="{{ url_for('projects.view_project', project_id=p.id) }}" class="badge badge-type"><span class="mono">{{ p.key }}</span>&nbsp;{{ p.name }}</a>
+    {% endfor %}
+</div>
+{% else %}
+<div class="toast toast-info" style="margin-bottom:16px">
+    <span>You are not assigned to any projects yet. Ask an administrator to grant project access in Users &amp; Roles so issues can be assigned to you.</span>
+</div>
+{% endif %}
+
 <div class="metrics-grid">
     <div class="stat-card">
         <div class="stat-value">{{ stats.assigned_open }}</div>
@@ -30,8 +44,51 @@
     </div>
 </div>
 
+<!-- Work Queue with Search, Filters, Sorting & Pagination -->
 <div class="content-section">
-    <h2 class="section-title">Work Queue</h2>
+    <h2 class="section-title">My Work Queue</h2>
+    <div class="filter-bar" style="margin-bottom:12px">
+        <form method="GET" action="{{ url_for('developer.dashboard') }}" class="filter-form">
+            <div class="filter-group">
+                <input type="text" name="q" class="form-input" placeholder="Search assigned issues..." value="{{ filters.search or '' }}">
+            </div>
+            <div class="filter-group">
+                <select name="project_id" class="form-select form-select-sm">
+                    <option value="">All Projects</option>
+                    {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if filters.project_id|string == p.id|string }}>{{ p.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for s in valid_statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s|replace('_',' ')|title }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="severity" class="form-select form-select-sm">
+                    <option value="">All Severities</option>
+                    {% for s in valid_severities %}<option value="{{ s }}" {{ 'selected' if filters.severity == s }}>{{ s|title }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="priority" class="form-select form-select-sm">
+                    <option value="">All Priorities</option>
+                    {% for p in valid_priorities %}<option value="{{ p }}" {{ 'selected' if filters.priority == p }}>{{ p|title }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="sort_by" class="form-select form-select-sm">
+                    <option value="created_at" {{ 'selected' if sort_by == 'created_at' }}>Newest</option>
+                    <option value="updated_at" {{ 'selected' if sort_by == 'updated_at' }}>Last Updated</option>
+                    <option value="priority" {{ 'selected' if sort_by == 'priority' }}>Priority</option>
+                    <option value="severity" {{ 'selected' if sort_by == 'severity' }}>Severity</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+            <a href="{{ url_for('developer.dashboard') }}" class="btn btn-sm">Clear</a>
+        </form>
+    </div>
+
     {% if work_queue %}
     <div class="table-responsive">
         <table class="table table-hover table-compact">
@@ -52,19 +109,147 @@
                 <tr onclick="window.location='{{ url_for('issues.view_issue', key=issue.issue_key) }}'" style="cursor:pointer">
                     <td><span class="mono">{{ issue.issue_key }}</span></td>
                     <td>{{ issue.title|truncate(50) }}</td>
-                    <td><span class="text-muted">{{ issue.project.key }}</span></td>
+                    <td><span class="text-muted mono">{{ issue.project.key }}</span></td>
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
                     <td><span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span></td>
                     <td><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></td>
-                    <td>{{ issue.reporter.full_name if issue.reporter else '' }}</td>
-                    <td class="text-muted">{{ issue.updated_at.strftime('%b %d') if issue.updated_at else '' }}</td>
+                    <td>{{ issue.reporter.full_name if issue.reporter else '—' }}</td>
+                    <td class="text-muted mono">{{ issue.updated_at.strftime('%b %d') if issue.updated_at else '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination and pagination.pages > 1 %}
+    <div class="pagination-wrapper">
+        <span class="text-muted">Showing {{ work_queue|length }} of {{ pagination.total }} assigned issues</span>
+        {% include 'components/pagination.html' %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state-sm"><p>No matching issues assigned to you. Check unassigned project issues below or adjust filters.</p></div>
+    {% endif %}
+</div>
+
+<!-- Priority Queue, Workload by Status & Resolution Assistance -->
+<div class="content-grid">
+    <div class="content-section">
+        <h2 class="section-title">Priority Queue &amp; Workload by Status</h2>
+        <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><h3>Workload Breakdown</h3></div>
+            <div class="card-body">
+                {% if status_counts %}
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    {% for st, cnt in status_counts.items() %}
+                    <span class="badge badge-status badge-{{ st|replace('_','-') }}">{{ st|replace('_',' ')|title }}: <strong class="mono">&nbsp;{{ cnt }}</strong></span>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-sm" style="margin:0">No assigned issues yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>Urgent &amp; High Priority Queue</h3></div>
+            <div class="card-body">
+                {% if priority_queue %}
+                <div style="display:flex;flex-direction:column;gap:8px">
+                    {% for item in priority_queue %}
+                    <div class="detail-row" style="padding-bottom:6px;border-bottom:1px solid var(--line)">
+                        <div style="min-width:0">
+                            <a href="{{ url_for('issues.view_issue', key=item.issue_key) }}" class="mono" style="color:var(--accent);font-weight:600">{{ item.issue_key }}</a>
+                            <a href="{{ url_for('issues.view_issue', key=item.issue_key) }}" style="margin-left:6px">{{ item.title|truncate(45) }}</a>
+                        </div>
+                        <span class="badge badge-priority badge-{{ item.priority }}">{{ item.priority|title }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-sm" style="margin:0">No urgent or high-priority open issues in your queue.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="content-section">
+        <h2 class="section-title">Resolution Assistance{% if focus_issue %} — <span class="mono">{{ focus_issue.issue_key }}</span>{% endif %}</h2>
+        {% if focus_issue and focus_suggestions %}
+        <div class="card">
+            <div class="card-header">
+                <h3>{{ focus_issue.title|truncate(42) }}</h3>
+                <a href="{{ url_for('issues.view_issue', key=focus_issue.issue_key) }}" class="btn btn-sm btn-secondary">Investigate</a>
+            </div>
+            <div class="card-body">
+                <div class="suggestion-section">
+                    <h4>Suggested Debugging Steps</h4>
+                    <ol class="suggestion-list">
+                        {% for step in focus_suggestions.debugging_steps[:4] %}
+                        <li>{{ step }}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                <div class="suggestion-section">
+                    <h4>Similar Historical Issues</h4>
+                    {% if focus_suggestions.related_issues %}
+                        {% for ri in focus_suggestions.related_issues[:4] %}
+                        <div class="related-issue">
+                            <a href="{{ url_for('issues.view_issue', key=ri.issue_key) }}" class="mono">{{ ri.issue_key }}</a>
+                            <span>{{ ri.title|truncate(36) }}</span>
+                            <span class="badge badge-status badge-{{ ri.status|replace('_','-') }}">{{ ri.status|replace('_',' ')|title }}</span>
+                            {% if ri.similarity_score is not none %}<span class="badge badge-match">{{ ri.similarity_score }}%</span>{% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <p class="text-muted text-sm" style="margin:0">No similar historical issues found in this project.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state-sm"><p>Assign or pick up an open issue to preview debugging steps and similar historical defects.</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Unassigned Project Issues -->
+<div class="content-section">
+    <h2 class="section-title">Unassigned Issues in Your Projects</h2>
+    {% if unassigned_issues %}
+    <div class="table-responsive">
+        <table class="table table-hover table-compact">
+            <thead>
+                <tr>
+                    <th>Key</th>
+                    <th>Title</th>
+                    <th>Project</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for issue in unassigned_issues %}
+                <tr>
+                    <td><a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" class="mono">{{ issue.issue_key }}</a></td>
+                    <td><a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">{{ issue.title|truncate(50) }}</a></td>
+                    <td><span class="text-muted mono">{{ issue.project.key }}</span></td>
+                    <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
+                    <td><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" style="display:inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="assignee_id" value="{{ current_user.id }}">
+                            <button type="submit" class="btn btn-sm btn-secondary">Assign to Me</button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
-    <div class="empty-state-sm"><p>No issues currently assigned to you. Nice work!</p></div>
+    <div class="empty-state-sm"><p>No unassigned open issues in your projects.</p></div>
     {% endif %}
 </div>
 

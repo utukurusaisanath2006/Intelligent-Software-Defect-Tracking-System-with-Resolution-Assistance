@@ -22,6 +22,7 @@
                         <label class="form-label" for="description">Description</label>
                         <textarea id="description" name="description" class="form-textarea" rows="5" placeholder="Detailed description of the problem"></textarea>
                     </div>
+                    <div id="similarIssuesPanel" class="similar-issues-panel" style="display:none" aria-live="polite"></div>
                     <div class="form-group">
                         <label class="form-label" for="steps_to_reproduce">Steps to Reproduce</label>
                         <textarea id="steps_to_reproduce" name="steps_to_reproduce" class="form-textarea" rows="4" placeholder="1. Navigate to...&#10;2. Click on...&#10;3. Observe that..."></textarea>
@@ -94,6 +95,18 @@
                         <label class="form-label" for="environment">Environment</label>
                         <input type="text" id="environment" name="environment" class="form-input" placeholder="e.g. Chrome 120, Windows 11">
                     </div>
+
+                    {% if not current_user.is_reporter and assignable_users %}
+                    <div class="form-group">
+                        <label class="form-label" for="assignee_id">Assignee (Optional)</label>
+                        <select id="assignee_id" name="assignee_id" class="form-select">
+                            <option value="">Auto-assign (Recommended)</option>
+                            {% for u in assignable_users %}
+                            <option value="{{ u.id }}">{{ u.full_name }} ({{ u.role|title }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
 
                     {% if not current_user.is_reporter %}
                     <button type="button" class="btn btn-secondary btn-block" id="getSuggestionsBtn" style="margin-bottom:12px">Suggest Classification</button>

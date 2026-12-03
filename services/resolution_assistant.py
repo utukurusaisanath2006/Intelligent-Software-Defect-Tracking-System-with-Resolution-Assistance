@@ -1,5 +1,8 @@
-"""Resolution assistant — rule-based debugging and resolution suggestions."""
+"""Resolution assistant — ML semantic similarity and rule-based debugging suggestions."""
 
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+from models.issue import Issue
 from services.classification_service import ClassificationService
 from services.issue_service import IssueService
 
@@ -140,6 +143,80 @@ class ResolutionAssistant:
     }
 
     @classmethod
+    def find_similar_issues(
+        cls,
+        project_id: int,
+        title: str,
+        description: str = "",
+        exclude_issue_id: int | None = None,
+        top_k: int = 5,
+        threshold: float = 0.25,
+    ) -> list[dict]:
+        """
+        Find semantically similar issues within a project using TF-IDF + cosine similarity.
+
+        Returns ranked matches sorted by similarity score descending.
+        """
+        query_text = f"{title or ''} {description or ''}".strip()
+        if not query_text or not project_id:
+            return []
+
+        query = Issue.query.filter(Issue.project_id == project_id)
+        if exclude_issue_id is not None:
+            query = query.filter(Issue.id != exclude_issue_id)
+
+        candidates = query.all()
+        if len(candidates) < 1:
+            return []
+
+        candidate_texts = [
+            f"{item.title or ''} {item.description or ''}".strip()
+            for item in candidates
+        ]
+        if not any(candidate_texts):
+            return []
+
+        corpus = [query_text] + candidate_texts
+
+        try:
+            vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words='english')
+            tfidf_matrix = vectorizer.fit_transform(corpus)
+        except ValueError:
+            # Raised when all documents contain only stop words or empty vocabulary
+            return []
+
+        # If the incoming query consists solely of stop words, no meaningful match exists
+        if tfidf_matrix[0:1].nnz == 0:
+            return []
+
+        similarities = cosine_similarity(tfidf_matrix[0:1], tfidf_matrix[1:]).flatten()
+
+        scored_matches = []
+        for idx, score in enumerate(similarities):
+            score_val = float(score)
+            if score_val >= threshold:
+                issue = candidates[idx]
+                is_resolved = issue.status in (Issue.STATUS_RESOLVED, Issue.STATUS_CLOSED)
+                res_notes = (issue.resolution_notes or '').strip() if is_resolved else ''
+                scored_matches.append((
+                    score_val,
+                    {
+                        'id': issue.id,
+                        'key': issue.issue_key,
+                        'issue_key': issue.issue_key,
+                        'title': issue.title,
+                        'status': issue.status,
+                        'category': issue.category or 'other',
+                        'severity': issue.severity,
+                        'resolution_notes': res_notes,
+                        'similarity_score': int(round(score_val * 100)),
+                    },
+                ))
+
+        scored_matches.sort(key=lambda pair: pair[0], reverse=True)
+        return [item for _, item in scored_matches[:top_k]]
+
+    @classmethod
     def get_suggestions(cls, issue):
         """
         Get comprehensive resolution suggestions for an issue.
@@ -192,6 +269,7 @@ class ResolutionAssistant:
                     'resolution_notes': ri.resolution_notes or '',
                     'root_cause': ri.root_cause or '',
                     'similarity': getattr(ri, 'similarity', None),
+                    'similarity_score': int(round(ri.similarity * 100)) if getattr(ri, 'similarity', None) is not None else None,
                 }
                 for ri in related_issues
             ],
@@ -212,3 +290,6 @@ class ResolutionAssistant:
         if severity == 'critical':
             hints = ["⚠ CRITICAL: Prioritize immediate investigation and hotfix"] + hints
         return hints
+
+
+find_similar_issues = ResolutionAssistant.find_similar_issues

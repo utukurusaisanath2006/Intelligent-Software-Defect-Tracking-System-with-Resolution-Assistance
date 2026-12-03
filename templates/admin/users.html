@@ -38,6 +38,7 @@
                 <th>Username</th>
                 <th>Email</th>
                 <th>Role</th>
+                <th>Projects</th>
                 <th>Status</th>
                 <th>Created</th>
                 <th>Actions</th>
@@ -55,6 +56,18 @@
                 <td><span class="mono">{{ u.username }}</span></td>
                 <td>{{ u.email }}</td>
                 <td><span class="badge badge-role badge-{{ u.role }}">{{ u.role|title }}</span></td>
+                <td>
+                    {% set user_memberships = u.memberships.all() %}
+                    {% if user_memberships %}
+                        {% for m in user_memberships %}
+                        <span class="badge badge-type mono">{{ m.project.key }}</span>
+                        {% endfor %}
+                    {% elif u.is_admin %}
+                        <span class="text-muted text-sm">All (Admin)</span>
+                    {% else %}
+                        <span class="badge badge-critical">No Projects</span>
+                    {% endif %}
+                </td>
                 <td>
                     {% if u.is_active %}
                     <span class="badge badge-status badge-resolved">Active</span>
@@ -78,7 +91,7 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="7" class="text-muted" style="text-align:center;padding:24px">No users match your filter criteria.</td></tr>
+            <tr><td colspan="8" class="text-muted" style="text-align:center;padding:24px">No users match your filter criteria.</td></tr>
             {% endfor %}
         </tbody>
     </table>
