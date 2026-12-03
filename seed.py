@@ -180,13 +180,15 @@ def seed_database():
             db.session.add(proj)
             db.session.flush()
             projects[pdata['key']] = proj
-
-            # Add memberships
-            for u in [admin_user, dev1, dev2, dev3, reporter, reporter2]:
-                m = ProjectMembership(user_id=u.id, project_id=proj.id, role='member')
-                db.session.add(m)
         else:
             projects[pdata['key']] = existing
+
+        # Every team member belongs to every demo project, including projects that
+        # were already in the database (such as the shipped one in instance/).
+        project = projects[pdata['key']]
+        for u in [admin_user, dev1, dev2, dev3, reporter, reporter2]:
+            if not ProjectMembership.query.filter_by(user_id=u.id, project_id=project.id).first():
+                db.session.add(ProjectMembership(user_id=u.id, project_id=project.id, role='member'))
 
     # 3. Create Sprints
     ecom = projects['ECOM']
