@@ -20,7 +20,7 @@ def create_app(config_name=None):
 
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config.get(config_name, config['default']))
-    if os.environ.get('DATABASE_URL'):
+    if os.environ.get('DATABASE_URL') and not app.config.get('TESTING'):
         app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
 
     # Ensure instance and upload directories exist
