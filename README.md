@@ -99,10 +99,12 @@ Open **http://127.0.0.1:5000**. Set a strong `SECRET_KEY` in `.env`, and use a W
 | :--- | :--- | :--- |
 | **Admin** | `saisanath@intellitrack.dev` (Saisanath) | `admin123` |
 | **Developer** | `hanvith@intellitrack.dev` (Hanvith Varma) | `dev123` |
-| **Developer** | `aathilakshmi@intellitrack.dev` (Aathilakshmi) | `dev123` |
-| **Developer** | `deepanshu@intellitrack.dev` (Deepanshu) | `dev123` |
-| **Reporter / QA** | `lahari@intellitrack.dev` (Lahari) | `reporter123` |
+| **Developer** | `aathilakshmi@intellitrack.dev` (Aathi Laxmi) | `dev123` |
+| **Developer** | `deepanshu@intellitrack.dev` (Deepanshu Upadhyay) | `dev123` |
+| **Reporter / QA** | `lahari@intellitrack.dev` (Lahari Bhairi) | `reporter123` |
 | **Reporter / QA** | `aakash@intellitrack.dev` (Aakash) | `reporter123` |
+
+These six are the only accounts. `flask seed-db` merges the older demo accounts in the shipped database (`admin@`, `akash@`, `laxmiji@intellitrack.dev`, `lahari@intellitrack.user`) into them, keeping their issues and history.
 
 Passwords are stored only as scrypt hashes; override them with `SEED_ADMIN_PASSWORD`, `SEED_DEV_PASSWORD` and `SEED_REPORTER_PASSWORD`.
 

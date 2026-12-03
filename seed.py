@@ -36,6 +36,80 @@ def _resolve_password_hash(hash_env_keys, pwd_env_keys, fallback_hash):
     return fallback_hash
 
 
+# Older demo accounts that the shipped database (instance/intellitrack.db) was built
+# with. Each one is the same person as a team account, so seeding folds it into that
+# account instead of leaving two logins for one person.
+LEGACY_ACCOUNT_EMAILS = {
+    'admin@intellitrack.dev': 'deepanshu@intellitrack.dev',
+    'akash@intellitrack.dev': 'aakash@intellitrack.dev',
+    'laxmiji@intellitrack.dev': 'aathilakshmi@intellitrack.dev',
+    'lahari@intellitrack.user': 'lahari@intellitrack.dev',
+}
+
+
+def _user_reference_columns():
+    """Every (table, column) that holds a users.id."""
+    refs = []
+    for table in db.metadata.sorted_tables:
+        for column in table.columns:
+            for fk in column.foreign_keys:
+                if fk.column.table.name == 'users' and fk.column.name == 'id':
+                    refs.append((table, column))
+    return refs
+
+
+def merge_legacy_accounts():
+    """Fold each legacy demo account into its team account.
+
+    If the team account does not exist yet, the legacy account simply takes the team
+    email (the user loop then sets its name, role and password). If both exist, every
+    issue, comment, activity, notification, transfer and lock moves to the team account,
+    project memberships are merged, and the legacy account is deleted.
+    """
+    for legacy_email, team_email in LEGACY_ACCOUNT_EMAILS.items():
+        legacy = User.query.filter_by(email=legacy_email).first()
+        if legacy is None:
+            continue
+        team = User.query.filter_by(email=team_email).first()
+        if team is None:
+            legacy.email = team_email
+            db.session.flush()
+            continue
+
+        for membership in ProjectMembership.query.filter_by(user_id=legacy.id).all():
+            if ProjectMembership.query.filter_by(user_id=team.id, project_id=membership.project_id).first():
+                db.session.delete(membership)
+            else:
+                membership.user_id = team.id
+        db.session.flush()
+
+        for table, column in _user_reference_columns():
+            if table.name == ProjectMembership.__tablename__:
+                continue
+            db.session.execute(
+                table.update().where(column == legacy.id).values({column.name: team.id})
+            )
+        db.session.flush()
+        db.session.expire_all()
+        db.session.delete(db.session.get(User, legacy.id))
+        db.session.flush()
+
+
+def reassign_issues_held_by_non_developers(developers):
+    """Give issues assigned to a reporter or admin to the least-loaded developer.
+
+    Merging a legacy developer account into a reporter account (Akash -> Aakash) would
+    otherwise leave a reporter holding developer work.
+    """
+    held = (Issue.query.join(User, Issue.assignee_id == User.id)
+            .filter(User.role != User.ROLE_DEVELOPER)
+            .order_by(Issue.id).all())
+    for issue in held:
+        load = {d.id: Issue.query.filter_by(assignee_id=d.id).count() for d in developers}
+        issue.assignee_id = min(developers, key=lambda d: (load[d.id], d.id)).id
+        db.session.flush()
+
+
 def seed_database():
     """Populate database with demo users, projects, issues, and audit records."""
 
@@ -78,8 +152,8 @@ def seed_database():
             'username': 'aathilakshmi',
             'email': 'aathilakshmi@intellitrack.dev',
             'password_hash': dev_hash,
-            'first_name': 'Aathilakshmi',
-            'last_name': '',
+            'first_name': 'Aathi',
+            'last_name': 'Laxmi',
             'role': User.ROLE_DEVELOPER,
         },
         {
@@ -87,7 +161,7 @@ def seed_database():
             'email': 'deepanshu@intellitrack.dev',
             'password_hash': dev_hash,
             'first_name': 'Deepanshu',
-            'last_name': '',
+            'last_name': 'Upadhyay',
             'role': User.ROLE_DEVELOPER,
         },
         {
@@ -95,7 +169,7 @@ def seed_database():
             'email': 'lahari@intellitrack.dev',
             'password_hash': reporter_hash,
             'first_name': 'Lahari',
-            'last_name': '',
+            'last_name': 'Bhairi',
             'role': User.ROLE_REPORTER,
         },
         {
@@ -107,6 +181,8 @@ def seed_database():
             'role': User.ROLE_REPORTER,
         },
     ]
+
+    merge_legacy_accounts()
 
     users = {}
     for udata in users_data:
@@ -139,6 +215,8 @@ def seed_database():
             if name_owner is None or name_owner.id == existing.id:
                 existing.username = udata['username']
             users[udata['username']] = existing
+
+    reassign_issues_held_by_non_developers([users['hanvith'], users['aathilakshmi'], users['deepanshu']])
 
     admin_user = users['saisanath']
     dev1 = users['hanvith']
