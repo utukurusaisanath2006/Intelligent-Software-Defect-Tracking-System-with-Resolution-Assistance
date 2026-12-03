@@ -111,3 +111,26 @@ def test_existing_database_not_corrupted_or_altered():
     assert project_count == 3, f"Expected 3 projects, found {project_count}"
     assert issue_count == 13, f"Expected 13 issues, found {issue_count}"
     assert activity_count >= 37, f"Expected at least 37 activities, found {activity_count}"
+
+
+def test_init_db_adds_columns_missing_from_an_older_database(tmp_path, monkeypatch):
+    """An older database (like the shipped one) gets new columns from init-db, not an error."""
+    db_file = tmp_path / 'old.db'
+    conn = sqlite3.connect(str(db_file))
+    conn.execute('CREATE TABLE users (id INTEGER PRIMARY KEY)')
+    conn.execute('CREATE TABLE issues (id INTEGER PRIMARY KEY)')
+    conn.execute('CREATE TABLE transfer_requests (id INTEGER PRIMARY KEY, issue_id INTEGER, '
+                 'from_user_id INTEGER, to_user_id INTEGER, reason TEXT, status VARCHAR(20), '
+                 'response_note TEXT, created_at DATETIME, decided_at DATETIME)')
+    conn.execute("INSERT INTO transfer_requests (id, status) VALUES (1, 'pending')")
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setenv('DATABASE_URL', f"sqlite:///{str(db_file).replace(os.sep, '/')}")
+    app = create_app('development')
+    result = app.test_cli_runner().invoke(args=['init-db'])
+    assert 'Added missing column transfer_requests.kind' in result.output
+
+    conn = sqlite3.connect(str(db_file))
+    assert conn.execute('SELECT kind FROM transfer_requests WHERE id = 1').fetchone()[0] == 'offer'
+    conn.close()

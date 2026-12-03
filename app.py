@@ -14,6 +14,41 @@ import models  # Register all models for SQLAlchemy metadata and migrations
 from routes import register_blueprints
 
 
+def add_missing_columns():
+    """Add columns the models have but an existing database table lacks.
+
+    ``db.create_all()`` only creates missing tables, so a database made by an older
+    version (such as the one shipped in ``instance/``) keeps its old columns and pages
+    fail with "no such column". Only columns that can be added safely are handled:
+    nullable ones, or ones with a server default. Returns the ``table.column`` names added.
+    """
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+    preparer = db.engine.dialect.identifier_preparer
+    added = []
+    for table in db.metadata.sorted_tables:
+        if not inspector.has_table(table.name):
+            continue
+        existing = {col['name'] for col in inspector.get_columns(table.name)}
+        for col in table.columns:
+            if col.name in existing:
+                continue
+            default = getattr(col.server_default, 'arg', None)
+            if not col.nullable and default is None:
+                continue
+            ddl = (f'ALTER TABLE {preparer.quote(table.name)} ADD COLUMN {preparer.quote(col.name)} '
+                   f'{col.type.compile(dialect=db.engine.dialect)}')
+            if default is not None:
+                ddl += " DEFAULT '" + str(default).replace("'", "''") + "'"
+                if not col.nullable:
+                    ddl += ' NOT NULL'
+            db.session.execute(text(ddl))
+            added.append(f'{table.name}.{col.name}')
+    db.session.commit()
+    return added
+
+
 def create_app(config_name=None):
     """Application factory for IntelliTrack."""
     if config_name is None:
@@ -151,6 +186,8 @@ def create_app(config_name=None):
         with app.app_context():
             import models  # noqa: F401
             db.create_all()
+            for name in add_missing_columns():
+                click.echo(f"Added missing column {name}.")
             click.echo("Initialized the database tables successfully.")
 
     @app.cli.command('seed-db')
@@ -159,6 +196,8 @@ def create_app(config_name=None):
         with app.app_context():
             import models  # noqa: F401
             db.create_all()
+            for name in add_missing_columns():
+                click.echo(f"Added missing column {name}.")
             from seed import seed_database
             seed_database()
             click.echo("Database seeded successfully with demo projects, users, and issues.")
