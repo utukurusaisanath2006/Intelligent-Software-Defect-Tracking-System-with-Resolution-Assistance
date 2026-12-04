@@ -1,6 +1,7 @@
 """IntelliTrack Flask Application Factory and CLI commands."""
 
 import os
+import re
 import secrets
 import click
 from datetime import datetime
@@ -158,8 +159,9 @@ def create_app(config_name=None):
     def nl2br_filter(value):
         if not value:
             return ''
-        escaped = escape(str(value))
-        return Markup(escaped.replace('\r\n', '<br>').replace('\n', '<br>'))
+        # Join the escaped lines with a literal <br>. (Markup.replace would escape the
+        # <br> itself and show it as text.) No user text is ever marked safe.
+        return Markup('<br>').join(escape(line) for line in re.split(r'\r?\n', str(value)))
 
     # Context processors
     @app.context_processor
@@ -312,6 +314,7 @@ app = create_app()
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
-    host = os.environ.get('HOST', '0.0.0.0' if os.environ.get('PORT') else '127.0.0.1')
+    # Listening on all interfaces is intended when a platform such as Railway sets PORT.
+    host = os.environ.get('HOST', '0.0.0.0' if os.environ.get('PORT') else '127.0.0.1')  # nosec B104
     debug = os.environ.get('FLASK_ENV', 'development') == 'development'
     app.run(host=host, port=port, debug=debug)
