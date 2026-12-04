@@ -93,7 +93,7 @@
         const res = await fetch('/api/v1/notifications');
         const json = await res.json();
         if (!json.success || !json.data.length) {
-          notificationList.innerHTML = '<div class="empty-state-sm" style="border:none">No notifications yet.</div>';
+          notificationList.innerHTML = '<div class="empty-state-sm border-none">No notifications yet.</div>';
           return;
         }
         notificationList.innerHTML = json.data
@@ -118,7 +118,7 @@
           });
         });
       } catch (err) {
-        notificationList.innerHTML = '<div class="empty-state-sm" style="border:none">Failed to load notifications.</div>';
+        notificationList.innerHTML = '<div class="empty-state-sm border-none">Failed to load notifications.</div>';
       }
     }
 
@@ -166,11 +166,11 @@
             searchResults.innerHTML = json.data
               .map(
                 (i) => `<a href="/issues/${encodeURIComponent(i.issue_key)}" class="search-result-item">
-                  <div style="display:flex;justify-content:space-between;align-items:center">
-                    <span class="mono" style="color:var(--accent);font-weight:600">${escapeHtml(i.issue_key)}</span>
+                  <div class="flex-between">
+                    <span class="mono text-accent fw-600">${escapeHtml(i.issue_key)}</span>
                     <span class="badge badge-status badge-${escapeHtml(i.status.replace(/_/g, '-'))}">${escapeHtml(i.status.replace(/_/g, ' '))}</span>
                   </div>
-                  <div style="font-size:13px">${escapeHtml(i.title)}</div>
+                  <div class="text-13">${escapeHtml(i.title)}</div>
                 </a>`
               )
               .join('');
@@ -207,6 +207,65 @@
         document.querySelectorAll('.modal').forEach((m) => (m.style.display = 'none'));
         closeSidebar();
       }
+    });
+
+    // 7. CSP-safe delegated UI actions (no inline onclick/onchange handlers required)
+    document.querySelectorAll('[data-href]').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('a, button, input, select, textarea, form')) return;
+        const href = row.getAttribute('data-href');
+        if (href) window.location = href;
+      });
+    });
+
+    document.querySelectorAll('[data-auto-submit]').forEach((el) => {
+      el.addEventListener('change', () => {
+        if (el.form) el.form.submit();
+      });
+    });
+
+    document.querySelectorAll('button[data-confirm], a[data-confirm]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        const msg = el.getAttribute('data-confirm');
+        if (msg && !window.confirm(msg)) {
+          e.preventDefault();
+        }
+      });
+    });
+
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+      form.addEventListener('submit', (e) => {
+        const msg = form.getAttribute('data-confirm');
+        if (msg && !window.confirm(msg)) {
+          e.preventDefault();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-modal-open');
+        const modal = targetId ? document.getElementById(targetId) : null;
+        if (modal) modal.style.display = 'flex';
+      });
+    });
+
+    document.querySelectorAll('[data-modal-close]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const modal = el.closest('.modal');
+        if (modal) modal.style.display = 'none';
+      });
+    });
+
+    // Hydrate dynamic CSS values via JS instead of inline style attributes (strict CSP)
+    document.querySelectorAll('[data-progress]').forEach((el) => {
+      el.style.width = `${el.getAttribute('data-progress')}%`;
+    });
+    document.querySelectorAll('[data-bar-width]').forEach((el) => {
+      el.style.setProperty('--w', `${el.getAttribute('data-bar-width')}%`);
+    });
+    document.querySelectorAll('[data-risk-score]').forEach((el) => {
+      el.style.setProperty('--p', el.getAttribute('data-risk-score'));
     });
   });
 })();

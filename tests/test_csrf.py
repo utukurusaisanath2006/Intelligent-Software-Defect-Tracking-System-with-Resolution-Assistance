@@ -236,8 +236,8 @@ def test_csrf_protected_registration_and_issue_creation(csrf_client):
         'email': 'new_rep@csrf.dev',
         'first_name': 'New',
         'last_name': 'Reporter',
-        'password': 'password123',
-        'confirm_password': 'password123',
+        'password': 'Password@123',
+        'confirm_password': 'Password@123',
         'role': 'reporter',
         'csrf_token': reg_token,
     }, follow_redirects=True)
@@ -245,7 +245,7 @@ def test_csrf_protected_registration_and_issue_creation(csrf_client):
     assert b'registered' in res_reg.data
 
     # 2. Login as newly registered user
-    login_with_csrf(csrf_client, 'new_rep@csrf.dev', 'password123')
+    login_with_csrf(csrf_client, 'new_rep@csrf.dev', 'Password@123')
 
     # Grant membership to CSRF project for this new user so they can report an issue
     with csrf_client.application.app_context():

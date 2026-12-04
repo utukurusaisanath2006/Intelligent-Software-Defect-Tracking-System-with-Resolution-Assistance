@@ -17,6 +17,8 @@ from services.workflow_service import WorkflowService
 from services.classification_service import ClassificationService
 from services.resolution_assistant import ResolutionAssistant
 from services.notification_service import NotificationService
+from services.security_service import strip_image_exif, scan_file_with_clamav
+from services.storage_service import get_vault_storage
 
 issues_bp = Blueprint('issues', __name__)
 
@@ -51,6 +53,106 @@ def validate_magic_bytes(file_path, ext):
             return True
     except Exception:
         return False
+
+
+def _save_validated_attachment(issue, file):
+    """Validate extension, magic bytes, ClamAV scan, strip image EXIF, and store in secure vault.
+
+    Returns (attachment: Attachment | None, error_message: str | None).
+    """
+    filename = secure_filename(file.filename)
+    ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+    if ext not in current_app.config['ALLOWED_EXTENSIONS']:
+        return None, f'File type .{ext} is not allowed. Supported: {", ".join(current_app.config["ALLOWED_EXTENSIONS"])}'
+
+    unique_name = f"{issue.issue_key}_{int(issue.created_at.timestamp())}_{filename}"
+    dest = os.path.join(current_app.config['UPLOAD_FOLDER'], unique_name)
+    file.save(dest)
+
+    if not validate_magic_bytes(dest, ext):
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        current_app.logger.warning(f"Security Alert: Disguised or executable file upload rejected: {filename} from ip={request.remote_addr}")
+        return None, 'Upload rejected: File content does not match its declared format or contains disallowed binary content.'
+
+    is_clean, scan_msg = scan_file_with_clamav(dest)
+    if not is_clean:
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        return None, scan_msg
+
+    if current_app.config.get('STRIP_IMAGE_EXIF', True):
+        strip_image_exif(dest, ext)
+
+    file_size = os.path.getsize(dest)
+    storage = get_vault_storage(current_app.config)
+    stored_key = storage.save_local_file(dest, unique_name)
+
+    attachment = Attachment(
+        issue_id=issue.id,
+        uploader_id=current_user.id,
+        stored_filename=stored_key,
+        original_filename=filename,
+        content_type=file.content_type or 'application/octet-stream',
+        file_size=file_size,
+    )
+    db.session.add(attachment)
+    db.session.commit()
+    return attachment, None
+
+
+def _save_validated_attachment(issue, file):
+    """Validate extension, magic bytes, ClamAV scan, strip image EXIF, and store in secure vault.
+
+    Returns (attachment: Attachment | None, error_message: str | None).
+    """
+    filename = secure_filename(file.filename)
+    ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
+    if ext not in current_app.config['ALLOWED_EXTENSIONS']:
+        return None, f'File type .{ext} is not allowed. Supported: {", ".join(current_app.config["ALLOWED_EXTENSIONS"])}'
+
+    unique_name = f"{issue.issue_key}_{int(issue.created_at.timestamp())}_{filename}"
+    dest = os.path.join(current_app.config['UPLOAD_FOLDER'], unique_name)
+    file.save(dest)
+
+    if not validate_magic_bytes(dest, ext):
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        current_app.logger.warning(f"Security Alert: Disguised or executable file upload rejected: {filename} from ip={request.remote_addr}")
+        return None, 'Upload rejected: File content does not match its declared format or contains disallowed binary content.'
+
+    is_clean, scan_msg = scan_file_with_clamav(dest)
+    if not is_clean:
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        return None, scan_msg
+
+    if current_app.config.get('STRIP_IMAGE_EXIF', True):
+        strip_image_exif(dest, ext)
+
+    file_size = os.path.getsize(dest)
+    storage = get_vault_storage(current_app.config)
+    stored_key = storage.save_local_file(dest, unique_name)
+
+    attachment = Attachment(
+        issue_id=issue.id,
+        uploader_id=current_user.id,
+        stored_filename=stored_key,
+        original_filename=filename,
+        content_type=file.content_type or 'application/octet-stream',
+        file_size=file_size,
+    )
+    db.session.add(attachment)
+    db.session.commit()
+    return attachment, None
 
 
 @issues_bp.route('/')
@@ -199,24 +301,9 @@ def create_issue():
         # Handle file attachment if provided
         file = request.files.get('attachment')
         if file and file.filename:
-            filename = secure_filename(file.filename)
-            ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
-            if ext in current_app.config['ALLOWED_EXTENSIONS']:
-                unique_name = f"{issue.issue_key}_{int(issue.created_at.timestamp())}_{filename}"
-                dest = os.path.join(current_app.config['UPLOAD_FOLDER'], unique_name)
-                file.save(dest)
-                file_size = os.path.getsize(dest)
-
-                attachment = Attachment(
-                    issue_id=issue.id,
-                    uploader_id=current_user.id,
-                    stored_filename=unique_name,
-                    original_filename=filename,
-                    content_type=file.content_type or 'application/octet-stream',
-                    file_size=file_size,
-                )
-                db.session.add(attachment)
-                db.session.commit()
+            attachment, upload_err = _save_validated_attachment(issue, file)
+            if upload_err:
+                flash(upload_err, 'error')
 
         if auto_assigned:
             flash(
@@ -598,39 +685,12 @@ def upload_attachment(key):
         flash('No file was selected for upload.', 'error')
         return redirect(url_for('issues.view_issue', key=key))
 
-    filename = secure_filename(file.filename)
-    ext = filename.rsplit('.', 1)[1].lower() if '.' in filename else ''
-    if ext not in current_app.config['ALLOWED_EXTENSIONS']:
-        flash(f'File type .{ext} is not allowed. Supported: {", ".join(current_app.config["ALLOWED_EXTENSIONS"])}', 'error')
+    attachment, upload_err = _save_validated_attachment(issue, file)
+    if upload_err:
+        flash(upload_err, 'error')
         return redirect(url_for('issues.view_issue', key=key))
 
-    unique_name = f"{issue.issue_key}_{int(issue.created_at.timestamp())}_{filename}"
-    dest = os.path.join(current_app.config['UPLOAD_FOLDER'], unique_name)
-    file.save(dest)
-
-    if not validate_magic_bytes(dest, ext):
-        try:
-            os.remove(dest)
-        except OSError:
-            pass
-        current_app.logger.warning(f"Security Alert: Disguised or executable file upload rejected: {filename} from ip={request.remote_addr}")
-        flash('Upload rejected: File content does not match its declared format or contains disallowed binary content.', 'error')
-        return redirect(url_for('issues.view_issue', key=key))
-
-    file_size = os.path.getsize(dest)
-
-    attachment = Attachment(
-        issue_id=issue.id,
-        uploader_id=current_user.id,
-        stored_filename=unique_name,
-        original_filename=filename,
-        content_type=file.content_type or 'application/octet-stream',
-        file_size=file_size,
-    )
-    db.session.add(attachment)
-    db.session.commit()
-
-    flash(f'Attachment {filename} uploaded successfully.', 'success')
+    flash(f'Attachment {attachment.original_filename} uploaded successfully.', 'success')
     return redirect(url_for('issues.view_issue', key=key))
 
 
@@ -659,33 +719,14 @@ def download_attachment(key, attachment_id):
     if safe_stored_name != stored_name:
         abort(400)
 
-    # Primary upload directory
-    upload_folder = os.path.abspath(current_app.config['UPLOAD_FOLDER'])
-    file_path = os.path.join(upload_folder, safe_stored_name)
-    target_abs = os.path.abspath(file_path)
-
-    # Verify target stays inside upload directory boundary
-    if not target_abs.startswith(upload_folder + os.sep) and target_abs != upload_folder:
-        abort(403)
-
-    # Check if file exists in primary upload directory; fallback to legacy static/uploads if needed
-    if not os.path.isfile(target_abs):
-        legacy_folder = os.path.abspath(os.path.join(current_app.root_path, 'static', 'uploads'))
-        legacy_file = os.path.join(legacy_folder, safe_stored_name)
-        legacy_abs = os.path.abspath(legacy_file)
-        if legacy_abs.startswith(legacy_folder + os.sep) and os.path.isfile(legacy_abs):
-            upload_folder = legacy_folder
-            safe_stored_name = os.path.basename(legacy_file)
-        else:
-            abort(404)
-
-    response = send_from_directory(
-        directory=upload_folder,
-        path=safe_stored_name,
-        as_attachment=True,
-        download_name=attachment.original_filename,
-        mimetype=attachment.content_type
+    storage = get_vault_storage(current_app.config)
+    legacy_folder = os.path.join(current_app.root_path, 'static', 'uploads')
+    response = storage.send_download(
+        stored_filename=safe_stored_name,
+        original_filename=attachment.original_filename,
+        content_type=attachment.content_type,
+        fallback_folder=legacy_folder,
     )
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['X-Download-Options'] = 'noopen'
+    if response is None:
+        abort(404)
     return response

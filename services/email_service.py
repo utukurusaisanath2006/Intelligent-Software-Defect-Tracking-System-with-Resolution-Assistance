@@ -186,3 +186,19 @@ class EmailService:
                             f"---\nIntelliTrack Defect Tracking System"
                         )
                         cls.send_email(user.email, subject, text)
+
+    @classmethod
+    def send_security_alert(cls, user, event_summary, client_ip=''):
+        """Send an immediate security alert email for suspicious logins or credential/2FA changes."""
+        if not user or not getattr(user, 'email', None):
+            return False, "No recipient email"
+        subject = f"[IntelliTrack Security Alert] {event_summary}"
+        text = (
+            f"Hello {user.full_name},\n\n"
+            f"A security-relevant event occurred on your IntelliTrack account:\n\n"
+            f"Event: {event_summary}\n"
+            f"Source IP: {client_ip or 'Unknown'}\n\n"
+            f"If this was not you, please reset your password and sign out all devices immediately.\n\n"
+            f"---\nIntelliTrack Security"
+        )
+        return cls.send_email(user.email, subject, text)

@@ -45,7 +45,7 @@
                                 {% for p in risk.probabilities %}
                                 <div class="risk-bar">
                                     <span class="risk-bar-label">{{ p.severity|title }}</span>
-                                    <div class="risk-bar-track"><div class="risk-bar-fill sev-{{ p.severity }}" style="--w: {{ (p.probability * 100)|round(1) }}%"></div></div>
+                                    <div class="risk-bar-track"><div class="risk-bar-fill sev-{{ p.severity }}" data-bar-width="{{ (p.probability * 100)|round(1) }}"></div></div>
                                     <span class="risk-bar-value mono">{{ (p.probability * 100)|round|int }}%</span>
                                 </div>
                                 {% endfor %}
@@ -83,7 +83,7 @@
                                 {% for t in risk.team %}
                                 <div class="risk-bar{{ ' risk-bar-owner' if t.assigned }}">
                                     <span class="risk-bar-label">{{ t.name }}{% if t.assigned %} ★{% endif %}</span>
-                                    <div class="risk-bar-track"><div class="risk-bar-fill risk-load" style="--w: {{ ((t.load / max_load) * 100)|round(1) if max_load else 0 }}%"></div></div>
+                                    <div class="risk-bar-track"><div class="risk-bar-fill risk-load" data-bar-width="{{ ((t.load / max_load) * 100)|round(1) if max_load else 0 }}"></div></div>
                                     <span class="risk-bar-value mono" title="weighted workload / open issues">{{ '%g'|format(t.load) }} · {{ t.open_count }}</span>
                                 </div>
                                 {% endfor %}
@@ -92,7 +92,7 @@
                         </li>
                     </ol>
                     <div class="risk-verdict risk-{{ risk.level }}">
-                        <div class="risk-gauge" style="--p: {{ risk.score }}">
+                        <div class="risk-gauge" data-risk-score="{{ risk.score }}">
                             <div class="risk-gauge-inner"><span class="risk-score mono" data-target="{{ risk.score }}">{{ risk.score }}</span><span class="risk-score-of">/100</span></div>
                         </div>
                         <div class="risk-label">{{ risk.label }}</div>
@@ -220,7 +220,7 @@
             <div class="card-header"><h3>Workflow Transitions</h3></div>
             <div class="card-body">
                 {% for transition in available_transitions %}
-                <form method="POST" action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}" style="margin-bottom:8px">
+                <form class="mb-8" method="POST" action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="target_status" value="{{ transition }}">
                     <button type="submit" class="btn btn-sm btn-block btn-secondary">
@@ -238,30 +238,30 @@
             <div class="card-header"><h3>Assignment &amp; Transfers</h3></div>
             <div class="card-body">
                 {% if assignment_lock %}
-                <p style="margin:0 0 8px"><span class="badge badge-critical">Locked</span>
+                <p class="m-0 mb-8"><span class="badge badge-critical">Locked</span>
                     Force-assigned by <strong>{{ assignment_lock.locked_by.full_name }}</strong>.
                     {{ issue.assignee.full_name if issue.assignee else 'The assignee' }} has to work on this and cannot transfer it.</p>
-                {% if assignment_lock.reason %}<p class="text-muted text-sm" style="margin:0 0 8px">Reason: {{ assignment_lock.reason }}</p>{% endif %}
+                {% if assignment_lock.reason %}<p class="text-muted text-sm m-0 mb-8">Reason: {{ assignment_lock.reason }}</p>{% endif %}
                 {% endif %}
 
                 {% if pending_transfer %}
-                <div style="margin-bottom:10px">
+                <div class="mb-10">
                     {% if pending_transfer.is_claim %}
-                    <p style="margin:0 0 6px"><strong>Hand-over requested:</strong>
+                    <p class="m-0 mb-6"><strong>Hand-over requested:</strong>
                         {{ pending_transfer.from_user.full_name }} asked {{ pending_transfer.to_user.full_name }} for this issue</p>
                     {% else %}
-                    <p style="margin:0 0 6px"><strong>Transfer pending:</strong>
+                    <p class="m-0 mb-6"><strong>Transfer pending:</strong>
                         {{ pending_transfer.from_user.full_name }} → {{ pending_transfer.to_user.full_name }}</p>
                     {% endif %}
-                    <p class="text-muted text-sm" style="margin:0 0 8px">Reason: {{ pending_transfer.reason }}</p>
+                    <p class="text-muted text-sm m-0 mb-8">Reason: {{ pending_transfer.reason }}</p>
                     {% if current_user.id == pending_transfer.to_user_id %}
-                    <form method="POST" action="{{ url_for('issues.respond_transfer', key=issue.issue_key, req_id=pending_transfer.id, action='accept') }}" style="margin-bottom:6px">
+                    <form class="mb-6" method="POST" action="{{ url_for('issues.respond_transfer', key=issue.issue_key, req_id=pending_transfer.id, action='accept') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-primary btn-sm btn-block">{% if pending_transfer.is_claim %}Accept — hand it to {{ pending_transfer.from_user.full_name }}{% else %}Accept — take this issue{% endif %}</button>
                     </form>
                     <form method="POST" action="{{ url_for('issues.respond_transfer', key=issue.issue_key, req_id=pending_transfer.id, action='decline') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="text" name="note" class="form-input form-input-sm" placeholder="Optional note (why not)" style="margin-bottom:6px">
+                        <input type="text" name="note" class="form-input form-input-sm mb-6" placeholder="Optional note (why not)">
                         <button type="submit" class="btn btn-secondary btn-sm btn-block">Decline</button>
                     </form>
                     {% elif current_user.id == pending_transfer.from_user_id or current_user.is_admin %}
@@ -276,39 +276,39 @@
                 <form method="POST" action="{{ url_for('issues.request_transfer', key=issue.issue_key) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <label class="form-label" for="to_user_id">Ask another developer to take over</label>
-                    <select id="to_user_id" name="to_user_id" class="form-select form-select-sm" style="margin-bottom:6px" required>
+                    <select id="to_user_id" name="to_user_id" class="form-select form-select-sm mb-6" required>
                         {% for u in transfer_targets %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}
                     </select>
-                    <input type="text" name="reason" class="form-input form-input-sm" placeholder="Reason (required)" required style="margin-bottom:6px">
+                    <input type="text" name="reason" class="form-input form-input-sm mb-6" placeholder="Reason (required)" required>
                     <button type="submit" class="btn btn-secondary btn-sm btn-block">Request transfer</button>
                 </form>
                 {% else %}
-                <p class="text-muted text-sm" style="margin:0">No other developers on this project to transfer to.</p>
+                <p class="text-muted text-sm m-0">No other developers on this project to transfer to.</p>
                 {% endif %}
                 {% elif current_user.is_developer and issue.assignee and not assignment_lock and issue.is_open and current_user in project_developers %}
                 <form method="POST" action="{{ url_for('issues.request_handover', key=issue.issue_key) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <label class="form-label" for="handover_reason">Ask {{ issue.assignee.full_name }} to hand this issue to you</label>
-                    <input type="text" id="handover_reason" name="reason" class="form-input form-input-sm" placeholder="Reason (required)" required style="margin-bottom:6px">
+                    <input type="text" id="handover_reason" name="reason" class="form-input form-input-sm mb-6" placeholder="Reason (required)" required>
                     <button type="submit" class="btn btn-secondary btn-sm btn-block">Request this issue</button>
                 </form>
                 {% elif not assignment_lock and not current_user.is_admin and issue.assignee %}
-                <p class="text-muted text-sm" style="margin:0">Only {{ issue.assignee.full_name }} can hand this issue on.</p>
+                <p class="text-muted text-sm m-0">Only {{ issue.assignee.full_name }} can hand this issue on.</p>
                 {% endif %}
 
                 {% if current_user.is_admin %}
-                {% if assignment_lock or pending_transfer %}<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">{% endif %}
+                {% if assignment_lock or pending_transfer %}<hr class="divider-line my-12">{% endif %}
                 <form method="POST" action="{{ url_for('issues.force_assign', key=issue.issue_key) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <label class="form-label" for="force_assignee">Force-assign (no transfers allowed)</label>
-                    <select id="force_assignee" name="assignee_id" class="form-select form-select-sm" style="margin-bottom:6px" required>
+                    <select id="force_assignee" name="assignee_id" class="form-select form-select-sm mb-6" required>
                         {% for u in project_developers %}<option value="{{ u.id }}" {{ 'selected' if issue.assignee_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
                     </select>
-                    <input type="text" name="reason" class="form-input form-input-sm" placeholder="Reason (optional)" style="margin-bottom:6px">
+                    <input type="text" name="reason" class="form-input form-input-sm mb-6" placeholder="Reason (optional)">
                     <button type="submit" class="btn btn-primary btn-sm btn-block">Force-assign &amp; lock</button>
                 </form>
                 {% if assignment_lock %}
-                <form method="POST" action="{{ url_for('issues.unlock_assignment', key=issue.issue_key) }}" style="margin-top:6px">
+                <form class="mt-6" method="POST" action="{{ url_for('issues.unlock_assignment', key=issue.issue_key) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-secondary btn-sm btn-block">Remove lock</button>
                 </form>
@@ -330,7 +330,7 @@
                 {% if current_user.is_admin %}
                 <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" class="detail-row-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <select name="assignee_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <select name="assignee_id" class="form-select form-select-sm" data-auto-submit="1">
                         <option value="">Unassigned</option>
                         {% for u in assignable_users %}<option value="{{ u.id }}" {{ 'selected' if issue.assignee_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
                     </select>
@@ -361,7 +361,7 @@
                 {% if (current_user.is_admin or current_user.is_developer) and releases %}
                 <form method="POST" action="{{ url_for('issues.assign_release', key=issue.issue_key) }}" class="detail-row-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <select name="release_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <select name="release_id" class="form-select form-select-sm" data-auto-submit="1">
                         <option value="">No Release Assigned</option>
                         {% for r in releases %}
                         <option value="{{ r.id }}" {{ 'selected' if issue.release_id == r.id }}>{{ r.name }} ({{ r.version or r.status|title }})</option>
@@ -390,10 +390,10 @@
                 {% else %}
                 <p class="text-muted">No attachments uploaded.</p>
                 {% endfor %}
-                <form method="POST" action="{{ url_for('issues.upload_attachment', key=issue.issue_key) }}" enctype="multipart/form-data" style="margin-top:8px">
+                <form class="mt-8" method="POST" action="{{ url_for('issues.upload_attachment', key=issue.issue_key) }}" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="file" name="file" class="form-input form-input-sm">
-                    <button type="submit" class="btn btn-sm btn-secondary" style="margin-top:6px">Upload File</button>
+                    <button type="submit" class="btn btn-sm btn-secondary mt-6">Upload File</button>
                 </form>
             </div>
         </div>
@@ -407,9 +407,9 @@
                     <h4>Automated Classification</h4>
                     <p><strong>Category:</strong> {{ suggestions.classification.suggested_category|replace('_',' ')|title }} <span class="text-muted">({{ suggestions.classification.category_confidence|int }}% confidence)</span></p>
                     <p class="text-muted text-sm">{{ suggestions.classification.category_reason }}</p>
-                    <p style="margin-top:6px"><strong>Suggested Severity:</strong> {{ suggestions.classification.suggested_severity|title }}</p>
+                    <p class="mt-6"><strong>Suggested Severity:</strong> {{ suggestions.classification.suggested_severity|title }}</p>
                     <p class="text-muted text-sm">{{ suggestions.classification.severity_reason }}</p>
-                    <p style="margin-top:6px"><strong>Recommended Priority:</strong> {{ suggestions.classification.suggested_priority|title }}</p>
+                    <p class="mt-6"><strong>Recommended Priority:</strong> {{ suggestions.classification.suggested_priority|title }}</p>
                     <p class="text-muted text-sm">{{ suggestions.classification.priority_reason }}</p>
                 </div>
                 <div class="suggestion-section">

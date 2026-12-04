@@ -476,7 +476,7 @@
   function renderEmptyChart(canvas, message) {
     const parent = canvas ? canvas.parentElement : null;
     if (parent) {
-      parent.innerHTML = `<div class="empty-state-sm" style="border:none;padding-top:90px">${message}</div>`;
+      parent.innerHTML = `<div class="empty-state-sm border-none pt-90">${message}</div>`;
     }
   }
 

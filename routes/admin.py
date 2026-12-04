@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, Response, current_app
 from flask_login import login_required, current_user
@@ -11,6 +12,7 @@ from models.project import Project, ProjectMembership
 from models.issue import Issue
 from models.activity import Activity
 from services.analytics_service import AnalyticsService
+from services.security_service import validate_password_strength
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -91,6 +93,11 @@ def create_user():
             flash('Username, email, and password are required.', 'error')
             return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids={p.id for p in projects})
 
+        is_strong, strength_err = validate_password_strength(password)
+        if not is_strong:
+            flash(strength_err, 'error')
+            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES)
+
         if User.query.filter_by(email=email).first():
             flash('Email is already registered.', 'error')
             return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids={p.id for p in projects})
@@ -166,8 +173,13 @@ def edit_user(user_id):
         if new_role in User.VALID_ROLES:
             user.role = new_role
 
-        if password and len(password) >= 6:
+        if password:
+            is_strong, strength_err = validate_password_strength(password)
+            if not is_strong:
+                flash(strength_err, 'error')
+                return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES)
             user.set_password(password)
+            user.invalidate_sessions()
 
         # Sync project memberships when submitted from UI form
         if request.form.get('manage_projects') == '1':
@@ -446,6 +458,22 @@ def activity_log():
         selected_event=event_type,
         selected_actor_id=actor_id,
     )
+
+
+@admin_bp.route('/activity/export')
+def export_activity_jsonl():
+    """Export immutable audit trail as NDJSON/JSONL for SIEM or central log ingestion."""
+    activities = Activity.query.order_by(Activity.created_at.asc()).all()
+    lines = [json.dumps(act.to_dict(), default=str) for act in activities]
+    payload = '\n'.join(lines) + ('\n' if lines else '')
+    filename = f"intellitrack_audit_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.jsonl"
+    resp = Response(
+        payload,
+        mimetype='application/x-ndjson',
+        headers={'Content-Disposition': f'attachment; filename={filename}'},
+    )
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    return resp
 
 
 # ---------------- Settings ----------------

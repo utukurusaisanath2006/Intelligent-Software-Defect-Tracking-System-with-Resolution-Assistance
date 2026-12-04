@@ -2,6 +2,9 @@
 {% block title %}Audit &amp; Activity Log — IntelliTrack{% endblock %}
 {% block breadcrumb %}<span class="breadcrumb-item">Admin</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Activity Log</span>{% endblock %}
 {% block page_title %}Audit &amp; Activity Log{% endblock %}
+{% block page_actions %}
+<a href="{{ url_for('admin.export_activity_jsonl') }}" class="btn btn-secondary btn-sm">Export Audit JSONL</a>
+{% endblock %}
 
 {% block content %}
 <div class="filter-bar">
@@ -63,7 +66,7 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="5" class="text-muted" style="text-align:center;padding:24px">No audit events match your criteria.</td></tr>
+            <tr><td colspan="5" class="text-muted p-24 text-center">No audit events match your criteria.</td></tr>
             {% endfor %}
         </tbody>
     </table>

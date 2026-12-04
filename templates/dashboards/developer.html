@@ -9,14 +9,14 @@
 
 {% block content %}
 {% if projects %}
-<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+<div class="flex-center flex-wrap gap-8 mb-16">
     <span class="text-muted text-sm">Active Projects:</span>
     {% for p in projects %}
     <a href="{{ url_for('projects.view_project', project_id=p.id) }}" class="badge badge-type"><span class="mono">{{ p.key }}</span>&nbsp;{{ p.name }}</a>
     {% endfor %}
 </div>
 {% else %}
-<div class="toast toast-info" style="margin-bottom:16px">
+<div class="toast toast-info mb-16">
     <span>You are not assigned to any projects yet. Ask an administrator to grant project access in Users &amp; Roles so issues can be assigned to you.</span>
 </div>
 {% endif %}
@@ -47,7 +47,7 @@
 <!-- Work Queue with Search, Filters, Sorting & Pagination -->
 <div class="content-section">
     <h2 class="section-title">My Work Queue</h2>
-    <div class="filter-bar" style="margin-bottom:12px">
+    <div class="filter-bar mb-12">
         <form method="GET" action="{{ url_for('developer.dashboard') }}" class="filter-form">
             <div class="filter-group">
                 <input type="text" name="q" class="form-input" placeholder="Search assigned issues..." value="{{ filters.search or '' }}">
@@ -106,7 +106,7 @@
             </thead>
             <tbody>
                 {% for issue in work_queue %}
-                <tr onclick="window.location='{{ url_for('issues.view_issue', key=issue.issue_key) }}'" style="cursor:pointer">
+                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
                     <td><span class="mono">{{ issue.issue_key }}</span></td>
                     <td>{{ issue.title|truncate(50) }}</td>
                     <td><span class="text-muted mono">{{ issue.project.key }}</span></td>
@@ -135,17 +135,17 @@
 <div class="content-grid">
     <div class="content-section">
         <h2 class="section-title">Priority Queue &amp; Workload by Status</h2>
-        <div class="card" style="margin-bottom:16px">
+        <div class="card mb-16">
             <div class="card-header"><h3>Workload Breakdown</h3></div>
             <div class="card-body">
                 {% if status_counts %}
-                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <div class="flex-wrap gap-8">
                     {% for st, cnt in status_counts.items() %}
                     <span class="badge badge-status badge-{{ st|replace('_','-') }}">{{ st|replace('_',' ')|title }}: <strong class="mono">&nbsp;{{ cnt }}</strong></span>
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="text-muted text-sm" style="margin:0">No assigned issues yet.</p>
+                <p class="text-muted text-sm m-0">No assigned issues yet.</p>
                 {% endif %}
             </div>
         </div>
@@ -154,19 +154,19 @@
             <div class="card-header"><h3>Urgent &amp; High Priority Queue</h3></div>
             <div class="card-body">
                 {% if priority_queue %}
-                <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="flex-col gap-8">
                     {% for item in priority_queue %}
-                    <div class="detail-row" style="padding-bottom:6px;border-bottom:1px solid var(--line)">
-                        <div style="min-width:0">
-                            <a href="{{ url_for('issues.view_issue', key=item.issue_key) }}" class="mono" style="color:var(--accent);font-weight:600">{{ item.issue_key }}</a>
-                            <a href="{{ url_for('issues.view_issue', key=item.issue_key) }}" style="margin-left:6px">{{ item.title|truncate(45) }}</a>
+                    <div class="detail-row pb-6 row-divider">
+                        <div class="min-w-0">
+                            <a href="{{ url_for('issues.view_issue', key=item.issue_key) }}" class="mono text-accent fw-600">{{ item.issue_key }}</a>
+                            <a class="ml-6" href="{{ url_for('issues.view_issue', key=item.issue_key) }}">{{ item.title|truncate(45) }}</a>
                         </div>
                         <span class="badge badge-priority badge-{{ item.priority }}">{{ item.priority|title }}</span>
                     </div>
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="text-muted text-sm" style="margin:0">No urgent or high-priority open issues in your queue.</p>
+                <p class="text-muted text-sm m-0">No urgent or high-priority open issues in your queue.</p>
                 {% endif %}
             </div>
         </div>
@@ -201,7 +201,7 @@
                         </div>
                         {% endfor %}
                     {% else %}
-                    <p class="text-muted text-sm" style="margin:0">No similar historical issues found in this project.</p>
+                    <p class="text-muted text-sm m-0">No similar historical issues found in this project.</p>
                     {% endif %}
                 </div>
             </div>
@@ -237,7 +237,7 @@
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
                     <td><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></td>
                     <td>
-                        <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" style="display:inline">
+                        <form class="is-inline" method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="assignee_id" value="{{ current_user.id }}">
                             <button type="submit" class="btn btn-sm btn-secondary">Assign to Me</button>

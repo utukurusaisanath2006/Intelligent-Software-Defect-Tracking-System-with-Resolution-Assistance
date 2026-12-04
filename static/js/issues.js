@@ -172,20 +172,20 @@
 
           const d = json.data;
           panel.innerHTML = `
-            <div style="font-weight:600;margin-bottom:6px;text-transform:uppercase;color:var(--ink-muted)">Suggested Classification</div>
-            <div style="margin-bottom:6px">
+            <div class="suggestion-heading">Suggested Classification</div>
+            <div class="mb-6">
               <strong>Category:</strong> ${escapeHtml(d.suggested_category.replace(/_/g, ' '))} (${Math.round(d.category_confidence)}%)<br>
               <span class="text-muted">${escapeHtml(d.category_reason)}</span>
             </div>
-            <div style="margin-bottom:6px">
+            <div class="mb-6">
               <strong>Severity:</strong> ${escapeHtml(d.suggested_severity)}<br>
               <span class="text-muted">${escapeHtml(d.severity_reason)}</span>
             </div>
-            <div style="margin-bottom:10px">
+            <div class="mb-10">
               <strong>Priority:</strong> ${escapeHtml(d.suggested_priority)}<br>
               <span class="text-muted">${escapeHtml(d.priority_reason)}</span>
             </div>
-            <div style="display:flex;gap:6px">
+            <div class="is-flex gap-6">
               <button type="button" class="btn btn-primary btn-sm" id="acceptSuggestionsBtn">Apply Suggestions</button>
               <button type="button" class="btn btn-secondary btn-sm" id="dismissSuggestionsBtn">Dismiss</button>
             </div>

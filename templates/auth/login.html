@@ -22,9 +22,16 @@
         </div>
         <button type="submit" class="btn btn-primary btn-block">Sign In</button>
     </form>
+    {% if unverified_email %}
+    <form method="POST" action="{{ url_for('auth.resend_verification') }}" class="mt-12">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="email" value="{{ unverified_email }}">
+        <button type="submit" class="btn btn-secondary btn-block">Resend Verification Email</button>
+    </form>
+    {% endif %}
     <div class="auth-footer">
         <p>Sign in to open your role workspace (<strong>Admin</strong>, <strong>Developer</strong>, or <strong>Reporter / QA</strong>).</p>
-        <p style="margin-top:6px">Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a></p>
+        <p class="mt-6"><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a> &middot; Don't have an account? <a href="{{ url_for('auth.register') }}">Register</a></p>
     </div>
 </div>
 {% endblock %}

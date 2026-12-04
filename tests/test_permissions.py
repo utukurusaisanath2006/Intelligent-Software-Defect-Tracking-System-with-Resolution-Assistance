@@ -41,7 +41,7 @@ def test_admin_can_manage_users_and_protect_last_admin(client, sample_data):
         'username': 'janedoe',
         'email': 'jane@test.dev',
         'role': 'developer',
-        'password': 'password123',
+        'password': 'Password@123',
     }, follow_redirects=True)
     assert res.status_code == 200
     assert User.query.filter_by(email='jane@test.dev').first() is not None
@@ -89,7 +89,7 @@ def test_admin_assigns_project_membership_and_developer_appears_in_assignee_drop
         'username': 'lahari_dev',
         'email': 'lahari@test.dev',
         'role': 'developer',
-        'password': 'password123',
+        'password': 'Password@123',
         'project_ids': [str(proj1.id)],
     }, follow_redirects=True)
     assert res.status_code == 200
@@ -109,7 +109,7 @@ def test_admin_assigns_project_membership_and_developer_appears_in_assignee_drop
 
     # Lahari logs in (by username) and is redirected to /developer/dashboard
     client.get('/auth/logout')
-    login_res = login(client, 'lahari_dev', 'password123')
+    login_res = login(client, 'lahari_dev', 'Password@123')
     assert login_res.status_code == 200
     assert b'Developer Workspace' in login_res.data
     assert b'CORE-1' in login_res.data

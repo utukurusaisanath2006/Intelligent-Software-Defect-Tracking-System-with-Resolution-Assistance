@@ -48,7 +48,7 @@
             {% for u in users %}
             <tr>
                 <td>
-                    <div style="display:flex;align-items:center;gap:8px">
+                    <div class="flex-center gap-8">
                         <div class="avatar avatar-sm">{{ u.initials }}</div>
                         <strong>{{ u.full_name }}</strong>
                     </div>
@@ -77,10 +77,10 @@
                 </td>
                 <td class="text-muted mono">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
                 <td>
-                    <div style="display:flex;gap:6px">
+                    <div class="is-flex gap-6">
                         <a href="{{ url_for('admin.edit_user', user_id=u.id) }}" class="btn btn-sm btn-secondary">Edit</a>
                         {% if u.id != current_user.id %}
-                        <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}" style="display:inline">
+                        <form class="is-inline" method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-secondary' }}">
                                 {{ 'Deactivate' if u.is_active else 'Activate' }}
@@ -91,7 +91,7 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="8" class="text-muted" style="text-align:center;padding:24px">No users match your filter criteria.</td></tr>
+            <tr><td colspan="8" class="text-muted p-24 text-center">No users match your filter criteria.</td></tr>
             {% endfor %}
         </tbody>
     </table>

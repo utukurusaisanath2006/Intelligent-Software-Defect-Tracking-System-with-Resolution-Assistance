@@ -4,7 +4,7 @@
 {% block page_title %}Sprint Planning{% endblock %}
 {% block page_actions %}
 {% if current_user.is_admin or current_user.is_developer %}
-<button class="btn btn-primary" onclick="document.getElementById('newSprintModal').style.display='flex'">New Sprint</button>
+<button class="btn btn-primary" data-modal-open="newSprintModal">New Sprint</button>
 {% endif %}
 {% endblock %}
 
@@ -15,7 +15,7 @@
         <thead><tr><th>Sprint</th><th>Project</th><th>Status</th><th>Start</th><th>End</th><th>Issues</th><th>Completion</th></tr></thead>
         <tbody>
             {% for sprint in sprints %}
-            <tr onclick="window.location='{{ url_for('sprints.view_sprint', sprint_id=sprint.id) }}'" style="cursor:pointer">
+            <tr class="cursor-pointer" data-href="{{ url_for('sprints.view_sprint', sprint_id=sprint.id) }}">
                 <td><strong>{{ sprint.name }}</strong></td>
                 <td><span class="mono">{{ sprint.project.key }}</span></td>
                 <td><span class="badge badge-{{ sprint.status }}">{{ sprint.status|title }}</span></td>
@@ -36,10 +36,10 @@
 {% endif %}
 
 <!-- New Sprint Modal -->
-<div class="modal" id="newSprintModal" style="display:none">
-    <div class="modal-overlay" onclick="this.parentElement.style.display='none'"></div>
+<div class="modal is-hidden" id="newSprintModal">
+    <div class="modal-overlay" data-modal-close="1"></div>
     <div class="modal-content">
-        <div class="modal-header"><h3>Create Sprint</h3><button class="modal-close" onclick="this.closest('.modal').style.display='none'">&times;</button></div>
+        <div class="modal-header"><h3>Create Sprint</h3><button class="modal-close" data-modal-close="1">&times;</button></div>
         <form method="POST" action="{{ url_for('sprints.create_sprint') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="modal-body">
@@ -62,7 +62,7 @@
                     <div class="form-group"><label class="form-label">End Date</label><input type="date" name="end_date" class="form-input"></div>
                 </div>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="this.closest('.modal').style.display='none'">Cancel</button><button type="submit" class="btn btn-primary">Create Sprint</button></div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-modal-close="1">Cancel</button><button type="submit" class="btn btn-primary">Create Sprint</button></div>
         </form>
     </div>
 </div>

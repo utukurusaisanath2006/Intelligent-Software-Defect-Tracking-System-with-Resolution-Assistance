@@ -106,10 +106,10 @@
         <div class="card">
             <div class="card-header"><h3>Account Summary</h3></div>
             <div class="card-body issue-details-list">
-                <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
-                    <div class="avatar" style="width:44px;height:44px;font-size:15px">{{ user.initials }}</div>
+                <div class="flex-center gap-12 mb-8">
+                    <div class="avatar avatar-lg">{{ user.initials }}</div>
                     <div>
-                        <div style="font-weight:700;font-size:15px">{{ user.full_name }}</div>
+                        <div class="fw-700 text-15">{{ user.full_name }}</div>
                         <div class="mono text-muted text-sm">@{{ user.username }}</div>
                     </div>
                 </div>
@@ -162,9 +162,9 @@
                 <div class="detail-row"><span class="detail-label">Comments Posted</span><span class="mono">{{ stats.comments_count }}</span></div>
                 <div class="detail-divider"></div>
                 <div>
-                    <div class="detail-label" style="margin-bottom:6px">Accessible Projects</div>
+                    <div class="detail-label mb-6">Accessible Projects</div>
                     {% if projects %}
-                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <div class="flex-wrap gap-6">
                         {% for p in projects %}
                         <a href="{{ url_for('projects.view_project', project_id=p.id) }}" class="badge badge-type"><span class="mono">{{ p.key }}</span>&nbsp;{{ p.name }}</a>
                         {% endfor %}

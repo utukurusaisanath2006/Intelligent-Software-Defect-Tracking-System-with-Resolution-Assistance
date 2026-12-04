@@ -12,22 +12,27 @@
             <div class="detail-row"><span class="detail-label">Max Upload Size</span><span class="mono">{{ (app_config.MAX_CONTENT_LENGTH / (1024 * 1024))|round(1) }} MB</span></div>
             <div class="detail-row"><span class="detail-label">Allowed Extensions</span><span class="mono">{{ app_config.ALLOWED_EXTENSIONS|join(', ') }}</span></div>
             <div class="detail-row"><span class="detail-label">CSRF Protection</span><span class="badge badge-status badge-resolved">{{ 'Enabled' if app_config.WTF_CSRF_ENABLED else 'Disabled' }}</span></div>
+            <div class="detail-row"><span class="detail-label">Rate Limit Backend</span><span class="mono">{{ app_config.RATELIMIT_STORAGE_URI }}</span></div>
+            <div class="detail-row"><span class="detail-label">Vault Storage</span><span class="mono">{{ app_config.STORAGE_BACKEND|upper }}</span></div>
+            <div class="detail-row"><span class="detail-label">Image EXIF Strip</span><span class="badge badge-status badge-resolved">{{ 'Enabled' if app_config.STRIP_IMAGE_EXIF else 'Disabled' }}</span></div>
+            <div class="detail-row"><span class="detail-label">ClamAV Scan</span><span class="badge badge-status {{ 'badge-resolved' if app_config.CLAMAV_ENABLED else 'badge-closed' }}">{{ 'Enabled' if app_config.CLAMAV_ENABLED else 'Disabled' }}</span></div>
+            <div class="detail-row"><span class="detail-label">HSTS</span><span class="badge badge-status {{ 'badge-resolved' if app_config.HSTS_ENABLED else 'badge-closed' }}">{{ 'Enabled' if app_config.HSTS_ENABLED else 'HTTPS / Prod' }}</span></div>
         </div>
     </div>
 
     <div class="card">
         <div class="card-header"><h3>Workflow Lifecycle Policy</h3></div>
         <div class="card-body">
-            <p class="text-muted text-sm" style="margin-bottom:12px">Enforced server-side by <code>WorkflowService</code>:</p>
-            <div class="mono text-sm" style="line-height:1.8">
+            <p class="text-muted text-sm mb-12">Enforced server-side by <code>WorkflowService</code>:</p>
+            <div class="mono text-sm lh-18">
                 Reported &rarr; Triaging &rarr; Assigned &rarr; In Progress &rarr; Code Review &rarr; QA Verification &rarr; Resolved &rarr; Closed
             </div>
-            <p class="text-muted text-sm" style="margin-top:12px">Failed verifications return cleanly from <code>qa_verification</code> to <code>in_progress</code>.</p>
+            <p class="text-muted text-sm mt-12">Failed verifications return cleanly from <code>qa_verification</code> to <code>in_progress</code>.</p>
         </div>
     </div>
 </div>
 
-<div class="card" style="margin-top:20px">
+<div class="card mt-20">
     <div class="card-header"><h3>External Integrations (Planned Extensions)</h3></div>
     <div class="card-body">
         <div class="table-responsive">

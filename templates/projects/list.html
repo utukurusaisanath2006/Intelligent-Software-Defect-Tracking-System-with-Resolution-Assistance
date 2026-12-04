@@ -16,7 +16,7 @@
         </thead>
         <tbody>
             {% for project in projects %}
-            <tr onclick="window.location='{{ url_for('projects.view_project', project_id=project.id) }}'" style="cursor:pointer">
+            <tr class="cursor-pointer" data-href="{{ url_for('projects.view_project', project_id=project.id) }}">
                 <td><strong>{{ project.name }}</strong></td>
                 <td><span class="mono">{{ project.key }}</span></td>
                 <td><span class="badge badge-{{ 'success' if project.status == 'active' else 'muted' }}">{{ project.status|title }}</span></td>

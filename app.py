@@ -1,15 +1,16 @@
 """IntelliTrack Flask Application Factory and CLI commands."""
 
 import os
+import secrets
 import click
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify, url_for, abort, session
+from flask import Flask, render_template, request, jsonify, url_for, abort, session, g, redirect
 from flask_login import current_user
 from markupsafe import Markup, escape
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
 from config import config, normalize_database_url
-from extensions import db, login_manager, csrf, migrate
+from extensions import db, login_manager, csrf, migrate, limiter
 import models  # Register all models for SQLAlchemy metadata and migrations
 from routes import register_blueprints
 
@@ -49,16 +50,72 @@ def add_missing_columns():
     return added
 
 
+def ensure_audit_triggers():
+    """Install DB-level BEFORE UPDATE / BEFORE DELETE triggers on activities for tamper-proof auditing."""
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(db.engine)
+    if not inspector.has_table('activities'):
+        return
+    dialect = db.engine.dialect.name
+    if dialect == 'sqlite':
+        db.session.execute(text(
+            "CREATE TRIGGER IF NOT EXISTS trg_activities_no_update "
+            "BEFORE UPDATE ON activities "
+            "BEGIN SELECT RAISE(ABORT, 'Audit log entries are append-only and cannot be modified.'); END;"
+        ))
+        db.session.execute(text(
+            "CREATE TRIGGER IF NOT EXISTS trg_activities_no_delete "
+            "BEFORE DELETE ON activities "
+            "BEGIN SELECT RAISE(ABORT, 'Audit log entries are append-only and cannot be deleted.'); END;"
+        ))
+        db.session.commit()
+    elif dialect == 'postgresql':
+        db.session.execute(text(
+            "CREATE OR REPLACE FUNCTION prevent_activity_mutation() RETURNS trigger AS $$ "
+            "BEGIN RAISE EXCEPTION 'Audit log entries are append-only and cannot be modified or deleted.'; END; "
+            "$$ LANGUAGE plpgsql;"
+        ))
+        db.session.execute(text(
+            "DROP TRIGGER IF EXISTS trg_activities_no_update ON activities;"
+        ))
+        db.session.execute(text(
+            "CREATE TRIGGER trg_activities_no_update BEFORE UPDATE ON activities "
+            "FOR EACH ROW EXECUTE FUNCTION prevent_activity_mutation();"
+        ))
+        db.session.execute(text(
+            "DROP TRIGGER IF EXISTS trg_activities_no_delete ON activities;"
+        ))
+        db.session.execute(text(
+            "CREATE TRIGGER trg_activities_no_delete BEFORE DELETE ON activities "
+            "FOR EACH ROW EXECUTE FUNCTION prevent_activity_mutation();"
+        ))
+        db.session.commit()
+
+
 def create_app(config_name=None):
     """Application factory for IntelliTrack."""
     if config_name is None:
         config_name = os.environ.get('FLASK_ENV', 'development')
 
     app = Flask(__name__, instance_relative_config=True)
-    app.config.from_object(config.get(config_name, config['default']))
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+    config_cls = config.get(config_name, config['default'])
+    app.config.from_object(config_cls)
     if os.environ.get('DATABASE_URL') and not app.config.get('TESTING'):
         app.config['SQLALCHEMY_DATABASE_URI'] = normalize_database_url(os.environ.get('DATABASE_URL'))
+
+    # Run environment-specific startup validation (e.g., strong SECRET_KEY in production)
+    if hasattr(config_cls, 'init_app'):
+        config_cls.init_app(app)
+
+    # Reverse-proxy IP/proto awareness (Nginx / Render / Cloudflare)
+    app.wsgi_app = ProxyFix(
+        app.wsgi_app,
+        x_for=app.config.get('PROXY_FIX_X_FOR', 1),
+        x_proto=app.config.get('PROXY_FIX_X_PROTO', 1),
+        x_host=app.config.get('PROXY_FIX_X_HOST', 1),
+        x_prefix=app.config.get('PROXY_FIX_X_PREFIX', 1),
+    )
 
     # Ensure instance and upload directories exist
     os.makedirs(app.instance_path, exist_ok=True)
@@ -82,6 +139,11 @@ def create_app(config_name=None):
     migrate.init_app(app, db, render_as_batch=True)
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
+
+    @limiter.request_filter
+    def _exempt_standard_tests_from_limiter():
+        return bool(app.config.get('TESTING', False) and not request.headers.get('X-Test-Rate-Limit'))
 
     # Register blueprints
     register_blueprints(app)
@@ -121,30 +183,49 @@ def create_app(config_name=None):
             'app_name': 'IntelliTrack',
             'current_year': datetime.utcnow().year,
             'url_for_page': url_for_page,
+            'csp_nonce': getattr(g, 'csp_nonce', ''),
         }
 
-    # Block direct unauthenticated access to legacy static/uploads directory & manage session lifetime
+    # Block direct unauthenticated access to legacy static/uploads directory, generate CSP nonce & manage session lifetime
     @app.before_request
     def pre_request_security_check():
+        g.csp_nonce = secrets.token_urlsafe(16)
         if request.path.startswith('/static/uploads/'):
             abort(404)
         if current_user.is_authenticated:
             session.permanent = True
+            if (
+                current_user.is_admin
+                and app.config.get('ENFORCE_ADMIN_2FA', True)
+                and not current_user.totp_enabled
+                and request.endpoint not in {
+                    'auth.setup_2fa', 'auth.logout', 'auth.logout_all',
+                    'static', 'healthcheck', None,
+                }
+            ):
+                return redirect(url_for('auth.setup_2fa'))
 
     # Security headers
     @app.after_request
     def set_security_headers(response):
+        nonce = getattr(g, 'csp_nonce', '')
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['X-XSS-Protection'] = '1; mode=block'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response.headers['X-Download-Options'] = 'noopen'
+        if app.config.get('HSTS_ENABLED') or request.is_secure:
+            max_age = int(app.config.get('HSTS_MAX_AGE', 31536000))
+            response.headers['Strict-Transport-Security'] = f'max-age={max_age}; includeSubDomains; preload'
         csp_policy = (
             "default-src 'self'; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            f"style-src 'self' 'nonce-{nonce}' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com data:; "
             "img-src 'self' data: https:; "
-            "script-src 'self' 'unsafe-inline'; "
+            f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+            "object-src 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
             "frame-ancestors 'self';"
         )
         response.headers['Content-Security-Policy'] = csp_policy
@@ -158,6 +239,13 @@ def create_app(config_name=None):
         if request.path.startswith('/api/'):
             return jsonify({'success': False, 'error': f'CSRF validation failed: {reason}'}), 400
         return render_template('errors/400.html', error=reason), 400
+
+    @app.errorhandler(429)
+    def rate_limit_exceeded(e):
+        app.logger.warning(f"Security Alert: 429 Rate limit exceeded on {request.path} from ip={request.remote_addr}")
+        if request.path.startswith('/api/'):
+            return jsonify({'success': False, 'error': 'Rate limit exceeded. Please try again later.'}), 429
+        return render_template('errors/400.html', error='Too many requests. Please wait a moment and try again.'), 429
 
     @app.errorhandler(403)
     def forbidden(e):
@@ -188,6 +276,7 @@ def create_app(config_name=None):
             db.create_all()
             for name in add_missing_columns():
                 click.echo(f"Added missing column {name}.")
+            ensure_audit_triggers()
             click.echo("Initialized the database tables successfully.")
 
     @app.cli.command('seed-db')
@@ -198,6 +287,7 @@ def create_app(config_name=None):
             db.create_all()
             for name in add_missing_columns():
                 click.echo(f"Added missing column {name}.")
+            ensure_audit_triggers()
             from seed import seed_database
             seed_database()
             click.echo("Database seeded successfully with demo projects, users, and issues.")

@@ -8,7 +8,7 @@
 {% block page_title %}{{ 'Edit User: ' + user.full_name if is_edit else 'Create New User' }}{% endblock %}
 
 {% block content %}
-<div class="card" style="max-width:640px">
+<div class="card card-narrow">
     <div class="card-body">
         <form method="POST" action="{{ url_for('admin.edit_user', user_id=user.id) if is_edit else url_for('admin.create_user') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -48,7 +48,7 @@
                 {% if is_edit and user.id == current_user.id %}
                 <input type="text" class="form-input" value="{{ user.role|title }}" disabled>
                 <input type="hidden" name="role" value="{{ user.role }}">
-                <div class="form-hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;">You cannot modify your own role.</div>
+                <div class="form-hint text-muted-sm">You cannot modify your own role.</div>
                 {% else %}
                 <select id="role" name="role" class="form-select">
                     {% for r in valid_roles %}
@@ -67,9 +67,9 @@
             <input type="hidden" name="manage_projects" value="1">
             <div class="form-group">
                 <label class="form-label">Project Access (Memberships)</label>
-                <div style="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper)">
+                <div class="flex-col gap-6 box-muted">
                     {% for p in projects %}
-                    <label style="display:flex;align-items:center;gap:8px;font-size:var(--text-sm);cursor:pointer">
+                    <label class="checkbox-row">
                         <input type="checkbox" name="project_ids" value="{{ p.id }}" {{ 'checked' if p.id in user_project_ids }}>
                         <span class="mono">{{ p.key }}</span>
                         <span>{{ p.name }}</span>
@@ -80,7 +80,7 @@
             </div>
             {% endif %}
 
-            <div style="display:flex;gap:8px;margin-top:16px">
+            <div class="is-flex gap-8 mt-16">
                 <button type="submit" class="btn btn-primary">{{ 'Save Changes' if is_edit else 'Create User' }}</button>
                 <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">Cancel</a>
             </div>

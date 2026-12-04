@@ -10,13 +10,13 @@
 
 {% block page_actions %}
 {% if sprint.status == 'planning' %}
-<form method="POST" action="{{ url_for('sprints.update_sprint_status', sprint_id=sprint.id) }}" style="display:inline">
+<form class="is-inline" method="POST" action="{{ url_for('sprints.update_sprint_status', sprint_id=sprint.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="status" value="active">
     <button type="submit" class="btn btn-primary">Start Sprint</button>
 </form>
 {% elif sprint.status == 'active' %}
-<form method="POST" action="{{ url_for('sprints.update_sprint_status', sprint_id=sprint.id) }}" style="display:inline">
+<form class="is-inline" method="POST" action="{{ url_for('sprints.update_sprint_status', sprint_id=sprint.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="status" value="completed">
     <button type="submit" class="btn btn-secondary">Complete Sprint</button>
@@ -47,7 +47,7 @@
             <thead><tr><th>Key</th><th>Title</th><th>Severity</th><th>Priority</th><th>Status</th><th>Assignee</th></tr></thead>
             <tbody>
                 {% for issue in issues %}
-                <tr onclick="window.location='{{ url_for('issues.view_issue', key=issue.issue_key) }}'" style="cursor:pointer">
+                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
                     <td><span class="mono">{{ issue.issue_key }}</span></td>
                     <td>{{ issue.title|truncate(50) }}</td>
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
@@ -77,7 +77,7 @@
                     <td>{{ issue.title|truncate(50) }}</td>
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
                     <td>
-                        <form method="POST" action="{{ url_for('sprints.add_issue_to_sprint', sprint_id=sprint.id) }}" style="display:inline">
+                        <form class="is-inline" method="POST" action="{{ url_for('sprints.add_issue_to_sprint', sprint_id=sprint.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="issue_id" value="{{ issue.id }}">
                             <button type="submit" class="btn btn-sm btn-secondary">Add to Sprint</button>

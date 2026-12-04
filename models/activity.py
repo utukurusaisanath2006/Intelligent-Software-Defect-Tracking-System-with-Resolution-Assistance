@@ -1,6 +1,7 @@
 """Activity/audit log model."""
 
 from datetime import datetime
+from sqlalchemy import event
 from extensions import db
 
 
@@ -21,6 +22,9 @@ class Activity(db.Model):
     EVT_USER_UPDATED = 'user_updated'
     EVT_PROJECT_CREATED = 'project_created'
     EVT_PROJECT_UPDATED = 'project_updated'
+    EVT_SECURITY_EVENT = 'security_event'
+    EVT_PASSWORD_RESET = 'password_reset'
+    EVT_2FA_UPDATED = 'two_factor_updated'
 
     id = db.Column(db.Integer, primary_key=True)
     issue_id = db.Column(db.Integer, db.ForeignKey('issues.id'), nullable=True, index=True)
@@ -57,3 +61,13 @@ class Activity(db.Model):
 
     def __repr__(self):
         return f'<Activity {self.event_type} by user {self.actor_id}>'
+
+
+@event.listens_for(Activity, 'before_update')
+def _prevent_activity_update(mapper, connection, target):
+    raise ValueError('Audit log entries are append-only and cannot be modified.')
+
+
+@event.listens_for(Activity, 'before_delete')
+def _prevent_activity_delete(mapper, connection, target):
+    raise ValueError('Audit log entries are append-only and cannot be deleted.')

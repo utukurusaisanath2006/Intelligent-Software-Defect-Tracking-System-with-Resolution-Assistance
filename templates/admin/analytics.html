@@ -10,7 +10,7 @@
 <div class="filter-bar">
     <form method="GET" action="{{ url_for('admin.analytics') }}" class="filter-form">
         <div class="filter-group">
-            <select name="project_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <select name="project_id" class="form-select form-select-sm" data-auto-submit="1">
                 <option value="">All Active Projects</option>
                 {% for p in projects %}
                 <option value="{{ p.id }}" {{ 'selected' if selected_project_id == p.id }}>{{ p.name }} ({{ p.key }})</option>

@@ -63,7 +63,7 @@
         </thead>
         <tbody>
             {% for issue in issues %}
-            <tr onclick="window.location='{{ url_for('issues.view_issue', key=issue.issue_key) }}'" style="cursor:pointer">
+            <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
                 <td><span class="mono">{{ issue.issue_key }}</span></td>
                 <td class="issue-title-cell">{{ issue.title|truncate(55) }}</td>
                 <td><span class="text-muted">{{ issue.type_display }}</span></td>

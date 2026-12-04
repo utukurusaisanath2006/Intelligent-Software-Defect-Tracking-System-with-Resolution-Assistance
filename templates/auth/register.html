@@ -19,14 +19,15 @@
         </div>
         <div class="form-group">
             <label class="form-label">Account Role</label>
-            <div style="padding: 6px 0;">
+            <div class="py-6">
                 <span class="badge badge-role badge-reporter">Reporter / QA</span>
-                <small class="form-hint" style="display:block;margin-top:6px">New accounts are assigned the Reporter / QA role by default. Elevated roles are granted by an administrator.</small>
+                <small class="form-hint is-block mt-6">New accounts are assigned the Reporter / QA role by default. Elevated roles are granted by an administrator.</small>
             </div>
         </div>
         <div class="form-group">
             <label class="form-label" for="password">Password</label>
-            <input type="password" id="password" name="password" class="form-input" required minlength="6">
+            <input type="password" id="password" name="password" class="form-input" required minlength="8">
+            <small class="form-hint">Min 8 characters with uppercase, lowercase, number, and symbol.</small>
         </div>
         <div class="form-group">
             <label class="form-label" for="confirm_password">Confirm Password</label>

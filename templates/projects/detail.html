@@ -23,7 +23,7 @@
             <thead><tr><th>Key</th><th>Title</th><th>Severity</th><th>Status</th><th>Assignee</th></tr></thead>
             <tbody>
                 {% for issue in issues %}
-                <tr onclick="window.location='{{ url_for('issues.view_issue', key=issue.issue_key) }}'" style="cursor:pointer">
+                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
                     <td><span class="mono">{{ issue.issue_key }}</span></td>
                     <td>{{ issue.title|truncate(60) }}</td>
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
@@ -47,7 +47,7 @@
             <thead><tr><th>Sprint</th><th>Status</th><th>Issues</th><th>Completion</th></tr></thead>
             <tbody>
                 {% for sprint in sprints %}
-                <tr onclick="window.location='{{ url_for('sprints.view_sprint', sprint_id=sprint.id) }}'" style="cursor:pointer">
+                <tr class="cursor-pointer" data-href="{{ url_for('sprints.view_sprint', sprint_id=sprint.id) }}">
                     <td>{{ sprint.name }}</td>
                     <td><span class="badge badge-{{ sprint.status }}">{{ sprint.status|title }}</span></td>
                     <td>{{ sprint.total_issues }}</td>
@@ -63,11 +63,11 @@
 <div class="content-section">
     <h2 class="section-title">Project Members ({{ members|length }})</h2>
     {% if current_user.is_admin and available_users %}
-    <div class="filter-bar" style="margin-bottom:12px">
+    <div class="filter-bar mb-12">
         <form method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}" class="filter-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="add">
-            <div class="filter-group" style="min-width:260px">
+            <div class="filter-group min-w-260">
                 <select name="user_id" class="form-select form-select-sm" required>
                     <option value="">Select user to add...</option>
                     {% for u in available_users %}
@@ -91,7 +91,7 @@
                     <td><span class="badge badge-role badge-{{ m.role }}">{{ m.role|title }}</span></td>
                     {% if current_user.is_admin %}
                     <td>
-                        <form method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}" style="display:inline">
+                        <form class="is-inline" method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="action" value="remove">
                             <input type="hidden" name="user_id" value="{{ m.id }}">

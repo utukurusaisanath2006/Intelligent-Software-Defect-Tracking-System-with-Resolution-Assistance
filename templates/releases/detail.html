@@ -10,22 +10,22 @@
 
 {% block page_actions %}
 {% if can_manage %}
-<div style="display:flex;gap:8px">
+<div class="is-flex gap-8">
     {% if release.status == 'planning' %}
-    <form method="POST" action="{{ url_for('releases.update_release_status', release_id=release.id) }}" style="display:inline">
+    <form class="is-inline" method="POST" action="{{ url_for('releases.update_release_status', release_id=release.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="status" value="in_progress">
         <button type="submit" class="btn btn-secondary">Start Release (In Progress)</button>
     </form>
     {% elif release.status == 'in_progress' %}
-    <form method="POST" action="{{ url_for('releases.update_release_status', release_id=release.id) }}" style="display:inline">
+    <form class="is-inline" method="POST" action="{{ url_for('releases.update_release_status', release_id=release.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="status" value="released">
         <button type="submit" class="btn btn-primary">Mark as Released</button>
     </form>
     {% endif %}
     <a href="{{ url_for('releases.edit_release', release_id=release.id) }}" class="btn btn-secondary">Edit</a>
-    <form method="POST" action="{{ url_for('releases.delete_release', release_id=release.id) }}" style="display:inline" onsubmit="return confirm('Delete release {{ release.name }}? Associated issues will be kept and disassociated safely.');">
+    <form class="is-inline" method="POST" action="{{ url_for('releases.delete_release', release_id=release.id) }}" data-confirm="Delete release {{ release.name }}? Associated issues will be kept and disassociated safely.">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger">Delete</button>
     </form>
@@ -35,7 +35,7 @@
 
 {% block content %}
 <!-- Overview Cards -->
-<div class="metrics-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:16px;margin-bottom:24px">
+<div class="metrics-grid metrics-grid-auto">
     <div class="card metric-card">
         <div class="metric-value">{{ release.version or '—' }}</div>
         <div class="metric-label">Version</div>
@@ -57,26 +57,26 @@
 </div>
 
 {% if release.description %}
-<div class="card" style="margin-bottom:24px">
+<div class="card mb-24">
     <div class="card-header"><h3>Description &amp; Release Notes</h3></div>
     <div class="card-body">
-        <p style="margin:0;white-space:pre-wrap">{{ release.description }}</p>
+        <p class="m-0 pre-wrap">{{ release.description }}</p>
     </div>
 </div>
 {% endif %}
 
 <!-- Associated Issues Section -->
-<div class="card" style="margin-bottom:24px">
-    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+<div class="card mb-24">
+    <div class="card-header flex-between">
         <h3>Assigned Issues ({{ release.total_issues }})</h3>
         {% if can_manage and backlog_issues %}
-        <button class="btn btn-sm btn-primary" onclick="document.getElementById('attachIssueModal').style.display='flex'">+ Add Issue</button>
+        <button class="btn btn-sm btn-primary" data-modal-open="attachIssueModal">+ Add Issue</button>
         {% endif %}
     </div>
-    <div class="card-body" style="padding:0">
+    <div class="card-body p-0">
         {% if issues %}
         <div class="table-responsive">
-            <table class="table table-hover" style="margin:0">
+            <table class="table table-hover m-0">
                 <thead>
                     <tr>
                         <th>Key</th>
@@ -101,7 +101,7 @@
                         <td>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</td>
                         {% if can_manage %}
                         <td>
-                            <form method="POST" action="{{ url_for('releases.remove_issue_from_release', release_id=release.id) }}" style="display:inline">
+                            <form class="is-inline" method="POST" action="{{ url_for('releases.remove_issue_from_release', release_id=release.id) }}">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="issue_id" value="{{ issue.id }}">
                                 <button type="submit" class="btn btn-sm btn-secondary" title="Remove from release">&times; Remove</button>
@@ -114,8 +114,8 @@
             </table>
         </div>
         {% else %}
-        <div class="empty-state-sm" style="padding:24px;text-align:center">
-            <p style="color:var(--text-muted);margin:0">No issues currently associated with this release.</p>
+        <div class="empty-state-sm p-24 text-center">
+            <p class="text-muted m-0">No issues currently associated with this release.</p>
         </div>
         {% endif %}
     </div>
@@ -123,12 +123,12 @@
 
 <!-- Attach Issue Modal -->
 {% if can_manage and backlog_issues %}
-<div class="modal" id="attachIssueModal" style="display:none">
-    <div class="modal-overlay" onclick="this.parentElement.style.display='none'"></div>
-    <div class="modal-content" style="max-width:500px">
+<div class="modal is-hidden" id="attachIssueModal">
+    <div class="modal-overlay" data-modal-close="1"></div>
+    <div class="modal-content modal-sm">
         <div class="modal-header">
             <h3>Add Issue to {{ release.name }}</h3>
-            <button class="modal-close" onclick="this.closest('.modal').style.display='none'">&times;</button>
+            <button class="modal-close" data-modal-close="1">&times;</button>
         </div>
         <form method="POST" action="{{ url_for('releases.add_issue_to_release', release_id=release.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -143,8 +143,8 @@
                     </select>
                 </div>
             </div>
-            <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px">
-                <button type="button" class="btn btn-secondary" onclick="this.closest('.modal').style.display='none'">Cancel</button>
+            <div class="modal-footer flex-end gap-8">
+                <button type="button" class="btn btn-secondary" data-modal-close="1">Cancel</button>
                 <button type="submit" class="btn btn-primary">Add to Release</button>
             </div>
         </form>

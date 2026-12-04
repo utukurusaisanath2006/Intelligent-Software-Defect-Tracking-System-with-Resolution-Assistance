@@ -1,0 +1,43 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      FLASK_ENV: production
+      SECRET_KEY: ${SECRET_KEY:-replace-with-32-plus-char-random-production-secret}
+      DATABASE_URL: postgresql://intellitrack:${POSTGRES_PASSWORD:-intellitrack_pass}@db:5432/intellitrack
+      RATELIMIT_STORAGE_URI: redis://redis:6379/0
+      CLAMAV_ENABLED: "true"
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      ENFORCE_ADMIN_2FA: "true"
+      REQUIRE_EMAIL_VERIFICATION: "true"
+    depends_on:
+      - db
+      - redis
+      - clamav
+    volumes:
+      - uploads_data:/app/uploads
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: intellitrack
+      POSTGRES_USER: intellitrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-intellitrack_pass}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+
+  clamav:
+    image: clamav/clamav:stable
+
+volumes:
+  pg_data:
+  uploads_data:

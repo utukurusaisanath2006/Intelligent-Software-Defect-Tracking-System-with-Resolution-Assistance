@@ -64,8 +64,8 @@ def test_user_registration(client, sample_data):
         'username': 'newtester',
         'email': 'newtester@test.dev',
         'role': 'reporter',
-        'password': 'password123',
-        'confirm_password': 'password123',
+        'password': 'Password@123',
+        'confirm_password': 'Password@123',
     }, follow_redirects=True)
     assert res.status_code == 200
     assert b'registered' in res.data
@@ -81,8 +81,8 @@ def test_public_registration_default_role(client, sample_data):
         'last_name': 'User',
         'username': 'defaultuser',
         'email': 'default@test.dev',
-        'password': 'password123',
-        'confirm_password': 'password123',
+        'password': 'Password@123',
+        'confirm_password': 'Password@123',
     }, follow_redirects=True)
     assert res.status_code == 200
     assert b'registered' in res.data
@@ -99,8 +99,8 @@ def test_attempted_developer_registration_ignored(client, sample_data):
         'username': 'sneakydev',
         'email': 'sneakydev@test.dev',
         'role': 'developer',
-        'password': 'password123',
-        'confirm_password': 'password123',
+        'password': 'Password@123',
+        'confirm_password': 'Password@123',
     }, follow_redirects=True)
     assert res.status_code == 200
     assert b'registered' in res.data
@@ -117,8 +117,8 @@ def test_attempted_admin_registration_ignored(client, sample_data):
         'username': 'sneakyadmin',
         'email': 'sneakyadmin@test.dev',
         'role': 'admin',
-        'password': 'password123',
-        'confirm_password': 'password123',
+        'password': 'Password@123',
+        'confirm_password': 'Password@123',
     }, follow_redirects=True)
     assert res.status_code == 200
     assert b'registered' in res.data
