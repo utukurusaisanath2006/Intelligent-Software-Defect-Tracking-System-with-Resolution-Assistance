@@ -71,6 +71,28 @@
                         <textarea id="bio" name="bio" class="form-textarea" rows="3" placeholder="Brief summary of your responsibilities or technical focus...">{{ user.bio or '' }}</textarea>
                     </div>
 
+                    <div class="form-group">
+                        <label class="form-label">Notification Preferences</label>
+                        <div class="prefs-grid">
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="notify_assigned" value="1" {{ 'checked' if user.notify_assigned }}>
+                                <span>Issue assigned to me</span>
+                            </label>
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="notify_status" value="1" {{ 'checked' if user.notify_status }}>
+                                <span>Status transitions</span>
+                            </label>
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="notify_comment" value="1" {{ 'checked' if user.notify_comment }}>
+                                <span>Comments &amp; @mentions</span>
+                            </label>
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="notify_transfer" value="1" {{ 'checked' if user.notify_transfer }}>
+                                <span>Transfer requests</span>
+                            </label>
+                        </div>
+                    </div>
+
                     <button type="submit" class="btn btn-primary">Save Profile Details</button>
                 </form>
             </div>

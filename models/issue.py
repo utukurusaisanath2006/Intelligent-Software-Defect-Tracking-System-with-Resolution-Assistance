@@ -63,6 +63,7 @@ class Issue(db.Model):
     issue_type = db.Column(db.String(20), nullable=False, default=TYPE_BUG)
     category = db.Column(db.String(30), default='other')
     severity = db.Column(db.String(20), nullable=False, default=SEV_MINOR)
+    predicted_severity = db.Column(db.String(20), nullable=True)
     priority = db.Column(db.String(20), nullable=False, default=PRI_MEDIUM)
     status = db.Column(db.String(30), nullable=False, default=STATUS_REPORTED, index=True)
     component = db.Column(db.String(100), default='')
@@ -116,6 +117,29 @@ class Issue(db.Model):
     @property
     def category_display(self):
         return self.category.replace('_', '/').upper() if self.category else 'Other'
+
+    SLA_HOURS = {
+        SEV_CRITICAL: 24,
+        SEV_MAJOR: 72,
+        SEV_MINOR: 168,
+        SEV_TRIVIAL: 336,
+    }
+
+    @property
+    def sla_status(self):
+        """Return SLA aging status for open issues."""
+        target = self.SLA_HOURS.get(self.severity, 168)
+        if not self.created_at or self.status in (self.STATUS_RESOLVED, self.STATUS_CLOSED):
+            return {'state': 'met', 'label': 'SLA Met', 'target_hours': target, 'elapsed_hours': 0}
+        elapsed = (datetime.utcnow() - self.created_at).total_seconds() / 3600.0
+        if elapsed >= target:
+            overdue = max(1, int(elapsed - target))
+            return {'state': 'breached', 'label': f'SLA Breached (+{overdue}h)', 'target_hours': target, 'elapsed_hours': round(elapsed, 1)}
+        if elapsed >= target * 0.75:
+            remaining = max(1, int(target - elapsed))
+            return {'state': 'due_soon', 'label': f'SLA Due ({remaining}h left)', 'target_hours': target, 'elapsed_hours': round(elapsed, 1)}
+        remaining = max(1, int(target - elapsed))
+        return {'state': 'on_track', 'label': f'{remaining}h left', 'target_hours': target, 'elapsed_hours': round(elapsed, 1)}
 
     def to_dict(self):
         """Serialize issue to dictionary."""

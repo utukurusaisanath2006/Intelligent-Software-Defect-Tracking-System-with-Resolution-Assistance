@@ -100,6 +100,7 @@
                     <th>Severity</th>
                     <th>Priority</th>
                     <th>Status</th>
+                    <th>SLA</th>
                     <th>Reporter</th>
                     <th>Updated</th>
                 </tr>
@@ -113,6 +114,16 @@
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
                     <td><span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span></td>
                     <td><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></td>
+                    <td>
+                        {% set sla = issue.sla_status %}
+                        {% if sla.state == 'breached' %}
+                        <span class="badge badge-critical">{{ sla.label }}</span>
+                        {% elif sla.state == 'due_soon' %}
+                        <span class="badge badge-major">{{ sla.label }}</span>
+                        {% else %}
+                        <span class="text-muted mono text-xs">{{ sla.label }}</span>
+                        {% endif %}
+                    </td>
                     <td>{{ issue.reporter.full_name if issue.reporter else '—' }}</td>
                     <td class="text-muted mono">{{ issue.updated_at.strftime('%b %d') if issue.updated_at else '' }}</td>
                 </tr>

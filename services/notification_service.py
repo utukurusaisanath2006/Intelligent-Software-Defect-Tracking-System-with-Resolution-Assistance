@@ -1,10 +1,13 @@
 """Notification service for creating and managing in-app user notifications."""
 
+import re
 from datetime import datetime
 from extensions import db
 from models.notification import Notification
 from models.project import ProjectMembership
 from models.user import User
+
+MENTION_RE = re.compile(r'(?<!\w)@([A-Za-z0-9_.-]{2,80})')
 
 
 class NotificationService:
@@ -71,7 +74,7 @@ class NotificationService:
     @classmethod
     def notify_issue_assigned(cls, issue, assignee, actor):
         """Notify assignee when assigned to an issue."""
-        if assignee.id != actor.id:
+        if assignee.id != actor.id and getattr(assignee, 'notify_assigned', True):
             cls.create_notification(
                 user_id=assignee.id,
                 issue_id=issue.id,
@@ -94,57 +97,82 @@ class NotificationService:
         new_display = new_status.replace('_', ' ').title()
         msg = f"{issue.issue_key} status changed from {old_display} to {new_display}"
 
-        recipients = set()
+        candidate_ids = set()
         if issue.reporter_id and issue.reporter_id != actor.id:
-            recipients.add(issue.reporter_id)
+            candidate_ids.add(issue.reporter_id)
         if issue.assignee_id and issue.assignee_id != actor.id:
-            recipients.add(issue.assignee_id)
+            candidate_ids.add(issue.assignee_id)
 
-        for uid in recipients:
-            cls.create_notification(
-                user_id=uid,
-                issue_id=issue.id,
-                n_type=Notification.TYPE_STATUS_CHANGED,
-                message=msg
-            )
+        recipients = []
+        for uid in candidate_ids:
+            user = db.session.get(User, uid)
+            if user and getattr(user, 'notify_status', True):
+                recipients.append(user)
+                cls.create_notification(
+                    user_id=uid,
+                    issue_id=issue.id,
+                    n_type=Notification.TYPE_STATUS_CHANGED,
+                    message=msg
+                )
         db.session.commit()
 
         # Email notification (non-blocking failure handling)
         try:
             from services.email_service import EmailService
-            for uid in recipients:
-                user = User.query.get(uid)
-                if user:
-                    EmailService.send_status_change(issue, old_status, new_status, actor, user)
+            for user in recipients:
+                EmailService.send_status_change(issue, old_status, new_status, actor, user)
         except Exception:
             pass
 
     @classmethod
     def notify_comment_added(cls, issue, comment, author):
-        """Notify issue reporter and assignee when a comment is added."""
-        recipients = set()
+        """Notify issue reporter, assignee, and @mentioned teammates when a comment is added."""
+        candidate_ids = set()
         if issue.reporter_id and issue.reporter_id != author.id:
-            recipients.add(issue.reporter_id)
+            candidate_ids.add(issue.reporter_id)
         if issue.assignee_id and issue.assignee_id != author.id:
-            recipients.add(issue.assignee_id)
+            candidate_ids.add(issue.assignee_id)
 
+        # Parse @username mentions inside comment body
+        mentioned_usernames = set(MENTION_RE.findall(comment.body or ''))
+        mentioned_users = []
+        if mentioned_usernames:
+            for uname in mentioned_usernames:
+                u = User.query.filter_by(username=uname, is_active=True).first()
+                if u and u.id != author.id and u.has_project_access(issue.project_id):
+                    mentioned_users.append(u)
+
+        mentioned_ids = {u.id for u in mentioned_users}
         msg = f"New comment on {issue.issue_key} by {author.full_name}: {comment.body[:60]}"
-        for uid in recipients:
-            cls.create_notification(
-                user_id=uid,
-                issue_id=issue.id,
-                n_type=Notification.TYPE_COMMENTED,
-                message=msg
-            )
+        recipients = []
+        for uid in candidate_ids - mentioned_ids:
+            user = db.session.get(User, uid)
+            if user and getattr(user, 'notify_comment', True):
+                recipients.append(user)
+                cls.create_notification(
+                    user_id=uid,
+                    issue_id=issue.id,
+                    n_type=Notification.TYPE_COMMENTED,
+                    message=msg
+                )
+
+        for user in mentioned_users:
+            if getattr(user, 'notify_comment', True):
+                recipients.append(user)
+                cls.create_notification(
+                    user_id=user.id,
+                    issue_id=issue.id,
+                    n_type=Notification.TYPE_COMMENTED,
+                    message=f"{author.full_name} mentioned you on {issue.issue_key}: {comment.body[:60]}"
+                )
+
         db.session.commit()
 
         # Email notification (non-blocking failure handling)
         try:
             from services.email_service import EmailService
-            for uid in recipients:
-                user = User.query.get(uid)
-                if user:
-                    EmailService.send_comment_added(issue, comment, author, user)
+            for user in recipients:
+                EmailService.send_comment_added(issue, comment, author, user)
         except Exception:
             pass
 

@@ -17,6 +17,14 @@
     <span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span>
     <span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span>
     <span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span>
+    {% set sla = issue.sla_status %}
+    {% if sla.state == 'breached' %}
+    <span class="badge badge-critical" title="Target: {{ sla.target_hours }}h">{{ sla.label }}</span>
+    {% elif sla.state == 'due_soon' %}
+    <span class="badge badge-major" title="Target: {{ sla.target_hours }}h">{{ sla.label }}</span>
+    {% elif sla.state == 'on_track' %}
+    <span class="badge badge-minor" title="Target: {{ sla.target_hours }}h">SLA: {{ sla.label }}</span>
+    {% endif %}
     {% if assignment_lock %}<span class="badge badge-critical" title="Force-assigned by {{ assignment_lock.locked_by.full_name }}">Locked to assignee</span>{% endif %}
 </div>
 {% endblock %}

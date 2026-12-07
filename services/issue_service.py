@@ -34,6 +34,7 @@ class IssueService:
             issue_type=data.get('issue_type', Issue.TYPE_BUG),
             category=data.get('category', 'other'),
             severity=data.get('severity', Issue.SEV_MINOR),
+            predicted_severity=data.get('predicted_severity'),
             priority=data.get('priority', Issue.PRI_MEDIUM),
             status=Issue.STATUS_REPORTED,
             component=data.get('component', '').strip(),

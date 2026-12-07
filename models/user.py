@@ -53,6 +53,10 @@ class User(UserMixin, db.Model):
     totp_secret = db.Column(db.String(64), nullable=True)
     totp_enabled = db.Column(db.Boolean, default=False, nullable=False)
     totp_backup_codes = db.Column(db.Text, nullable=True)
+    notify_assigned = db.Column(db.Boolean, default=True, nullable=False)
+    notify_status = db.Column(db.Boolean, default=True, nullable=False)
+    notify_comment = db.Column(db.Boolean, default=True, nullable=False)
+    notify_transfer = db.Column(db.Boolean, default=True, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

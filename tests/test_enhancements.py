@@ -1,0 +1,125 @@
+"""Tests for Kanban board, ML feedback tracking, SLA alerts, @mentions, notification prefs, and CSV import."""
+
+import io
+from datetime import datetime, timedelta
+from extensions import db
+from models.issue import Issue
+from models.notification import Notification
+from models.user import User
+from services.analytics_service import AnalyticsService
+from tests.conftest import login
+
+
+def test_sprint_kanban_board_renders_and_transitions(client, sample_data):
+    login(client, 'dev@test.dev')
+    sprint = sample_data['sprint']
+    res = client.get(f'/sprints/{sprint.id}')
+    assert res.status_code == 200
+    assert b'Sprint Kanban Board' in res.data
+    assert b'CORE-2' in res.data
+
+    # Drag-and-drop transition via API
+    tr = client.post('/api/v1/issues/CORE-2/transition', json={'target_status': 'in_progress'})
+    assert tr.status_code == 200
+    assert tr.get_json()['new_status'] == 'in_progress'
+
+
+def test_ml_feedback_tracking_and_analytics_metric(client, sample_data):
+    login(client, 'dev@test.dev')
+    res = client.post('/issues/new', data={
+        'project_id': sample_data['proj1'].id,
+        'title': 'NullPointerException crash in checkout production API',
+        'description': 'Production outage for all users',
+        'issue_type': 'bug',
+        'severity': 'trivial',
+        'priority': 'low',
+    }, follow_redirects=True)
+    assert res.status_code == 200
+    created = Issue.query.filter(Issue.title.contains('NullPointerException')).one()
+    assert created.predicted_severity == Issue.SEV_CRITICAL
+    assert created.severity == Issue.SEV_TRIVIAL
+
+    stats = AnalyticsService.get_ml_feedback_stats(sample_data['proj1'].id)
+    assert stats['total_tracked'] == 1
+    assert stats['overrides'] == 1
+    assert stats['agreement_rate'] == 0.0
+
+    client.get('/auth/logout')
+    login(client, 'admin@test.dev')
+    analytics_res = client.get('/admin/analytics')
+    assert analytics_res.status_code == 200
+    assert b'ML Severity Agreement' in analytics_res.data
+
+
+def test_sla_status_calculations_and_badges(client, sample_data):
+    issue = sample_data['issue2']  # minor -> 168h target
+    assert issue.sla_status['state'] == 'on_track'
+
+    issue.severity = Issue.SEV_CRITICAL
+    issue.created_at = datetime.utcnow() - timedelta(hours=20)
+    db.session.commit()
+    assert issue.sla_status['state'] == 'due_soon'
+
+    issue.created_at = datetime.utcnow() - timedelta(hours=30)
+    db.session.commit()
+    assert issue.sla_status['state'] == 'breached'
+    assert 'SLA Breached' in issue.sla_status['label']
+
+    login(client, 'dev@test.dev')
+    dash = client.get('/developer/dashboard')
+    assert b'SLA Breached' in dash.data
+
+
+def test_comment_mentions_and_notification_preferences(client, sample_data):
+    dev = sample_data['dev']
+    # Reporter mentions @dev_t on CORE-1 (which is unassigned)
+    login(client, 'reporter@test.dev')
+    client.post('/issues/CORE-1/comment', data={
+        'body': f'Hey @{dev.username}, could you take a look at this stack trace?'
+    }, follow_redirects=True)
+    mention_notif = Notification.query.filter_by(user_id=dev.id, issue_id=sample_data['issue1'].id).first()
+    assert mention_notif is not None
+    assert 'mentioned you' in mention_notif.message
+
+    # Dev disables comment notifications in /profile/
+    client.get('/auth/logout')
+    login(client, 'dev@test.dev')
+    pref_res = client.post('/profile/', data={
+        'first_name': dev.first_name,
+        'last_name': dev.last_name,
+        'username': dev.username,
+        'email': dev.email,
+        'notify_assigned': '1',
+        'notify_status': '1',
+        'notify_transfer': '1',
+        # notify_comment omitted -> False
+    }, follow_redirects=True)
+    assert pref_res.status_code == 200
+    db.session.refresh(dev)
+    assert dev.notify_comment is False
+
+    before_count = Notification.query.filter_by(user_id=dev.id).count()
+    client.get('/auth/logout')
+    login(client, 'reporter@test.dev')
+    client.post('/issues/CORE-1/comment', data={
+        'body': f'@{dev.username} checking again'
+    }, follow_redirects=True)
+    assert Notification.query.filter_by(user_id=dev.id).count() == before_count
+
+
+def test_admin_csv_bulk_import(client, sample_data):
+    login(client, 'admin@test.dev')
+    csv_bytes = (
+        b'title,description,issue_type,component\n'
+        b'Database deadlock on checkout,Timeout in production payment table,bug,Payments\n'
+        b'Dark mode toggle misaligned,Minor alignment issue on settings,enhancement,UI\n'
+    )
+    res = client.post('/admin/issues/import', data={
+        'project_id': sample_data['proj1'].id,
+        'csv_file': (io.BytesIO(csv_bytes), 'import.csv'),
+    }, content_type='multipart/form-data', follow_redirects=True)
+    assert res.status_code == 200
+    assert b'Successfully imported 2 issue(s)' in res.data
+    imported1 = Issue.query.filter_by(title='Database deadlock on checkout').one()
+    assert imported1.predicted_severity is not None
+    assert imported1.assignee_id == sample_data['dev'].id

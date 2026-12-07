@@ -89,6 +89,10 @@ def view_profile():
         current_user.department = department[:100]
         current_user.location = location[:100]
         current_user.bio = bio
+        current_user.notify_assigned = bool(request.form.get('notify_assigned'))
+        current_user.notify_status = bool(request.form.get('notify_status'))
+        current_user.notify_comment = bool(request.form.get('notify_comment'))
+        current_user.notify_transfer = bool(request.form.get('notify_transfer'))
         current_user.updated_at = datetime.utcnow()
 
         act = Activity(

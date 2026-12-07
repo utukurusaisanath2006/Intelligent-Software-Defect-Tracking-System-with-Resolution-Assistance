@@ -45,6 +45,10 @@
         <div class="stat-value">{{ backlog_health.unassigned }}</div>
         <div class="stat-label">Unassigned Open</div>
     </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ ml_feedback.agreement_rate }}%</div>
+        <div class="stat-label">ML Severity Agreement ({{ ml_feedback.agreements }}/{{ ml_feedback.total_tracked }})</div>
+    </div>
 </div>
 
 <!-- Charts -->

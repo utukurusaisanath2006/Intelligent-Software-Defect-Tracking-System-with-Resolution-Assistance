@@ -251,3 +251,21 @@ class AnalyticsService:
             'todo': todo,
             'completion_rate': rate,
         }
+
+    @staticmethod
+    def get_ml_feedback_stats(project_id=None):
+        """Calculate ML severity prediction agreement rate vs human-adjusted severities."""
+        query = Issue.query.filter(Issue.predicted_severity.isnot(None))
+        if project_id:
+            query = query.filter(Issue.project_id == project_id)
+        tracked = query.all()
+        total = len(tracked)
+        agreements = sum(1 for i in tracked if i.severity == i.predicted_severity)
+        overrides = total - agreements
+        rate = round((agreements / total) * 100, 1) if total > 0 else 100.0
+        return {
+            'total_tracked': total,
+            'agreements': agreements,
+            'overrides': overrides,
+            'agreement_rate': rate,
+        }

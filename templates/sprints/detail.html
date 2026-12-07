@@ -40,6 +40,42 @@
 {% endif %}
 
 <div class="content-section">
+    <h2 class="section-title">Sprint Kanban Board</h2>
+    <div class="kanban-board" id="sprintKanbanBoard">
+        {% set board_cols = [
+            ('assigned', 'Assigned'),
+            ('in_progress', 'In Progress'),
+            ('code_review', 'Code Review'),
+            ('qa_verification', 'QA Verification'),
+            ('resolved', 'Resolved')
+        ] %}
+        {% for col_status, col_label in board_cols %}
+        <div class="kanban-column" data-status="{{ col_status }}">
+            <div class="kanban-column-header">
+                <span>{{ col_label }}</span>
+                <span class="mono text-xs">{{ issues|selectattr('status', 'equalto', col_status)|list|length }}</span>
+            </div>
+            <div class="kanban-cards">
+                {% for issue in issues if issue.status == col_status %}
+                <div class="kanban-card" draggable="true" data-issue-key="{{ issue.issue_key }}" data-status="{{ issue.status }}">
+                    <div class="kanban-card-top">
+                        <a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" class="mono fw-600">{{ issue.issue_key }}</a>
+                        <span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span>
+                    </div>
+                    <div class="kanban-card-title">{{ issue.title|truncate(60) }}</div>
+                    <div class="kanban-card-meta text-xs text-muted">
+                        <span>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</span>
+                        <span>{{ issue.priority|title }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="content-section">
     <h2 class="section-title">Sprint Issues</h2>
     {% if issues %}
     <div class="table-responsive">
@@ -91,3 +127,4 @@
 </div>
 {% endif %}
 {% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/sprint_board.js') }}"></script>{% endblock %}

@@ -270,6 +270,7 @@ def create_issue():
             'issue_type': issue_type,
             'category': category,
             'severity': severity,
+            'predicted_severity': classification['suggested_severity'],
             'priority': priority,
             'component': request.form.get('component', '').strip(),
             'environment': request.form.get('environment', '').strip(),

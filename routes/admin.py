@@ -374,6 +374,7 @@ def analytics():
     backlog_health = AnalyticsService.get_backlog_health(project_id=project_id)
     developer_workload = AnalyticsService.get_developer_workload(project_id=project_id)
     project_comparison = AnalyticsService.get_project_comparison()
+    ml_feedback = AnalyticsService.get_ml_feedback_stats(project_id=project_id)
 
     return render_template(
         'admin/analytics.html',
@@ -384,6 +385,7 @@ def analytics():
         backlog_health=backlog_health,
         developer_workload=developer_workload,
         project_comparison=project_comparison,
+        ml_feedback=ml_feedback,
     )
 
 
@@ -429,6 +431,81 @@ def export_csv():
         mimetype="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+
+@admin_bp.route('/issues/import', methods=['POST'])
+def import_csv():
+    """Bulk import issues from a CSV file with automatic classification and assignment."""
+    project_id = request.form.get('project_id', type=int)
+    file = request.files.get('csv_file')
+
+    project = db.session.get(Project, project_id) if project_id else None
+    if not project:
+        flash('Please select a valid target project for CSV import.', 'error')
+        return redirect(url_for('issues.list_issues'))
+
+    if not file or not file.filename or not file.filename.lower().endswith('.csv'):
+        flash('Please upload a valid .csv file.', 'error')
+        return redirect(url_for('issues.list_issues'))
+
+    try:
+        content = file.read().decode('utf-8-sig')
+    except UnicodeDecodeError:
+        flash('CSV file must be UTF-8 encoded.', 'error')
+        return redirect(url_for('issues.list_issues'))
+
+    from services.classification_service import ClassificationService
+    from services.issue_service import IssueService
+    from services.assignment_service import AssignmentService
+
+    reader = csv.DictReader(io.StringIO(content))
+    imported = 0
+    for row in reader:
+        norm = {str(k).strip().lower(): (v or '').strip() for k, v in row.items() if k}
+        title = norm.get('title', '')
+        if not title:
+            continue
+        description = norm.get('description', '')
+        issue_type = norm.get('issue_type', norm.get('type', Issue.TYPE_BUG)).lower()
+        if issue_type not in Issue.VALID_TYPES:
+            issue_type = Issue.TYPE_BUG
+        classification = ClassificationService.classify_issue(
+            title=title,
+            description=description,
+            component=norm.get('component', ''),
+            issue_type=issue_type,
+        )
+        category = norm.get('category', '').lower()
+        if category not in Issue.VALID_CATEGORIES:
+            category = classification['suggested_category']
+        severity = norm.get('severity', '').lower()
+        if severity not in Issue.VALID_SEVERITIES:
+            severity = classification['suggested_severity']
+        priority = norm.get('priority', '').lower()
+        if priority not in Issue.VALID_PRIORITIES:
+            priority = classification['suggested_priority']
+
+        issue = IssueService.create_issue({
+            'title': title[:200],
+            'description': description,
+            'issue_type': issue_type,
+            'category': category,
+            'severity': severity,
+            'predicted_severity': classification['suggested_severity'],
+            'priority': priority,
+            'component': norm.get('component', '')[:100],
+            'environment': norm.get('environment', '')[:200],
+        }, reporter=current_user, project=project)
+
+        if current_app.config.get('AUTO_ASSIGN', True):
+            AssignmentService.auto_assign(issue, actor=current_user)
+        imported += 1
+
+    if imported == 0:
+        flash('No valid issue rows (requiring a "title" column) were found in the CSV.', 'error')
+    else:
+        flash(f'Successfully imported {imported} issue(s) into {project.name}.', 'success')
+    return redirect(url_for('issues.list_issues', project_id=project.id))
 
 
 # ---------------- Audit Log ----------------

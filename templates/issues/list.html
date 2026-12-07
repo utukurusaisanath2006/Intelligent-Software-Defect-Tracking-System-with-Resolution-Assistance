@@ -5,6 +5,25 @@
 {% block page_actions %}<a href="{{ url_for('issues.create_issue') }}" class="btn btn-primary">New Issue</a>{% endblock %}
 
 {% block content %}
+{% if current_user.is_admin and projects %}
+<div class="filter-bar" style="margin-bottom:12px">
+    <form method="POST" action="{{ url_for('admin.import_csv') }}" enctype="multipart/form-data" class="filter-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="text-sm fw-600">Bulk CSV Import:</span>
+        <div class="filter-group">
+            <select name="project_id" class="form-select form-select-sm" required>
+                <option value="">Target Project...</option>
+                {% for p in projects %}<option value="{{ p.id }}">{{ p.name }} ({{ p.key }})</option>{% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <input type="file" name="csv_file" accept=".csv" class="form-input form-input-sm" required>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-sm">Import CSV</button>
+    </form>
+</div>
+{% endif %}
+
 <div class="filter-bar">
     <form method="GET" action="{{ url_for('issues.list_issues') }}" class="filter-form">
         <div class="filter-group">
