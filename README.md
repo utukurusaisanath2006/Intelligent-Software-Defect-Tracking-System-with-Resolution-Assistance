@@ -1,5 +1,7 @@
 # IntelliTrack — Intelligent Software Defect Tracking System with Resolution Assistance
 
+This Project Is made with the help of AI.
+
 IntelliTrack is a Flask defect tracker where reporters describe a bug in plain words and a machine-learning layer does the triage: it classifies severity and priority, compares the report with every other ticket, scores the risk, and assigns it to the developer best placed to fix it.
 
 ---
