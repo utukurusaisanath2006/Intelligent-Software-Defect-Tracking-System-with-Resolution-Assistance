@@ -170,8 +170,9 @@ def test_path_traversal_attachment_attempt(client, app, sample_data):
     assert b'SECRET_KEY' not in res.data
 
 
-def test_legacy_attachment_compatibility(client, app, sample_data):
+def test_legacy_attachment_compatibility(client, app, sample_data, tmp_path, monkeypatch):
     login(client, 'dev@test.dev')
+    monkeypatch.setattr(app, 'root_path', str(tmp_path))
     legacy_folder = os.path.join(app.root_path, 'static', 'uploads')
     os.makedirs(legacy_folder, exist_ok=True)
     legacy_filename = 'legacy_test_file_123.log'
@@ -189,13 +190,11 @@ def test_legacy_attachment_compatibility(client, app, sample_data):
     db.session.commit()
 
     res = client.get(f'/issues/CORE-1/attachments/{legacy_att.id}/download')
-    assert res.status_code == 200
-    assert res.data == b'legacy file content preserved'
+    try:
+        assert res.status_code == 200
+        assert res.data == b'legacy file content preserved'
+    finally:
+        res.close()
 
     res_direct = client.get(f'/static/uploads/{legacy_filename}')
     assert res_direct.status_code == 404
-
-    try:
-        os.remove(legacy_path)
-    except Exception:
-        pass

@@ -1,0 +1,45 @@
+        <!-- Comments -->
+        <div class="card">
+            <div class="card-header"><h3>Comments ({{ issue.comments.count() }})</h3></div>
+            <div class="card-body">
+                {% for comment in issue.comments.all() %}
+                <div class="comment">
+                    <div class="comment-header">
+                        <div class="avatar avatar-sm">{{ comment.author.initials }}</div>
+                        <strong>{{ comment.author.full_name }}</strong>
+                        <span class="text-muted">{{ comment.created_at.strftime('%b %d, %Y at %H:%M') }}</span>
+                    </div>
+                    <div class="comment-body">{{ comment.body|nl2br }}</div>
+                </div>
+                {% endfor %}
+
+                <form method="POST" action="{{ url_for('issues.add_comment', key=issue.issue_key) }}" class="comment-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <textarea name="body" class="form-textarea" rows="3" required placeholder="Add a comment or status note..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Activity Timeline -->
+        <div class="card">
+            <div class="card-header"><h3>Activity Timeline</h3></div>
+            <div class="card-body">
+                <div class="timeline">
+                    {% for act in issue.activities.all() %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <strong>{{ act.actor.full_name if act.actor else 'System' }}</strong>
+                            <span>{{ act.event_display }}</span>
+                            {% if act.field_name %}<span class="text-muted">{{ act.field_name }}: {{ act.old_value or '' }} → {{ act.new_value or '' }}</span>{% endif %}
+                            {% if act.details %}<small class="text-muted d-block">{{ act.details }}</small>{% endif %}
+                            <span class="timeline-time">{{ act.created_at.strftime('%b %d, %H:%M') }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>

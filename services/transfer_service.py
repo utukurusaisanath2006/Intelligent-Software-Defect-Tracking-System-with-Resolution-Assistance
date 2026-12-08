@@ -70,6 +70,20 @@ class TransferService:
 
     # ----------------------------------------------------------------- helpers
     @staticmethod
+    def _lock_issue(issue_id):
+        q = db.session.query(Issue).filter(Issue.id == issue_id)
+        if db.engine.dialect.name == 'postgresql':
+            q = q.with_for_update()
+        return q.first()
+
+    @staticmethod
+    def _lock_request(req_id):
+        q = db.session.query(TransferRequest).filter(TransferRequest.id == req_id)
+        if db.engine.dialect.name == 'postgresql':
+            q = q.with_for_update()
+        return q.first()
+
+    @staticmethod
     def _log(issue, actor, details, field=None, old=None, new=None):
         db.session.add(Activity(
             issue_id=issue.id,
@@ -113,11 +127,16 @@ class TransferService:
         """Normal admin (re)assignment. Removes any lock: the new assignee may transfer."""
         if not admin.is_admin:
             raise AssignmentControlError('Only admins can do this.')
-        lock = cls.lock_for(issue)
-        if lock:
-            db.session.delete(lock)
-        name = assignee.full_name if assignee else 'Unassigned'
-        cls._reassign(issue, assignee, admin, f'{admin.full_name} assigned the issue to {name}')
+        try:
+            issue = cls._lock_issue(issue.id) or issue
+            lock = cls.lock_for(issue)
+            if lock:
+                db.session.delete(lock)
+            name = assignee.full_name if assignee else 'Unassigned'
+            cls._reassign(issue, assignee, admin, f'{admin.full_name} assigned the issue to {name}')
+        except Exception:
+            db.session.rollback()
+            raise
 
     @classmethod
     def force_assign(cls, issue, assignee, admin, reason=''):
@@ -126,26 +145,31 @@ class TransferService:
             raise AssignmentControlError('Only admins can force-assign work.')
         if assignee is None:
             raise AssignmentControlError('Choose a developer to force-assign.')
-        cls._check_developer(issue, assignee)
+        try:
+            issue = cls._lock_issue(issue.id) or issue
+            cls._check_developer(issue, assignee)
 
-        reason = (reason or '').strip()
-        lock = cls.lock_for(issue)
-        if lock:
-            lock.locked_by_id = admin.id
-            lock.reason = reason
-            lock.created_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        else:
-            db.session.add(AssignmentLock(issue_id=issue.id, locked_by_id=admin.id, reason=reason))
+            reason = (reason or '').strip()
+            lock = cls.lock_for(issue)
+            if lock:
+                lock.locked_by_id = admin.id
+                lock.reason = reason
+                lock.created_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            else:
+                db.session.add(AssignmentLock(issue_id=issue.id, locked_by_id=admin.id, reason=reason))
 
-        details = f'{admin.full_name} force-assigned the issue to {assignee.full_name} (locked: no transfers)'
-        if reason:
-            details += f'. Reason: {reason}'
-        cls._reassign(issue, assignee, admin, details)
-        if assignee.id != admin.id:
-            cls._notify(assignee, issue,
-                        f'{admin.full_name} force-assigned {issue.issue_key} to you. It cannot be transferred.',
-                        Notification.TYPE_ASSIGNED)
-        db.session.commit()
+            details = f'{admin.full_name} force-assigned the issue to {assignee.full_name} (locked: no transfers)'
+            if reason:
+                details += f'. Reason: {reason}'
+            cls._reassign(issue, assignee, admin, details)
+            if assignee.id != admin.id:
+                cls._notify(assignee, issue,
+                            f'{admin.full_name} force-assigned {issue.issue_key} to you. It cannot be transferred.',
+                            Notification.TYPE_ASSIGNED)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
 
     @classmethod
     def unlock(cls, issue, admin):
@@ -164,11 +188,16 @@ class TransferService:
     @classmethod
     def take(cls, issue, developer):
         """A developer picks up an unassigned issue for themselves."""
-        if issue.assignee_id:
-            raise AssignmentControlError(
-                'This issue already has an assignee. Ask them to send you a transfer request.')
-        cls._check_developer(issue, developer)
-        cls._reassign(issue, developer, developer, f'{developer.full_name} picked up the issue')
+        try:
+            issue = cls._lock_issue(issue.id) or issue
+            if issue.assignee_id:
+                raise AssignmentControlError(
+                    'This issue already has an assignee. Ask them to send you a transfer request.')
+            cls._check_developer(issue, developer)
+            cls._reassign(issue, developer, developer, f'{developer.full_name} picked up the issue')
+        except Exception:
+            db.session.rollback()
+            raise
 
     @classmethod
     def request_transfer(cls, issue, requester, target, reason):
@@ -237,31 +266,38 @@ class TransferService:
 
     @classmethod
     def accept(cls, req, user):
-        cls._get_pending(req)
-        if user.id != req.to_user_id:
-            raise AssignmentControlError('Only the developer it was sent to can accept it.')
-        issue = req.issue
-        if cls.is_locked(issue):
-            raise AssignmentControlError('An admin has locked this issue; the transfer can no longer happen.')
-        if issue.assignee_id != req.owner_id:
-            req.status = TransferRequest.STATUS_CANCELLED
-            req.response_note = 'Cancelled: the issue was reassigned before it was accepted.'
-            req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
-            db.session.commit()
-            raise AssignmentControlError('The issue changed hands before you accepted, so the request was cancelled.')
+        try:
+            req = cls._lock_request(req.id) or req
+            cls._get_pending(req)
+            if user.id != req.to_user_id:
+                raise AssignmentControlError('Only the developer it was sent to can accept it.')
+            issue = cls._lock_issue(req.issue_id) or req.issue
+            if cls.is_locked(issue):
+                raise AssignmentControlError('An admin has locked this issue; the transfer can no longer happen.')
+            if issue.assignee_id != req.owner_id:
+                req.status = TransferRequest.STATUS_CANCELLED
+                req.response_note = 'Cancelled: the issue was reassigned before it was accepted.'
+                req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
+                db.session.commit()
+                raise AssignmentControlError('The issue changed hands before you accepted, so the request was cancelled.')
 
-        new_owner = req.new_owner
-        old_owner = req.to_user if req.is_claim else req.from_user
-        req.status = TransferRequest.STATUS_ACCEPTED
-        req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        if not req.is_claim:
-            # For a claim the new owner hears about it from the normal assignment notice.
-            cls._notify(req.from_user, issue, f'{user.full_name} accepted {issue.issue_key}; it is now theirs.')
-        from services.issue_service import IssueService
-        IssueService.assign_issue(
-            issue, new_owner, actor=user,
-            details=f'Transfer accepted: {old_owner.full_name} → {new_owner.full_name}. Reason: {req.reason}',
-        )
+            new_owner = req.new_owner
+            old_owner = req.to_user if req.is_claim else req.from_user
+            req.status = TransferRequest.STATUS_ACCEPTED
+            req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            if not req.is_claim:
+                # For a claim the new owner hears about it from the normal assignment notice.
+                cls._notify(req.from_user, issue, f'{user.full_name} accepted {issue.issue_key}; it is now theirs.')
+            from services.issue_service import IssueService
+            IssueService.assign_issue(
+                issue, new_owner, actor=user,
+                details=f'Transfer accepted: {old_owner.full_name} → {new_owner.full_name}. Reason: {req.reason}',
+            )
+        except AssignmentControlError:
+            raise
+        except Exception:
+            db.session.rollback()
+            raise
 
     @classmethod
     def decline(cls, req, user, note=''):

@@ -13,6 +13,7 @@ Critical issues lean harder on availability: getting someone free on it fast mat
 than finding the perfect specialist.
 """
 
+from extensions import db
 from models.issue import Issue
 from models.project import ProjectMembership
 from models.user import User
@@ -131,22 +132,31 @@ class AssignmentService:
 
     @classmethod
     def auto_assign(cls, issue, actor):
-        """Assign ``issue`` to the best-ranked developer. Returns the ranking entry or ``None``."""
-        if issue.assignee_id:
-            return None
-        ranked = cls.rank(issue)
-        if not ranked:
-            return None
-        best = ranked[0]
+        """Assign ``issue`` to the best-ranked developer atomically. Returns the ranking entry or ``None``."""
+        try:
+            q = db.session.query(Issue).filter(Issue.id == issue.id)
+            if db.engine.dialect.name == 'postgresql':
+                q = q.with_for_update()
+            locked_issue = q.first()
+            if not locked_issue or locked_issue.assignee_id:
+                return None
 
-        from services.issue_service import IssueService
-        IssueService.assign_issue(
-            issue,
-            best['user'],
-            actor=actor,
-            details=(
-                f"Auto-assigned to {best['user'].full_name} by IntelliTrack "
-                f"({best['reason']}; {len(ranked)} developer{'s' if len(ranked) != 1 else ''} compared)"
-            ),
-        )
-        return best
+            ranked = cls.rank(locked_issue)
+            if not ranked:
+                return None
+            best = ranked[0]
+
+            from services.issue_service import IssueService
+            IssueService.assign_issue(
+                locked_issue,
+                best['user'],
+                actor=actor,
+                details=(
+                    f"Auto-assigned to {best['user'].full_name} by IntelliTrack "
+                    f"({best['reason']}; {len(ranked)} developer{'s' if len(ranked) != 1 else ''} compared)"
+                ),
+            )
+            return best
+        except Exception:
+            db.session.rollback()
+            raise

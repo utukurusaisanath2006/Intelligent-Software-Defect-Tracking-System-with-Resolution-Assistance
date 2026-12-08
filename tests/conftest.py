@@ -10,9 +10,12 @@ from models.sprint import Sprint
 
 
 @pytest.fixture(scope='function')
-def app():
+def app(tmp_path):
     """Create application configured for isolated in-memory testing."""
     application = create_app('testing')
+    upload_dir = tmp_path / 'uploads'
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    application.config['UPLOAD_FOLDER'] = str(upload_dir)
     with application.app_context():
         _db.create_all()
         yield application

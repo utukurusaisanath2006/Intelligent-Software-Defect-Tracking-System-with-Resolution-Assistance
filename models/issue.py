@@ -8,6 +8,10 @@ class Issue(db.Model):
     """Software defect or feature request."""
 
     __tablename__ = 'issues'
+    __table_args__ = (
+        db.Index('ix_issues_project_status_priority', 'project_id', 'status', 'priority'),
+        db.Index('ix_issues_assignee_status', 'assignee_id', 'status'),
+    )
 
     # Issue types
     TYPE_BUG = 'bug'

@@ -9,3 +9,4 @@ static/uploads/*
 uploads/*
 !uploads/.gitkeep
 .pytest_cache/
+ml_artifacts/*.joblib

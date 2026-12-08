@@ -1,0 +1,51 @@
+        <!-- Resolution Assistance -->
+        {% if suggestions and suggestions.has_suggestions %}
+        <div class="card">
+            <div class="card-header"><h3>Resolution Assistance</h3></div>
+            <div class="card-body">
+                <div class="suggestion-section">
+                    <h4>Automated Classification</h4>
+                    <p><strong>Category:</strong> {{ suggestions.classification.suggested_category|replace('_',' ')|title }} <span class="text-muted">({{ suggestions.classification.category_confidence|int }}% confidence)</span></p>
+                    <p class="text-muted text-sm">{{ suggestions.classification.category_reason }}</p>
+                    <p class="mt-6"><strong>Suggested Severity:</strong> {{ suggestions.classification.suggested_severity|title }}</p>
+                    <p class="text-muted text-sm">{{ suggestions.classification.severity_reason }}</p>
+                    <p class="mt-6"><strong>Recommended Priority:</strong> {{ suggestions.classification.suggested_priority|title }}</p>
+                    <p class="text-muted text-sm">{{ suggestions.classification.priority_reason }}</p>
+                </div>
+                <div class="suggestion-section">
+                    <h4>Initial Debugging Steps</h4>
+                    <ol class="suggestion-list">
+                        {% for step in suggestions.debugging_steps[:5] %}
+                        <li>{{ step }}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                {% if suggestions.assignment_ranking and not current_user.is_reporter %}
+                <div class="suggestion-section">
+                    <h4>Developer Fit (workload + past work)</h4>
+                    {% for r in suggestions.assignment_ranking %}
+                    <div class="related-issue">
+                        <strong>{{ r.name }}</strong>
+                        {% if issue.assignee_id == r.user_id %}<span class="badge badge-active">Assigned</span>{% endif %}
+                        <span class="text-muted text-sm">{{ r.reason }}</span>
+                        <span class="mono" title="Fit score (0-1)">{{ '%.2f'|format(r.score) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if suggestions.related_issues %}
+                <div class="suggestion-section">
+                    <h4>Potential Duplicates &amp; Related</h4>
+                    {% for ri in suggestions.related_issues %}
+                    <div class="related-issue">
+                        <a href="{{ url_for('issues.view_issue', key=ri.issue_key) }}" class="mono">{{ ri.issue_key }}</a>
+                        <span>{{ ri.title|truncate(35) }}</span>
+                        {% if ri.similarity %}<span class="text-muted mono" title="TF-IDF cosine similarity">{{ '%.2f'|format(ri.similarity) }}</span>{% endif %}
+                        <span class="badge badge-status badge-{{ ri.status|replace('_','-') }}">{{ ri.status|replace('_',' ')|title }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
