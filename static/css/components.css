@@ -396,22 +396,22 @@
 .form-select,
 .form-textarea {
   width: 100%;
-  padding: 8px 10px;
+  padding: 9px 12px;
   font-family: var(--font-body);
   font-size: var(--text-sm);
-  color: var(--ink);
-  background-color: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--transition-fast);
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: var(--surface-teal);
-  box-shadow: 0 0 0 2px rgba(11, 48, 72, 0.12);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .form-input-sm,
@@ -476,12 +476,12 @@
 
 .search-input {
   width: 240px;
-  padding: 6px 10px 6px 32px;
+  padding: 7px 12px 7px 34px;
   font-size: var(--text-sm);
-  background-color: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  color: var(--text-primary);
   transition: width var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -969,20 +969,21 @@
 }
 
 .page-link {
-  padding: 5px 10px;
+  padding: 5px 12px;
   font-size: var(--text-xs);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface);
-  color: var(--ink);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
-.page-link:hover { background-color: var(--surface-muted); }
+.page-link:hover { background-color: var(--bg-elevated); }
 
 .page-link.active {
-  background-color: var(--surface-teal);
-  border-color: var(--surface-teal);
-  color: #fff;
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
@@ -1047,17 +1048,18 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(7, 33, 50, 0.55);
+  background-color: var(--backdrop-scrim);
+  backdrop-filter: blur(4px);
 }
 
 .modal-content {
   position: relative;
   width: 100%;
   max-width: 480px;
-  background-color: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
   z-index: 1;
 }
 
@@ -1239,9 +1241,9 @@
 }
 
 .kanban-column {
-  background: var(--surface-muted);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
   display: flex;
   flex-direction: column;
   min-height: 220px;
@@ -1249,7 +1251,7 @@
 }
 
 .kanban-column.drag-over {
-  border-color: var(--surface-teal);
+  border-color: var(--accent-primary);
   background: var(--accent-soft);
 }
 

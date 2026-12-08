@@ -282,11 +282,11 @@
     });
 
     // 8. Dual-Theme Switcher (Alabaster Sage Light <-> Pine Obsidian Dark)
-    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeToggleBtn = document.getElementById('theme-toggle');
     const themeToggleLabel = document.getElementById('themeToggleLabel');
 
     function getCurrentTheme() {
-      return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     }
 
     function updateThemeLabel(theme) {
@@ -297,12 +297,12 @@
 
     function applyTheme(theme) {
       const next = theme === 'dark' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', next);
+      document.documentElement.dataset.theme = next;
       try {
         localStorage.setItem('intellitrack-theme', next);
       } catch (err) {}
       updateThemeLabel(next);
-      window.dispatchEvent(new CustomEvent('intellitrack:themechange', { detail: { theme: next } }));
+      window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: next } }));
     }
 
     window.toggleIntelliTheme = function () {
@@ -321,6 +321,12 @@
       document.querySelectorAll('[data-tilt], .tilt-card').forEach((card) => {
         let rafId = null;
         card.addEventListener('mousemove', (e) => {
+          if (card.matches(':focus-within')) {
+            card.classList.remove('is-tilting');
+            card.style.setProperty('--tilt-rx', '0deg');
+            card.style.setProperty('--tilt-ry', '0deg');
+            return;
+          }
           const rect = card.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
           const x = e.clientX - rect.left;

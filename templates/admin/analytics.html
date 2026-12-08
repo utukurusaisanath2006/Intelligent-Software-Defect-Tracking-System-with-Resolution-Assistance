@@ -25,27 +25,27 @@
 
 <!-- Key Analytical Metrics -->
 <div class="metrics-grid">
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.total_issues }}</div>
         <div class="stat-label">Total Defects</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ resolution_times.avg_hours }}h</div>
         <div class="stat-label">Avg Resolution Time</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ resolution_times.median_hours }}h</div>
         <div class="stat-label">Median Resolution Time</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ backlog_health.health_score }}/100</div>
         <div class="stat-label">Backlog Health Score</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ backlog_health.unassigned }}</div>
         <div class="stat-label">Unassigned Open</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ ml_feedback.agreement_rate }}%</div>
         <div class="stat-label">ML Severity Agreement ({{ ml_feedback.agreements }}/{{ ml_feedback.total_tracked }})</div>
     </div>
@@ -53,19 +53,19 @@
 
 <!-- Charts -->
 <div class="charts-grid" data-project-id="{{ selected_project_id or '' }}">
-    <div class="card">
+    <div class="card tilt-card">
         <div class="card-header"><h3>Status Distribution</h3></div>
         <div class="card-body"><div class="chart-container"><canvas id="statusChart"></canvas></div></div>
     </div>
-    <div class="card">
+    <div class="card tilt-card">
         <div class="card-header"><h3>Severity Breakdown</h3></div>
         <div class="card-body"><div class="chart-container"><canvas id="severityChart"></canvas></div></div>
     </div>
-    <div class="card">
+    <div class="card tilt-card">
         <div class="card-header"><h3>Category Distribution</h3></div>
         <div class="card-body"><div class="chart-container"><canvas id="categoryChart"></canvas></div></div>
     </div>
-    <div class="card">
+    <div class="card tilt-card">
         <div class="card-header"><h3>Defects Reported (Last 30 Days)</h3></div>
         <div class="card-body"><div class="chart-container"><canvas id="timelineChart"></canvas></div></div>
     </div>

@@ -4,7 +4,7 @@
 {% block page_title %}Two-Factor Authentication (TOTP){% endblock %}
 
 {% block content %}
-<div class="card card-narrow">
+<div class="card card-narrow tilt-card" data-tilt>
     <div class="card-header">
         <h3>Authenticator App Protection</h3>
         <span class="badge badge-status {{ 'badge-resolved' if current_user.totp_enabled else 'badge-closed' }}">

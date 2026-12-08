@@ -674,7 +674,7 @@
     initAnalyticsCharts();
   }
 
-  window.addEventListener('intellitrack:themechange', () => {
+  window.addEventListener('themechange', () => {
     initAnalyticsCharts();
   });
 })();

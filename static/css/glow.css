@@ -35,9 +35,9 @@
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    260px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    var(--glare-color),
-    transparent 68%
+    280px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    var(--tilt-glare),
+    transparent 70%
   );
   transition: opacity 220ms ease;
   z-index: 1;
@@ -46,6 +46,17 @@
 .tilt-card:hover::after,
 .stat-card[data-tilt]:hover::after {
   opacity: 1;
+}
+
+/* Pause 3D tilt while an input inside the card is focused so typing never wobbles */
+.tilt-card:focus-within,
+.stat-card[data-tilt]:focus-within {
+  transform: none !important;
+}
+
+.tilt-card:focus-within::after,
+.stat-card[data-tilt]:focus-within::after {
+  opacity: 0;
 }
 
 .tilt-card:hover,

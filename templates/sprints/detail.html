@@ -27,11 +27,11 @@
 {% block content %}
 {% if metrics %}
 <div class="metrics-grid">
-    <div class="stat-card"><div class="stat-value">{{ metrics.total_issues }}</div><div class="stat-label">Total Issues</div></div>
-    <div class="stat-card stat-card-success"><div class="stat-value">{{ metrics.completed }}</div><div class="stat-label">Completed</div></div>
-    <div class="stat-card stat-card-warning"><div class="stat-value">{{ metrics.in_progress }}</div><div class="stat-label">In Progress</div></div>
-    <div class="stat-card"><div class="stat-value">{{ metrics.todo }}</div><div class="stat-label">To Do</div></div>
-    <div class="stat-card"><div class="stat-value">{{ metrics.completion_rate }}%</div><div class="stat-label">Completion Rate</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ metrics.total_issues }}</div><div class="stat-label">Total Issues</div></div>
+    <div class="stat-card stat-card-success tilt-card" data-tilt><div class="stat-value">{{ metrics.completed }}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card stat-card-warning tilt-card" data-tilt><div class="stat-value">{{ metrics.in_progress }}</div><div class="stat-label">In Progress</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ metrics.todo }}</div><div class="stat-label">To Do</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ metrics.completion_rate }}%</div><div class="stat-label">Completion Rate</div></div>
 </div>
 {% endif %}
 

@@ -9,10 +9,10 @@
 {% block page_subtitle %}<span class="mono text-muted">{{ project.key }}</span> — {{ project.description|truncate(100) }}{% endblock %}
 {% block content %}
 <div class="metrics-grid">
-    <div class="stat-card"><div class="stat-value">{{ stats.total_issues }}</div><div class="stat-label">Total Issues</div></div>
-    <div class="stat-card"><div class="stat-value">{{ stats.open_issues }}</div><div class="stat-label">Open</div></div>
-    <div class="stat-card"><div class="stat-value">{{ stats.critical_issues }}</div><div class="stat-label">Critical</div></div>
-    <div class="stat-card"><div class="stat-value">{{ stats.resolved_issues }}</div><div class="stat-label">Resolved</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.total_issues }}</div><div class="stat-label">Total Issues</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.open_issues }}</div><div class="stat-label">Open</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.critical_issues }}</div><div class="stat-label">Critical</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.resolved_issues }}</div><div class="stat-label">Resolved</div></div>
 </div>
 
 <div class="content-section">

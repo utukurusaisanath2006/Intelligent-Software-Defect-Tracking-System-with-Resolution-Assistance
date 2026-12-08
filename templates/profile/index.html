@@ -8,7 +8,7 @@
 <div class="issue-detail-layout">
     <!-- Left Column: Edit Profile & Security Forms -->
     <div class="issue-main">
-        <div class="card">
+        <div class="card tilt-card">
             <div class="card-header"><h3>Personal &amp; Work Details</h3></div>
             <div class="card-body">
                 <form method="POST" action="{{ url_for('profile.view_profile') }}">
@@ -98,7 +98,7 @@
             </div>
         </div>
 
-        <div class="card">
+        <div class="card tilt-card">
             <div class="card-header"><h3>Change Password</h3></div>
             <div class="card-body">
                 <form method="POST" action="{{ url_for('profile.change_password') }}">
@@ -125,7 +125,7 @@
 
     <!-- Right Sidebar: Account Summary & Access -->
     <div class="issue-sidebar">
-        <div class="card">
+        <div class="card tilt-card">
             <div class="card-header"><h3>Account Summary</h3></div>
             <div class="card-body issue-details-list">
                 <div class="flex-center gap-12 mb-8">
@@ -176,7 +176,7 @@
             </div>
         </div>
 
-        <div class="card">
+        <div class="card tilt-card">
             <div class="card-header"><h3>Activity &amp; Project Access</h3></div>
             <div class="card-body issue-details-list">
                 <div class="detail-row"><span class="detail-label">Issues Reported</span><span class="mono">{{ stats.reported_count }}</span></div>
