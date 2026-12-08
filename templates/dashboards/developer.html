@@ -22,23 +22,23 @@
 {% endif %}
 
 <div class="metrics-grid">
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.assigned_open }}</div>
         <div class="stat-label">Assigned Open</div>
     </div>
-    <div class="stat-card stat-card-warning">
+    <div class="stat-card stat-card-warning tilt-card" data-tilt>
         <div class="stat-value">{{ stats.in_progress }}</div>
         <div class="stat-label">In Progress</div>
     </div>
-    <div class="stat-card stat-card-danger">
+    <div class="stat-card stat-card-danger tilt-card" data-tilt>
         <div class="stat-value">{{ stats.critical }}</div>
         <div class="stat-label">Critical Issues</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.awaiting_qa }}</div>
         <div class="stat-label">Awaiting QA</div>
     </div>
-    <div class="stat-card stat-card-success">
+    <div class="stat-card stat-card-success tilt-card" data-tilt>
         <div class="stat-value">{{ stats.resolved_count }}</div>
         <div class="stat-label">Resolved</div>
     </div>
@@ -107,7 +107,7 @@
             </thead>
             <tbody>
                 {% for issue in work_queue %}
-                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
+                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
                     <td><span class="mono">{{ issue.issue_key }}</span></td>
                     <td>{{ issue.title|truncate(50) }}</td>
                     <td><span class="text-muted mono">{{ issue.project.key }}</span></td>

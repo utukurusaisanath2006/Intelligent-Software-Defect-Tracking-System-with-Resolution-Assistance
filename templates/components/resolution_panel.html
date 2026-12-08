@@ -1,15 +1,23 @@
         <!-- Resolution Assistance -->
         {% if suggestions and suggestions.has_suggestions %}
-        <div class="card">
-            <div class="card-header"><h3>Resolution Assistance</h3></div>
+        <div class="card ai-panel">
+            <div class="card-header ai-panel-header">
+                <h3>Resolution Assistance</h3>
+                <span class="ai-pill-tag">ML Inference</span>
+            </div>
             <div class="card-body">
+                <div class="ai-skeleton" id="aiInferenceSkeleton" hidden>
+                    <div class="skeleton-line w-85 mb-8"></div>
+                    <div class="skeleton-line w-60 mb-8"></div>
+                    <div class="skeleton-line w-40"></div>
+                </div>
                 <div class="suggestion-section">
                     <h4>Automated Classification</h4>
-                    <p><strong>Category:</strong> {{ suggestions.classification.suggested_category|replace('_',' ')|title }} <span class="text-muted">({{ suggestions.classification.category_confidence|int }}% confidence)</span></p>
+                    <p><strong>Category:</strong> {{ suggestions.classification.suggested_category|replace('_',' ')|title }} <span class="text-muted tabular-nums">({{ suggestions.classification.category_confidence|int }}% confidence)</span></p>
                     <p class="text-muted text-sm">{{ suggestions.classification.category_reason }}</p>
-                    <p class="mt-6"><strong>Suggested Severity:</strong> {{ suggestions.classification.suggested_severity|title }}</p>
+                    <p class="mt-6"><strong>Suggested Severity:</strong> <span class="badge badge-severity badge-{{ suggestions.classification.suggested_severity }}">{{ suggestions.classification.suggested_severity|title }}</span></p>
                     <p class="text-muted text-sm">{{ suggestions.classification.severity_reason }}</p>
-                    <p class="mt-6"><strong>Recommended Priority:</strong> {{ suggestions.classification.suggested_priority|title }}</p>
+                    <p class="mt-6"><strong>Recommended Priority:</strong> <span class="badge badge-priority badge-{{ suggestions.classification.suggested_priority }}">{{ suggestions.classification.suggested_priority|title }}</span></p>
                     <p class="text-muted text-sm">{{ suggestions.classification.priority_reason }}</p>
                 </div>
                 <div class="suggestion-section">
@@ -20,6 +28,15 @@
                         {% endfor %}
                     </ol>
                 </div>
+                {% if issue.stack_trace %}
+                <div class="suggestion-section">
+                    <h4>Captured Stack Trace</h4>
+                    <div class="code-block-wrap">
+                        <button type="button" class="code-copy-btn">Copy</button>
+                        <pre class="code-block">{{ issue.stack_trace }}</pre>
+                    </div>
+                </div>
+                {% endif %}
                 {% if suggestions.assignment_ranking and not current_user.is_reporter %}
                 <div class="suggestion-section">
                     <h4>Developer Fit (workload + past work)</h4>

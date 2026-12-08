@@ -1,55 +1,87 @@
-/* IntelliTrack Design Tokens — Deep Midnight Teal (#0B3048) x Soft Pearl (#F2F0E9) x Vibrant Neon Lime (#B9F12F) */
+/* IntelliTrack Dual-Theme Design System — "Alabaster Sage" (Light) & "Pine Obsidian" (Dark) */
 
-:root {
-  /* Core Surfaces */
-  --paper: #F2F0E9;            /* Soft Pearl page background */
-  --surface: #FFFFFF;          /* Clean elevated card & panel surface */
-  --surface-muted: #E5E2D8;    /* Muted Soft Pearl for table headers & subtle panels */
-  --surface-pearl: #F2F0E9;    /* Explicit Soft Pearl token */
-  --surface-teal: #0B3048;     /* Deep Midnight Teal surface */
-  --surface-teal-dark: #072132;/* Darkest midnight teal for contrast */
-  --surface-teal-light: #134464; /* Elevated teal for active nav items & subtle highlights */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
 
-  /* Typography & Ink */
-  --ink: #0B3048;              /* Deep Midnight Teal as primary high-contrast text */
-  --ink-body: #162C3D;         /* Highly readable deep ink for body copy */
-  --ink-muted: #4D6777;        /* Refined teal-slate for secondary text */
-  --ink-faint: #7E93A0;        /* Accessible muted labels and timestamps */
-  --ink-on-teal: #F2F0E9;      /* Soft Pearl text on Deep Midnight Teal */
-  --ink-on-lime: #0B3048;      /* Deep Midnight Teal text on Neon Lime (12.5:1 AAA contrast) */
+  /* Core Surfaces — Alabaster Sage */
+  --bg-canvas: #f7f9f8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eff4f1;
+  --text-primary: #111815;
+  --text-secondary: #4a5953;
+  --text-muted: #6c7c75;
+  --border-hairline: rgba(17, 24, 21, 0.09);
+  --border-strong: rgba(17, 24, 21, 0.18);
 
-  /* Borders & Rules */
-  --line: #D8D4C7;             /* Clean subtle architectural border */
-  --line-strong: #0B3048;      /* Deep Midnight Teal accent line */
-  --line-teal: #194C6E;        /* Subtle divider inside Deep Teal surfaces */
-  --line-lime: #B9F12F;        /* Vibrant Neon Lime border */
+  /* Brand & Liquid Accents (Zero AI-Purple) */
+  --accent-primary: #15803d;
+  --accent-liquid: #166534;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(21, 128, 61, 0.10);
+  --accent-border: rgba(21, 128, 61, 0.25);
 
-  /* Primary Brand Accent (Deep Midnight Teal) */
-  --accent: #0B3048;           /* Deep Midnight Teal for headers & primary elements */
-  --accent-hover: #072132;     /* Darker teal on hover */
-  --accent-soft: #E1ECF2;      /* Gentle soft teal background tint */
+  /* Specular Glare & Frosted Glass */
+  --glare-color: rgba(255, 255, 255, 0.68);
+  --glare-rim: rgba(21, 128, 61, 0.22);
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --backdrop-scrim: rgba(17, 24, 21, 0.35);
+  --shimmer-base: #e7ede9;
+  --shimmer-highlight: #f4f8f5;
 
-  /* Vibrant Neon Lime (Highlights, Active States & Indicators) */
-  --neon-lime: #B9F12F;        /* Vibrant Neon Lime accent */
-  --neon-lime-hover: #A6DC22;  /* Slightly deeper lime on hover */
-  --neon-lime-soft: #F2FCD6;   /* Extremely subtle lime wash for badges */
-  --neon-lime-line: rgba(185, 241, 47, 0.5);
+  /* Sidebar Surface (Grounded Pine Slate) */
+  --sidebar-bg: #111c17;
+  --sidebar-bg-dark: #0b1410;
+  --sidebar-bg-active: #1a2b23;
+  --sidebar-border: rgba(241, 245, 243, 0.08);
+  --sidebar-text: #a9bbb2;
+  --sidebar-text-active: #ffffff;
 
-  /* Semantic Status Palette (Clean & Accessible) */
-  --status-open: #0B3048;      /* Deep Midnight Teal */
-  --status-open-soft: #E1ECF2;
-  --status-progress: #6C8A10;  /* Grounded olive-lime for progress */
-  --status-progress-soft: #F1F8D9;
-  --status-resolved: #18683B;  /* Deep Emerald Forest */
-  --status-resolved-soft: #E3F2E9;
-  --status-closed: #5A6A74;    /* Neutral Slate */
-  --status-closed-soft: #E7ECEE;
-  --status-critical: #B3261E;  /* High-alert Crimson */
-  --status-critical-soft: #FCE8E6;
+  /* Semantic Status Palette */
+  --status-open: #0f5278;
+  --status-open-soft: rgba(15, 82, 120, 0.10);
+  --status-progress: #15803d;
+  --status-progress-soft: rgba(21, 128, 61, 0.11);
+  --status-resolved: #0f766e;
+  --status-resolved-soft: rgba(15, 118, 110, 0.11);
+  --status-closed: #52625b;
+  --status-closed-soft: rgba(82, 98, 91, 0.11);
+  --status-critical: #b91c1c;
+  --status-critical-soft: rgba(185, 28, 28, 0.10);
+  --status-warning: #b45309;
+  --status-warning-soft: rgba(180, 83, 9, 0.11);
+
+  /* Legacy Token Aliases (Preserves compatibility across all templates & CSS) */
+  --paper: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-muted: var(--bg-elevated);
+  --surface-pearl: var(--bg-canvas);
+  --surface-teal: var(--sidebar-bg);
+  --surface-teal-dark: var(--sidebar-bg-dark);
+  --surface-teal-light: var(--sidebar-bg-active);
+  --ink: var(--text-primary);
+  --ink-body: var(--text-primary);
+  --ink-muted: var(--text-secondary);
+  --ink-faint: var(--text-muted);
+  --ink-on-teal: #f1f5f3;
+  --ink-on-lime: var(--accent-fg);
+  --line: var(--border-hairline);
+  --line-strong: var(--border-strong);
+  --line-teal: var(--sidebar-border);
+  --line-lime: var(--accent-primary);
+  --accent: var(--accent-primary);
+  --accent-hover: var(--accent-liquid);
+  --neon-lime: var(--accent-primary);
+  --neon-lime-hover: var(--accent-liquid);
+  --neon-lime-soft: var(--accent-soft);
+  --neon-lime-line: var(--accent-border);
+  --border-color: var(--border-hairline);
+  --color-primary: var(--accent-primary);
+  --color-accent: var(--accent-primary);
 
   /* Typography */
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --font-body: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   /* Type Scale */
   --text-xs: 0.75rem;
@@ -64,36 +96,92 @@
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 12px;
-  --space-lg: 16px;
+  --space-lg: 20px;
   --space-xl: 24px;
   --space-2xl: 32px;
 
   /* Layout Dimensions */
-  --sidebar-width: 244px;
-  --topbar-height: 64px;
+  --sidebar-width: 248px;
+  --topbar-height: 62px;
 
-  /* Geometry - Crisp, structured, modern enterprise (no exaggerated rounded cards) */
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
+  /* Rounded Minimalist Geometry */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-card: 14px;
+  --radius-pill: 9999px;
 
-  /* Subtle Depth (minimal, clean, no excessive shadows or glowing AI look) */
-  --shadow-sm: 0 1px 2px rgba(11, 48, 72, 0.04);
-  --shadow-md: 0 4px 12px rgba(11, 48, 72, 0.08);
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 21, 0.04), 0 1px 1px rgba(17, 24, 21, 0.02);
+  --shadow-md: 0 8px 24px rgba(17, 24, 21, 0.07), 0 2px 6px rgba(17, 24, 21, 0.04);
+  --shadow-lg: 0 20px 48px rgba(17, 24, 21, 0.14), 0 4px 12px rgba(17, 24, 21, 0.06);
 
   /* Motion */
-  --transition-fast: 140ms ease;
-  --transition-normal: 200ms ease;
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-normal: 240ms cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Z-index layers */
   --z-base: 1;
-  --z-sidebar: 40;
   --z-topbar: 30;
+  --z-sidebar: 40;
   --z-dropdown: 60;
+  --z-drawer: 85;
   --z-modal: 100;
+  --z-palette: 110;
   --z-toast: 120;
-  /* Compatibility Aliases */
-  --border-color: var(--line);
-  --color-primary: var(--surface-teal);
-  --color-accent: var(--neon-lime);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core Surfaces — Pine Obsidian */
+  --bg-canvas: #090d0b;
+  --bg-surface: #0f1512;
+  --bg-elevated: #161f1b;
+  --text-primary: #f1f5f3;
+  --text-secondary: #a1b2aa;
+  --text-muted: #74877e;
+  --border-hairline: rgba(241, 245, 243, 0.08);
+  --border-strong: rgba(241, 245, 243, 0.18);
+
+  /* Brand & Liquid Accents */
+  --accent-primary: #22c55e;
+  --accent-liquid: #4ade80;
+  --accent-fg: #052e16;
+  --accent-soft: rgba(34, 197, 94, 0.14);
+  --accent-border: rgba(34, 197, 94, 0.30);
+
+  /* Specular Glare & Frosted Glass */
+  --glare-color: rgba(74, 222, 128, 0.12);
+  --glare-rim: rgba(74, 222, 128, 0.28);
+  --glass-bg: rgba(15, 21, 18, 0.84);
+  --backdrop-scrim: rgba(0, 0, 0, 0.62);
+  --shimmer-base: #151e19;
+  --shimmer-highlight: #1f2d26;
+
+  /* Sidebar Surface */
+  --sidebar-bg: #0b100d;
+  --sidebar-bg-dark: #070a08;
+  --sidebar-bg-active: #15211b;
+  --sidebar-border: rgba(241, 245, 243, 0.08);
+  --sidebar-text: #8fa399;
+  --sidebar-text-active: #f1f5f3;
+
+  /* Semantic Status Palette (Dark Mode Legible) */
+  --status-open: #60a5fa;
+  --status-open-soft: rgba(96, 165, 250, 0.14);
+  --status-progress: #4ade80;
+  --status-progress-soft: rgba(74, 222, 128, 0.14);
+  --status-resolved: #34d399;
+  --status-resolved-soft: rgba(52, 211, 153, 0.14);
+  --status-closed: #94a3b8;
+  --status-closed-soft: rgba(148, 163, 184, 0.14);
+  --status-critical: #f87171;
+  --status-critical-soft: rgba(248, 113, 113, 0.14);
+  --status-warning: #fbbf24;
+  --status-warning-soft: rgba(251, 191, 36, 0.14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.65);
 }

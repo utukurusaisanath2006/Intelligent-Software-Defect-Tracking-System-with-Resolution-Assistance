@@ -1,233 +1,154 @@
 /* ==========================================================================
-   Neon Lime glow layer
-   Makes the lime accent brighter and reactive: it lights up on hover, focus
-   and selection across navigation, buttons, toggles and badges.
-   Loaded after components.css; delete the <link> to turn it all off.
+   IntelliTrack Specular Rim Glare & 3D Tilt Interaction Layer
+   Alabaster Sage (Light) & Pine Obsidian (Dark) — GPU-accelerated,
+   zero AI-purple accents, respects prefers-reduced-motion.
    ========================================================================== */
 
-:root {
-  --neon-lime: #C6FF1F;              /* brighter, more saturated lime */
-  --neon-lime-hover: #D9FF5C;        /* hover gets lighter (it "lights up") instead of darker */
-  --line-lime: #C6FF1F;
-  --neon-lime-line: rgba(198, 255, 31, 0.55);
-  --lime-glow-sm: 0 0 6px rgba(198, 255, 31, 0.55);
-  --lime-glow-md: 0 0 10px rgba(198, 255, 31, 0.55), 0 0 22px rgba(198, 255, 31, 0.28);
-  --lime-glow-lg: 0 0 14px rgba(198, 255, 31, 0.7), 0 0 34px rgba(198, 255, 31, 0.35);
-  --lime-ring: 0 0 0 3px rgba(198, 255, 31, 0.45);
+/* ---------- 3D Tilt Cards with Specular Glare ---------- */
+
+.tilt-card,
+.stat-card[data-tilt] {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateZ(0);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-normal);
 }
 
-/* ---------- Sidebar ---------- */
+.tilt-card.is-tilting,
+.stat-card[data-tilt].is-tilting {
+  transition: transform 60ms linear,
+              border-color var(--transition-fast),
+              box-shadow var(--transition-normal);
+}
+
+/* Cursor-tracking radial specular sheen */
+.tilt-card::after,
+.stat-card[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    var(--glare-color),
+    transparent 68%
+  );
+  transition: opacity 220ms ease;
+  z-index: 1;
+}
+
+.tilt-card:hover::after,
+.stat-card[data-tilt]:hover::after {
+  opacity: 1;
+}
+
+.tilt-card:hover,
+.stat-card[data-tilt]:hover {
+  border-color: var(--glare-rim);
+  box-shadow: var(--shadow-md);
+}
+
+.tilt-card > *,
+.stat-card[data-tilt] > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Keep dense data tables, code blocks, and stack traces flat for readability */
+.table-responsive,
+.table,
+.code-block,
+pre,
+code {
+  transform: none !important;
+}
+
+/* ---------- Sidebar & Topbar Restrained Accents ---------- */
 
 .sidebar-logo svg {
-  filter: drop-shadow(0 0 6px rgba(198, 255, 31, 0.6));
-  transition: filter var(--transition-normal), transform var(--transition-normal);
+  color: var(--accent-primary);
+  transition: transform var(--transition-normal), color var(--transition-fast);
 }
 
 .sidebar-logo:hover svg {
-  filter: drop-shadow(0 0 10px rgba(198, 255, 31, 0.95));
-  transform: rotate(-8deg) scale(1.08);
+  transform: scale(1.06);
 }
 
 .nav-item {
   position: relative;
-  transition: background-color var(--transition-fast), color var(--transition-fast),
-              border-color var(--transition-fast), box-shadow var(--transition-normal),
-              transform var(--transition-fast);
-}
-
-.nav-item svg {
-  transition: color var(--transition-fast), filter var(--transition-normal);
-}
-
-.nav-item:hover {
-  background-color: rgba(198, 255, 31, 0.08);
-  border-left-color: rgba(198, 255, 31, 0.7);
-  color: #FFFFFF;
-  transform: translateX(2px);
-}
-
-.nav-item:hover svg {
-  color: var(--neon-lime);
-  filter: drop-shadow(0 0 5px rgba(198, 255, 31, 0.85));
+  transition: background-color var(--transition-fast),
+              color var(--transition-fast),
+              border-color var(--transition-fast);
 }
 
 .nav-item.active {
-  background: linear-gradient(90deg, rgba(198, 255, 31, 0.16) 0%, rgba(198, 255, 31, 0.03) 70%), var(--surface-teal-light);
-  border-left-color: var(--neon-lime);
-  box-shadow: inset 3px 0 12px -4px rgba(198, 255, 31, 0.6);
+  background-color: var(--sidebar-bg-active);
+  border-left-color: var(--accent-primary);
+  color: var(--sidebar-text-active);
 }
 
 .nav-item.active svg {
-  filter: drop-shadow(0 0 6px rgba(198, 255, 31, 0.9));
+  color: var(--accent-primary);
 }
 
-.nav-badge,
-
-.notification-badge {
-  box-shadow: var(--lime-glow-sm);
-  animation: lime-pulse 2.4s ease-in-out infinite;
-}
-
-/* ---------- Buttons ---------- */
-
-.btn {
-  transition: background-color var(--transition-fast), border-color var(--transition-fast),
-              color var(--transition-fast), box-shadow var(--transition-normal),
-              transform var(--transition-fast);
-}
-
-.btn:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.btn-primary:hover {
-  box-shadow: var(--lime-ring), var(--lime-glow-md);
-  border-color: var(--neon-lime);
-}
-
-.btn-primary:hover svg {
-  color: var(--neon-lime);
-  filter: drop-shadow(0 0 4px rgba(198, 255, 31, 0.9));
-}
-
-.btn-secondary:hover,
-.btn:not(.btn-primary):not(.btn-accent):not(.btn-danger):hover {
-  border-color: var(--neon-lime);
-  box-shadow: 0 0 0 2px rgba(198, 255, 31, 0.35);
-}
-
-.btn-accent {
-  box-shadow: var(--lime-glow-sm);
-}
-
-.btn-accent:hover {
-  background-color: var(--neon-lime-hover);
-  border-color: var(--neon-lime-hover);
-  box-shadow: var(--lime-glow-lg);
-  transform: translateY(-1px);
-}
-
-/* ---------- Toggles, checkboxes, radios, selects ---------- */
-
-input[type="checkbox"],
-input[type="radio"] {
-  accent-color: var(--neon-lime);
-  cursor: pointer;
-  transition: box-shadow var(--transition-normal), transform var(--transition-fast);
-  border-radius: 3px;
-}
-
-input[type="checkbox"]:hover,
-input[type="radio"]:hover {
-  box-shadow: var(--lime-glow-md);
-  transform: scale(1.1);
-}
-
-input[type="checkbox"]:checked,
-input[type="radio"]:checked {
-  box-shadow: var(--lime-glow-sm);
-}
-
-.form-check label:hover {
-  color: var(--ink);
-}
-
-.form-input:hover,
-.form-select:hover,
-.form-textarea:hover,
-.search-input:hover {
-  border-color: rgba(150, 200, 20, 0.9);
-}
+/* ---------- Inputs & Focus Rings ---------- */
 
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus,
 .search-input:focus {
-  border-color: #8DC70A;
-  box-shadow: var(--lime-ring), 0 0 14px rgba(198, 255, 31, 0.35);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 :focus-visible {
-  outline-color: #8DC70A;
-  box-shadow: var(--lime-ring);
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
-/* ---------- Topbar ---------- */
+/* ---------- Topbar Controls ---------- */
 
 .topbar-icon-btn,
-.topbar-user-btn {
-  transition: background-color var(--transition-fast), box-shadow var(--transition-normal);
+.topbar-user-btn,
+.theme-toggle-pill,
+.cmd-trigger-pill {
+  transition: background-color var(--transition-fast),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-fast),
+              transform var(--transition-fast);
 }
 
 .topbar-icon-btn:hover,
-.topbar-user-btn:hover {
-  box-shadow: 0 0 0 2px rgba(198, 255, 31, 0.55), var(--lime-glow-sm);
+.topbar-user-btn:hover,
+.theme-toggle-pill:hover,
+.cmd-trigger-pill:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-elevated);
 }
 
-/* ---------- Tables, links, pagination, dropdowns ---------- */
-
-.table-hover tbody tr,
-.table tbody tr {
-  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.table-hover tbody tr:hover,
-.table tbody tr[onclick]:hover {
-  background-color: rgba(198, 255, 31, 0.10);
-  box-shadow: inset 3px 0 0 var(--neon-lime);
-}
-
-.page-link:hover,
-.dropdown-item:hover,
-.search-result-item:hover {
-  background-color: rgba(198, 255, 31, 0.16);
-  box-shadow: inset 3px 0 0 var(--neon-lime);
-}
-
-/* ---------- Badges, cards, progress ---------- */
-
-.badge-in-progress, .badge-code-review, .badge-qa-verification, .badge-active, .badge-planning {
-  background-color: #EEFFC2;
-  border-color: var(--neon-lime);
-  box-shadow: 0 0 6px rgba(198, 255, 31, 0.45);
-}
-
-.card,
-.stat-card {
-  transition: box-shadow var(--transition-normal), border-color var(--transition-normal), transform var(--transition-normal);
-}
-
-.stat-card:hover {
-  border-color: var(--neon-lime);
-  box-shadow: 0 0 0 1px var(--neon-lime), 0 6px 22px rgba(198, 255, 31, 0.28);
-  transform: translateY(-2px);
-}
-
-.progress-bar-lime {
-  background-image: linear-gradient(90deg, var(--neon-lime) 0%, #EBFF9E 50%, var(--neon-lime) 100%);
-  background-size: 200% 100%;
-  box-shadow: var(--lime-glow-sm);
-  animation: lime-shimmer 2.2s linear infinite;
-}
-
-.notification-item.unread {
-  background-color: rgba(198, 255, 31, 0.12);
-}
-
-/* ---------- Motion ---------- */
-
-@keyframes lime-pulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(198, 255, 31, 0.45); }
-  50%      { box-shadow: 0 0 12px rgba(198, 255, 31, 0.95), 0 0 22px rgba(198, 255, 31, 0.4); }
-}
-
-@keyframes lime-shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: 0 0; }
-}
+/* ---------- Accessibility: Reduced Motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-badge, .notification-badge, .progress-bar-lime { animation: none; }
-  .nav-item:hover, .btn-accent:hover, .stat-card:hover,
-  input[type="checkbox"]:hover, input[type="radio"]:hover, .sidebar-logo:hover svg { transform: none; }
+  .tilt-card,
+  .stat-card[data-tilt],
+  .tilt-card.is-tilting,
+  .stat-card[data-tilt].is-tilting {
+    transform: none !important;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
+  }
+
+  .tilt-card::after,
+  .stat-card[data-tilt]::after {
+    display: none;
+  }
+
+  .btn-liquid::before {
+    transition: none !important;
+  }
 }

@@ -11,23 +11,23 @@
 
 {% block content %}
 <div class="metrics-grid">
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.total_reported }}</div>
         <div class="stat-label">Total Reported</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.open_reported }}</div>
         <div class="stat-label">Open Issues</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.in_progress }}</div>
         <div class="stat-label">In Progress</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.awaiting_verification }}</div>
         <div class="stat-label">Awaiting Verification</div>
     </div>
-    <div class="stat-card">
+    <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.recently_resolved }}</div>
         <div class="stat-label">Recently Resolved</div>
     </div>
@@ -51,7 +51,7 @@
                 </thead>
                 <tbody>
                     {% for issue in recent_issues %}
-                    <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
+                    <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
                         <td><span class="mono">{{ issue.issue_key }}</span></td>
                         <td>{{ issue.title|truncate(60) }}</td>
                         <td>{{ issue.project.name }}</td>
@@ -79,7 +79,7 @@
                 <thead><tr><th>Key</th><th>Title</th><th>Assignee</th></tr></thead>
                 <tbody>
                     {% for issue in awaiting_verification %}
-                    <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
+                    <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
                         <td><span class="mono">{{ issue.issue_key }}</span></td>
                         <td>{{ issue.title|truncate(50) }}</td>
                         <td>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</td>

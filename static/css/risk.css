@@ -2,12 +2,13 @@
 
 .risk-card {
   --risk-color: var(--status-critical);
-  border-top: 3px solid var(--neon-lime);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-card);
 }
-.risk-card[data-level="critical"] { --risk-color: #B3261E; }
-.risk-card[data-level="high"]     { --risk-color: #C2410C; }
-.risk-card[data-level="moderate"] { --risk-color: #6C8A10; }
-.risk-card[data-level="low"]      { --risk-color: #18683B; }
+.risk-card[data-level="critical"] { --risk-color: var(--status-critical); }
+.risk-card[data-level="high"]     { --risk-color: var(--status-warning); }
+.risk-card[data-level="moderate"] { --risk-color: var(--accent-primary); }
+.risk-card[data-level="low"]      { --risk-color: var(--status-resolved); }
 
 .risk-header {
   display: flex;
@@ -54,11 +55,10 @@
 .risk-step-status { margin-left: auto; color: var(--ink-muted); font-size: var(--text-xs); text-align: right; }
 
 .risk-dot {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #8DC70A;
-  box-shadow: 0 0 6px rgba(198, 255, 31, .8);
+  background: var(--accent-primary);
   flex-shrink: 0;
 }
 
@@ -82,21 +82,31 @@
   background: var(--surface-teal);
   transition: width .9s cubic-bezier(.2, .8, .2, 1);
 }
-.risk-bar-fill.sev-critical { background: #B3261E; }
-.risk-bar-fill.sev-major    { background: #C2410C; }
-.risk-bar-fill.sev-minor    { background: #6C8A10; }
-.risk-bar-fill.sev-trivial  { background: #5A6A74; }
-.risk-bar-fill.risk-load    { background: linear-gradient(90deg, #8DC70A, #C6FF1F); box-shadow: 0 0 6px rgba(198, 255, 31, .6); }
+.risk-bar-fill.sev-critical { background: var(--status-critical); }
+.risk-bar-fill.sev-major    { background: var(--status-warning); }
+.risk-bar-fill.sev-minor    { background: var(--status-open); }
+.risk-bar-fill.sev-trivial  { background: var(--status-closed); }
+.risk-bar-fill.risk-load    { background: linear-gradient(90deg, var(--accent-primary), var(--accent-liquid)); }
 
 .risk-chips { flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .risk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--text-xs);
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 99px;
-  color: #B3261E;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  color: var(--status-critical);
   background: var(--status-critical-soft);
-  border: 1px solid rgba(179, 38, 30, .35);
+  border: 1px solid rgba(185, 28, 28, .22);
+}
+.risk-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .risk-row {

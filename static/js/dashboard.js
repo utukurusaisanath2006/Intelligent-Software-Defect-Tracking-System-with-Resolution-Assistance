@@ -8,26 +8,45 @@
 (function () {
   'use strict';
 
-  const PALETTE = {
-    teal: '#0B3048',
-    tealDark: '#072132',
-    tealLight: '#134464',
-    paper: '#F2F0E9',
-    lime: '#B9F12F',
-    ink: '#0B3048',
-    muted: '#4D6777',
-    line: '#D8D4C7',
-    lineSoft: '#E5E2D8',
-    surface: '#FFFFFF',
-    // Status colors
-    statusOpen: '#0B3048',
-    statusProgress: '#84B314',
-    statusResolved: '#18683B',
-    statusClosed: '#5A6A74',
-    statusCritical: '#B3261E',
-    statusMajor: '#DDA13B',
-    statusMinor: '#0B3048',
-  };
+  function readCssVar(styles, name, fallback) {
+    const val = styles ? styles.getPropertyValue(name).trim() : '';
+    return val || fallback;
+  }
+
+  function getThemePalette() {
+    const styles = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+    const accent = readCssVar(styles, '--accent-primary', '#15803d');
+    const accentLiquid = readCssVar(styles, '--accent-liquid', '#166534');
+    const textPrimary = readCssVar(styles, '--text-primary', '#111815');
+    const textSecondary = readCssVar(styles, '--text-secondary', '#4a5953');
+    const borderHairline = readCssVar(styles, '--border-hairline', 'rgba(17,24,21,0.09)');
+    const bgSurface = readCssVar(styles, '--bg-surface', '#ffffff');
+    const bgElevated = readCssVar(styles, '--bg-elevated', '#eff4f1');
+
+    return {
+      teal: accent,
+      tealDark: accentLiquid,
+      tealLight: textPrimary,
+      paper: bgElevated,
+      lime: accentLiquid,
+      ink: textPrimary,
+      muted: textSecondary,
+      line: borderHairline,
+      lineSoft: bgElevated,
+      surface: bgSurface,
+      accentSoft: readCssVar(styles, '--accent-soft', 'rgba(21,128,61,0.10)'),
+      // Status colors
+      statusOpen: readCssVar(styles, '--status-open', '#0f5278'),
+      statusProgress: readCssVar(styles, '--status-progress', '#15803d'),
+      statusResolved: readCssVar(styles, '--status-resolved', '#0f766e'),
+      statusClosed: readCssVar(styles, '--status-closed', '#52625b'),
+      statusCritical: readCssVar(styles, '--status-critical', '#b91c1c'),
+      statusMajor: readCssVar(styles, '--status-warning', '#b45309'),
+      statusMinor: readCssVar(styles, '--status-open', '#0f5278'),
+    };
+  }
+
+  let PALETTE = getThemePalette();
 
   /**
    * Helper to draw rounded rectangles on HTML5 canvas with cross-browser compatibility
@@ -183,7 +202,7 @@
         ctx.fillStyle = paletteList[i % paletteList.length];
         ctx.fill();
 
-        ctx.strokeStyle = '#FFFFFF';
+        ctx.strokeStyle = PALETTE.surface;
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -193,8 +212,8 @@
       // Center Stat
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '700 24px "Inter", "Helvetica Neue", sans-serif';
-      ctx.fillStyle = PALETTE.teal;
+      ctx.font = '700 24px "Plus Jakarta Sans", "Inter", sans-serif';
+      ctx.fillStyle = PALETTE.ink;
       ctx.fillText(total, cx, cy - 9);
 
       ctx.font = '600 10px "Inter", "Helvetica Neue", sans-serif';
@@ -220,8 +239,8 @@
           ctx.fill();
 
           // Label
-          ctx.font = '500 11px "Inter", "Helvetica Neue", sans-serif';
-          ctx.fillStyle = PALETTE.teal;
+          ctx.font = '500 11px "Plus Jakarta Sans", "Inter", sans-serif';
+          ctx.fillStyle = PALETTE.ink;
           ctx.textAlign = 'left';
           ctx.fillText(labels[i], legendX + 16, y);
 
@@ -480,18 +499,36 @@
     }
   }
 
+  const activeCharts = [];
+
+  function destroyActiveCharts() {
+    while (activeCharts.length) {
+      const ch = activeCharts.pop();
+      if (ch && typeof ch.destroy === 'function') {
+        try { ch.destroy(); } catch (e) {}
+      }
+    }
+  }
+
   function instantiateChart(canvas, config) {
+    let instance = null;
     try {
       if (typeof window.Chart !== 'undefined') {
-        return new window.Chart(canvas, config);
+        instance = new window.Chart(canvas, config);
       }
     } catch (e) {
       console.warn('Primary chart instantiation failed, falling back to IntelliChart:', e);
     }
-    return new IntelliChart(canvas, config);
+    if (!instance) {
+      instance = new IntelliChart(canvas, config);
+    }
+    activeCharts.push(instance);
+    return instance;
   }
 
   async function initAnalyticsCharts() {
+    PALETTE = getThemePalette();
+    destroyActiveCharts();
     // 1. Status Doughnut Chart
     const statusCanvas = document.getElementById('statusChart');
     if (statusCanvas) {
@@ -516,7 +553,7 @@
                   PALETTE.tealLight,
                   PALETTE.statusMajor,
                 ],
-                borderColor: '#FFFFFF',
+                borderColor: PALETTE.surface,
                 borderWidth: 2,
               },
             ],
@@ -524,7 +561,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } },
+            plugins: { legend: { position: 'right', labels: { boxWidth: 12, color: PALETTE.muted } } },
           },
         });
       }
@@ -556,8 +593,8 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-              y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: PALETTE.line } },
-              x: { grid: { display: false } },
+              y: { beginAtZero: true, ticks: { precision: 0, color: PALETTE.muted }, grid: { color: PALETTE.line } },
+              x: { ticks: { color: PALETTE.muted }, grid: { display: false } },
             },
           },
         });
@@ -583,8 +620,8 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-              x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: PALETTE.line } },
-              y: { grid: { display: false } },
+              x: { beginAtZero: true, ticks: { precision: 0, color: PALETTE.muted }, grid: { color: PALETTE.line } },
+              y: { ticks: { color: PALETTE.muted }, grid: { display: false } },
             },
           },
         });
@@ -607,7 +644,7 @@
                 label: 'Reported Issues',
                 data: data.values,
                 borderColor: PALETTE.teal,
-                backgroundColor: 'rgba(11, 48, 72, 0.08)',
+                backgroundColor: PALETTE.accentSoft,
                 pointBackgroundColor: PALETTE.lime,
                 pointBorderColor: PALETTE.teal,
                 fill: true,
@@ -621,8 +658,8 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-              y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: PALETTE.line } },
-              x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+              y: { beginAtZero: true, ticks: { precision: 0, color: PALETTE.muted }, grid: { color: PALETTE.line } },
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10, color: PALETTE.muted } },
             },
           },
         });
@@ -636,4 +673,8 @@
   } else {
     initAnalyticsCharts();
   }
+
+  window.addEventListener('intellitrack:themechange', () => {
+    initAnalyticsCharts();
+  });
 })();
