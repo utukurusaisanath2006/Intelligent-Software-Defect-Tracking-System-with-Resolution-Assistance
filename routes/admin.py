@@ -3,7 +3,7 @@
 import csv
 import io
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, Response, current_app
 from flask_login import login_required, current_user
 from extensions import db
@@ -121,7 +121,7 @@ def create_user():
         # Assign project memberships if selected
         selected_project_ids = request.form.getlist('project_ids', type=int)
         for pid in selected_project_ids:
-            if Project.query.get(pid):
+            if db.session.get(Project, pid):
                 db.session.add(ProjectMembership(user_id=user.id, project_id=pid, role='member'))
 
         # Audit activity
@@ -189,7 +189,7 @@ def edit_user(user_id):
                 if pid not in selected_ids:
                     db.session.delete(membership)
             for pid in selected_ids:
-                if pid not in existing_memberships and Project.query.get(pid):
+                if pid not in existing_memberships and db.session.get(Project, pid):
                     db.session.add(ProjectMembership(user_id=user.id, project_id=pid, role='member'))
 
         act = Activity(
@@ -425,7 +425,7 @@ def export_csv():
         ])
 
     output.seek(0)
-    filename = f"intellitrack_issues_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
+    filename = f"intellitrack_issues_{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%Y%m%d_%H%M%S')}.csv"
     return Response(
         output.getvalue(),
         mimetype="text/csv",
@@ -543,7 +543,7 @@ def export_activity_jsonl():
     activities = Activity.query.order_by(Activity.created_at.asc()).all()
     lines = [json.dumps(act.to_dict(), default=str) for act in activities]
     payload = '\n'.join(lines) + ('\n' if lines else '')
-    filename = f"intellitrack_audit_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.jsonl"
+    filename = f"intellitrack_audit_{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%Y%m%d_%H%M%S')}.jsonl"
     resp = Response(
         payload,
         mimetype='application/x-ndjson',

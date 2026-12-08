@@ -1,7 +1,7 @@
 """Database seeding script with realistic defect tracking data."""
 
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
 from extensions import db
@@ -196,7 +196,7 @@ def seed_database():
                 last_name=udata['last_name'],
                 role=udata['role'],
                 is_active=True,
-                created_at=datetime.utcnow() - timedelta(days=60)
+                created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=60)
             )
             user.password_hash = udata['password_hash']
             db.session.add(user)
@@ -253,7 +253,7 @@ def seed_database():
                 key=pdata['key'],
                 description=pdata['description'],
                 status=Project.STATUS_ACTIVE,
-                created_at=datetime.utcnow() - timedelta(days=45)
+                created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=45)
             )
             db.session.add(proj)
             db.session.flush()
@@ -278,8 +278,8 @@ def seed_database():
             name='Sprint 14 - Checkout Hardening',
             project_id=ecom.id,
             status=Sprint.STATUS_ACTIVE,
-            start_date=(datetime.utcnow() - timedelta(days=7)).date(),
-            end_date=(datetime.utcnow() + timedelta(days=7)).date(),
+            start_date=(datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=7)).date(),
+            end_date=(datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=7)).date(),
             goal='Eliminate payment edge-case timeouts and resolve session desynchronization during peak load.'
         )
         db.session.add(sprint1)
@@ -290,8 +290,8 @@ def seed_database():
             name='Sprint 08 - Biometric Auth Revamp',
             project_id=mobi.id,
             status=Sprint.STATUS_ACTIVE,
-            start_date=(datetime.utcnow() - timedelta(days=4)).date(),
-            end_date=(datetime.utcnow() + timedelta(days=10)).date(),
+            start_date=(datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=4)).date(),
+            end_date=(datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=10)).date(),
             goal='Upgrade FaceID and fingerprint validation with fallback passphrase challenge.'
         )
         db.session.add(sprint2)
@@ -305,7 +305,7 @@ def seed_database():
             version='v2.4.0',
             project_id=ecom.id,
             status=Release.STATUS_IN_PROGRESS,
-            release_date=(datetime.utcnow() + timedelta(days=14)).date(),
+            release_date=(datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=14)).date(),
             description='Includes unified cart checkout, payment webhook retry logic, and inventory locking.'
         )
         db.session.add(rel1)
@@ -609,8 +609,8 @@ def seed_database():
 
         created_issues = []
         for idata in issues_def:
-            c_time = datetime.utcnow() - timedelta(days=idata['created_delta'])
-            r_time = datetime.utcnow() - timedelta(days=idata.get('resolved_delta', 0)) if idata.get('resolved_delta') else None
+            c_time = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=idata['created_delta'])
+            r_time = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=idata.get('resolved_delta', 0)) if idata.get('resolved_delta') else None
 
             issue = Issue(
                 issue_key=idata['key'],
@@ -687,19 +687,19 @@ def seed_database():
                 issue_id=created_issues[0].id,
                 author_id=dev1.id,
                 body="I reproduced the negative balance in staging with 10 concurrent requests. The problem is indeed in the inventory decrement transaction. Working on applying a row lock via SELECT FOR UPDATE.",
-                created_at=datetime.utcnow() - timedelta(days=4)
+                created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=4)
             )
             c2 = Comment(
                 issue_id=created_issues[0].id,
                 author_id=reporter.id,
                 body="Thanks Hanvith! Please ensure that when the row lock is held, the query timeout doesn't exceed 2 seconds to avoid connection pool exhaustion.",
-                created_at=datetime.utcnow() - timedelta(days=3)
+                created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=3)
             )
             c3 = Comment(
                 issue_id=created_issues[1].id,
                 author_id=dev2.id,
                 body="Fix deployed to staging environment. Webhook HMAC test suite is now passing with diverse unicode names.",
-                created_at=datetime.utcnow() - timedelta(days=1)
+                created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1)
             )
             db.session.add_all([c1, c2, c3])
 
@@ -710,7 +710,7 @@ def seed_database():
             type=Notification.TYPE_ASSIGNED,
             message=f"You have been assigned to critical bug {created_issues[0].issue_key}",
             is_read=False,
-            created_at=datetime.utcnow() - timedelta(hours=3)
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=3)
         )
         n2 = Notification(
             user_id=reporter.id,
@@ -718,7 +718,7 @@ def seed_database():
             type=Notification.TYPE_STATUS_CHANGED,
             message=f"{created_issues[1].issue_key} is ready for QA Verification",
             is_read=False,
-            created_at=datetime.utcnow() - timedelta(hours=5)
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=5)
         )
         n3 = Notification(
             user_id=admin_user.id,
@@ -726,7 +726,7 @@ def seed_database():
             type=Notification.TYPE_INFO,
             message="Critical defect ECOM-1 reported in E-Commerce Platform",
             is_read=True,
-            created_at=datetime.utcnow() - timedelta(days=2)
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=2)
         )
         db.session.add_all([n1, n2, n3])
 

@@ -1,7 +1,7 @@
 """Notification model for in-app notifications."""
 
 from datetime import datetime
-from extensions import db
+from extensions import db, utcnow
 
 
 class Notification(db.Model):
@@ -21,7 +21,7 @@ class Notification(db.Model):
     type = db.Column(db.String(30), default=TYPE_INFO, nullable=False)
     message = db.Column(db.Text, nullable=False)
     is_read = db.Column(db.Boolean, default=False, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
 
     issue = db.relationship('Issue', backref=db.backref('notifications', lazy='dynamic'))
 

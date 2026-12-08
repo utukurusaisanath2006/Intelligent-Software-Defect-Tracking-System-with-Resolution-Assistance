@@ -1,7 +1,7 @@
 """Tests for Kanban board, ML feedback tracking, SLA alerts, @mentions, notification prefs, and CSV import."""
 
 import io
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from extensions import db
 from models.issue import Issue
 from models.notification import Notification
@@ -56,11 +56,11 @@ def test_sla_status_calculations_and_badges(client, sample_data):
     assert issue.sla_status['state'] == 'on_track'
 
     issue.severity = Issue.SEV_CRITICAL
-    issue.created_at = datetime.utcnow() - timedelta(hours=20)
+    issue.created_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=20)
     db.session.commit()
     assert issue.sla_status['state'] == 'due_soon'
 
-    issue.created_at = datetime.utcnow() - timedelta(hours=30)
+    issue.created_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=30)
     db.session.commit()
     assert issue.sla_status['state'] == 'breached'
     assert 'SLA Breached' in issue.sla_status['label']

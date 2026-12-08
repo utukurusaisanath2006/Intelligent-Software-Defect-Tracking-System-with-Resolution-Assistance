@@ -4,7 +4,7 @@ Both live in their own tables so the existing ``issues`` table is untouched.
 """
 
 from datetime import datetime
-from extensions import db
+from extensions import db, utcnow
 
 
 class AssignmentLock(db.Model):
@@ -16,7 +16,7 @@ class AssignmentLock(db.Model):
     issue_id = db.Column(db.Integer, db.ForeignKey('issues.id'), nullable=False, unique=True, index=True)
     locked_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     reason = db.Column(db.Text, nullable=False, default='')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     issue = db.relationship('Issue', backref=db.backref('assignment_lock', uselist=False))
     locked_by = db.relationship('User')
@@ -55,7 +55,7 @@ class TransferRequest(db.Model):
     reason = db.Column(db.Text, nullable=False, default='')
     status = db.Column(db.String(20), nullable=False, default=STATUS_PENDING, index=True)
     response_note = db.Column(db.Text, nullable=False, default='')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
     decided_at = db.Column(db.DateTime, nullable=True)
 
     issue = db.relationship('Issue', backref=db.backref('transfer_requests', lazy='dynamic'))

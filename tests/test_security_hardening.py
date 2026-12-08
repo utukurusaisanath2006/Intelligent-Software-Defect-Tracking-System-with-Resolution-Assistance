@@ -319,7 +319,7 @@ def test_mandatory_admin_2fa_qr_and_backup_recovery_codes(app, client, sample_da
     # Admin cannot disable 2FA while ENFORCE_ADMIN_2FA is active
     disable_res = client.post('/auth/2fa/disable', data={'password': 'secret123', 'code': pyotp.TOTP(admin.totp_secret).now()}, follow_redirects=True)
     assert b'cannot disable 2FA' in disable_res.data
-    assert User.query.get(admin.id).totp_enabled is True
+    assert db.session.get(User, admin.id).totp_enabled is True
 
     client.get('/auth/logout')
 

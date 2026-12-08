@@ -1,7 +1,7 @@
 """Issue model — the core of IntelliTrack."""
 
-from datetime import datetime
-from extensions import db
+from datetime import datetime, timezone
+from extensions import db, utcnow
 
 
 class Issue(db.Model):
@@ -82,8 +82,8 @@ class Issue(db.Model):
     release_id = db.Column(db.Integer, db.ForeignKey('releases.id'), nullable=True)
 
     # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
     resolved_at = db.Column(db.DateTime, nullable=True)
 
     # Relationships
@@ -131,7 +131,7 @@ class Issue(db.Model):
         target = self.SLA_HOURS.get(self.severity, 168)
         if not self.created_at or self.status in (self.STATUS_RESOLVED, self.STATUS_CLOSED):
             return {'state': 'met', 'label': 'SLA Met', 'target_hours': target, 'elapsed_hours': 0}
-        elapsed = (datetime.utcnow() - self.created_at).total_seconds() / 3600.0
+        elapsed = (datetime.now(timezone.utc).replace(tzinfo=None) - self.created_at).total_seconds() / 3600.0
         if elapsed >= target:
             overdue = max(1, int(elapsed - target))
             return {'state': 'breached', 'label': f'SLA Breached (+{overdue}h)', 'target_hours': target, 'elapsed_hours': round(elapsed, 1)}

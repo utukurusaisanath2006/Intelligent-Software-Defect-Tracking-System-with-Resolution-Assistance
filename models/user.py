@@ -13,7 +13,7 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
-from extensions import db, login_manager
+from extensions import db, login_manager, utcnow
 
 
 class User(UserMixin, db.Model):
@@ -57,8 +57,8 @@ class User(UserMixin, db.Model):
     notify_status = db.Column(db.Boolean, default=True, nullable=False)
     notify_comment = db.Column(db.Boolean, default=True, nullable=False)
     notify_transfer = db.Column(db.Boolean, default=True, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
     reported_issues = db.relationship('Issue', foreign_keys='Issue.reporter_id', backref='reporter', lazy='dynamic')

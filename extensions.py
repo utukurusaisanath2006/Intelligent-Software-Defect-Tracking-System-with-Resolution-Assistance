@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 """Flask extension instances — imported by app factory and modules."""
 
 from flask_sqlalchemy import SQLAlchemy
@@ -21,3 +22,8 @@ limiter = Limiter(
     key_func=get_remote_address,
     default_limits=[],
 )
+
+
+def utcnow():
+    """Return current naive UTC datetime without calling deprecated datetime.utcnow()."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)

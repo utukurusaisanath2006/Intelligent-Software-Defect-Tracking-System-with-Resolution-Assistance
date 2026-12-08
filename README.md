@@ -13,7 +13,9 @@ IntelliTrack is a Flask defect tracker where reporters describe a bug in plain w
 - **ML Risk Analysis panel**: an animated, step-by-step analysis on every issue, ending in a 0–100 risk verdict with its reasons.
 - **Duplicate detection**: TF-IDF similarity search that surfaces likely duplicates and their root causes.
 - **Hand-over control**: developers request transfers to each other; admins can force-assign and lock work to a developer.
-- **Role-specific workspaces & profiles**: dedicated Developer Dashboard (`/developer/dashboard`) with filterable queue, priority queue, and unassigned issues; User Profile page (`/profile/`) to manage personal details and passwords.
+- **Role-specific workspaces & profiles**: dedicated Developer Dashboard (`/developer/dashboard`) with filterable queue, priority queue, SLA aging alerts, and unassigned issues; User Profile page (`/profile/`) to manage personal details, passwords, 2FA, and notification preferences.
+- **Collaboration & Sprint Kanban**: drag-and-drop Sprint Kanban board, `@username` mentions in comments, and CSV bulk issue import with auto-classification.
+- **ML feedback tracking**: records ML vs. human severity agreement rate in `/admin/analytics`.
 
 Roles: **Admin** (users, projects, analytics, force-assign), **Developer** (work queue, risk analysis, investigation notes, transfers), **Reporter / QA** (report issues, verify fixes).
 
@@ -125,4 +127,4 @@ Passwords are stored only as scrypt hashes; override them with `SEED_ADMIN_PASSW
 python -m pytest -q
 ```
 
-129 tests cover authentication, CSRF, RBAC and IDOR protection, workflow rules, uploads, profile management, the REST API, analytics, and the ML layer (severity model, similarity, auto-assignment, transfers and risk analysis).
+160 tests cover authentication, 2FA, CSRF, RBAC and IDOR protection, workflow rules, uploads, profile & notification preferences, Sprint Kanban transitions, SLA aging, `@mentions`, CSV import, the REST API, analytics, and the ML layer (severity model, similarity, auto-assignment, transfers and risk analysis). Set `ENFORCE_ADMIN_2FA=false` if you want to skip mandatory Admin 2FA setup during local demos.

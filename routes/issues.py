@@ -463,7 +463,7 @@ def assign_issue(key):
         abort(403)
 
     assignee_id = request.form.get('assignee_id', type=int)
-    assignee = User.query.get(assignee_id) if assignee_id else None
+    assignee = db.session.get(User, assignee_id) if assignee_id else None
 
     from services.transfer_service import TransferService, AssignmentControlError
     try:
@@ -493,7 +493,7 @@ def _issue_or_404(key):
 
 def _transfer_request_or_404(issue, req_id):
     from models.assignment import TransferRequest
-    req = TransferRequest.query.get(req_id)
+    req = db.session.get(TransferRequest, req_id)
     if not req or req.issue_id != issue.id:
         abort(404)
     return req
@@ -508,7 +508,7 @@ def force_assign(key):
         abort(403)
     from services.transfer_service import TransferService, AssignmentControlError
     assignee_id = request.form.get('assignee_id', type=int)
-    assignee = User.query.get(assignee_id) if assignee_id else None
+    assignee = db.session.get(User, assignee_id) if assignee_id else None
     try:
         TransferService.force_assign(issue, assignee, current_user, request.form.get('reason', ''))
         flash(f'{issue.issue_key} force-assigned to {assignee.full_name}. They cannot transfer it.', 'success')
@@ -540,7 +540,7 @@ def request_transfer(key):
     issue = _issue_or_404(key)
     from services.transfer_service import TransferService, AssignmentControlError
     target_id = request.form.get('to_user_id', type=int)
-    target = User.query.get(target_id) if target_id else None
+    target = db.session.get(User, target_id) if target_id else None
     try:
         TransferService.request_transfer(issue, current_user, target, request.form.get('reason', ''))
         flash(f'Transfer request sent to {target.full_name}.', 'success')
@@ -606,7 +606,7 @@ def assign_release(key):
 
     release_id = request.form.get('release_id', type=int)
     if release_id:
-        release = Release.query.get(release_id)
+        release = db.session.get(Release, release_id)
         if release and release.project_id == issue.project_id:
             issue.release_id = release.id
             db.session.commit()

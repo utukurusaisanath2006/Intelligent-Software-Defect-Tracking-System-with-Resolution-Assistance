@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from sqlalchemy import event
-from extensions import db
+from extensions import db, utcnow
 
 
 class Activity(db.Model):
@@ -35,7 +35,7 @@ class Activity(db.Model):
     old_value = db.Column(db.String(200), nullable=True)
     new_value = db.Column(db.String(200), nullable=True)
     details = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
 
     # Relationship to project (issue relationship is in Issue model)
     project_rel = db.relationship('Project', backref=db.backref('activities', lazy='dynamic'))

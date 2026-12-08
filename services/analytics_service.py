@@ -1,6 +1,6 @@
 """Analytics service for system metrics, defect statistics, and reporting."""
 
-from datetime import datetime, timedelta
+from datetime import datetime, timezone, timedelta
 from sqlalchemy import func, or_
 from extensions import db
 from models.issue import Issue
@@ -89,7 +89,7 @@ class AnalyticsService:
     @staticmethod
     def get_issues_over_time(project_id=None, days=30):
         """Return counts of issues reported per day over the specified window."""
-        start_date = datetime.utcnow() - timedelta(days=days)
+        start_date = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
         query = db.session.query(
             func.date(Issue.created_at).label('report_date'),
             func.count(Issue.id).label('count')
@@ -212,7 +212,7 @@ class AnalyticsService:
 
         total_open = query.count()
         unassigned = query.filter(Issue.assignee_id.is_(None)).count()
-        seven_days_ago = datetime.utcnow() - timedelta(days=7)
+        seven_days_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=7)
         aging_count = query.filter(Issue.created_at < seven_days_ago).count()
 
         health_score = 100
@@ -231,7 +231,7 @@ class AnalyticsService:
     @staticmethod
     def get_sprint_metrics(sprint_id):
         """Calculate completion rate and breakdown for a sprint."""
-        sprint = Sprint.query.get(sprint_id)
+        sprint = db.session.get(Sprint, sprint_id)
         if not sprint:
             return None
 

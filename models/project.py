@@ -1,7 +1,7 @@
 """Project and ProjectMembership models."""
 
 from datetime import datetime
-from extensions import db
+from extensions import db, utcnow
 
 
 class Project(db.Model):
@@ -17,8 +17,8 @@ class Project(db.Model):
     key = db.Column(db.String(10), unique=True, nullable=False, index=True)
     description = db.Column(db.Text, default='')
     status = db.Column(db.String(20), default=STATUS_ACTIVE, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
 
     # Relationships
     issues = db.relationship('Issue', backref='project', lazy='dynamic')
@@ -56,7 +56,7 @@ class ProjectMembership(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     project_id = db.Column(db.Integer, db.ForeignKey('projects.id'), nullable=False)
     role = db.Column(db.String(20), default='member')
-    joined_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    joined_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     __table_args__ = (
         db.UniqueConstraint('user_id', 'project_id', name='uq_user_project'),

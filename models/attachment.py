@@ -1,7 +1,7 @@
 """Attachment model for file uploads on issues."""
 
 from datetime import datetime
-from extensions import db
+from extensions import db, utcnow
 
 
 class Attachment(db.Model):
@@ -16,7 +16,7 @@ class Attachment(db.Model):
     original_filename = db.Column(db.String(255), nullable=False)
     content_type = db.Column(db.String(100), default='application/octet-stream')
     file_size = db.Column(db.Integer, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     uploader = db.relationship('User', backref=db.backref('uploads', lazy='dynamic'))
 

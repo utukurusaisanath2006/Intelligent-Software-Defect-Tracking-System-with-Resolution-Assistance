@@ -1,6 +1,6 @@
 """User profile routes for viewing and updating personal details and password."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from extensions import db
@@ -93,7 +93,7 @@ def view_profile():
         current_user.notify_status = bool(request.form.get('notify_status'))
         current_user.notify_comment = bool(request.form.get('notify_comment'))
         current_user.notify_transfer = bool(request.form.get('notify_transfer'))
-        current_user.updated_at = datetime.utcnow()
+        current_user.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
         act = Activity(
             actor_id=current_user.id,
@@ -134,7 +134,7 @@ def change_password():
         return redirect(url_for('profile.view_profile'))
 
     current_user.set_password(new_password)
-    current_user.updated_at = datetime.utcnow()
+    current_user.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     act = Activity(
         actor_id=current_user.id,

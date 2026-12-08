@@ -12,7 +12,7 @@ Rules
 * Any reassignment cancels pending transfer requests for the issue.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from extensions import db
 from models.activity import Activity
@@ -91,7 +91,7 @@ class TransferService:
         for req in TransferRequest.query.filter_by(issue_id=issue.id, status=TransferRequest.STATUS_PENDING):
             req.status = TransferRequest.STATUS_CANCELLED
             req.response_note = note
-            req.decided_at = datetime.utcnow()
+            req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     @classmethod
     def _reassign(cls, issue, assignee, actor, details):
@@ -133,7 +133,7 @@ class TransferService:
         if lock:
             lock.locked_by_id = admin.id
             lock.reason = reason
-            lock.created_at = datetime.utcnow()
+            lock.created_at = datetime.now(timezone.utc).replace(tzinfo=None)
         else:
             db.session.add(AssignmentLock(issue_id=issue.id, locked_by_id=admin.id, reason=reason))
 
@@ -246,14 +246,14 @@ class TransferService:
         if issue.assignee_id != req.owner_id:
             req.status = TransferRequest.STATUS_CANCELLED
             req.response_note = 'Cancelled: the issue was reassigned before it was accepted.'
-            req.decided_at = datetime.utcnow()
+            req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
             db.session.commit()
             raise AssignmentControlError('The issue changed hands before you accepted, so the request was cancelled.')
 
         new_owner = req.new_owner
         old_owner = req.to_user if req.is_claim else req.from_user
         req.status = TransferRequest.STATUS_ACCEPTED
-        req.decided_at = datetime.utcnow()
+        req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
         if not req.is_claim:
             # For a claim the new owner hears about it from the normal assignment notice.
             cls._notify(req.from_user, issue, f'{user.full_name} accepted {issue.issue_key}; it is now theirs.')
@@ -271,7 +271,7 @@ class TransferService:
         note = (note or '').strip()
         req.status = TransferRequest.STATUS_DECLINED
         req.response_note = note
-        req.decided_at = datetime.utcnow()
+        req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
         if req.is_claim:
             msg = f'{user.full_name} declined to hand the issue over to {req.from_user.full_name}'
             told = f'{user.full_name} declined to hand over {req.issue.issue_key}'
@@ -289,6 +289,6 @@ class TransferService:
             raise AssignmentControlError('Only the requester or an admin can cancel it.')
         req.status = TransferRequest.STATUS_CANCELLED
         req.response_note = f'Cancelled by {user.full_name}'
-        req.decided_at = datetime.utcnow()
+        req.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
         cls._log(req.issue, user, f'{user.full_name} cancelled the transfer request to {req.to_user.full_name}')
         db.session.commit()

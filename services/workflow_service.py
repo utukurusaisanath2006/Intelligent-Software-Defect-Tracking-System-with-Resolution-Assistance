@@ -1,6 +1,6 @@
 """Workflow engine — manages issue lifecycle transitions."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from extensions import db
 from models.issue import Issue
 from models.activity import Activity
@@ -83,11 +83,11 @@ class WorkflowService:
 
         # Update issue
         issue.status = new_status
-        issue.updated_at = datetime.utcnow()
+        issue.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
         # Set resolved timestamp
         if new_status == 'resolved':
-            issue.resolved_at = datetime.utcnow()
+            issue.resolved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         elif new_status == 'reopened':
             issue.resolved_at = None
 

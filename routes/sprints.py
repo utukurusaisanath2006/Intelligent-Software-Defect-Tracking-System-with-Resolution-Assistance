@@ -104,7 +104,7 @@ def add_issue_to_sprint(sprint_id):
         abort(403)
 
     issue_id = request.form.get('issue_id', type=int)
-    issue = Issue.query.get(issue_id) if issue_id else None
+    issue = db.session.get(Issue, issue_id) if issue_id else None
 
     if issue and issue.project_id == sprint.project_id:
         issue.sprint_id = sprint.id

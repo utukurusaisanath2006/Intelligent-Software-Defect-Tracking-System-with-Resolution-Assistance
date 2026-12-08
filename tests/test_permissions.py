@@ -1,3 +1,4 @@
+from extensions import db
 """Role-based access control, project authorization, and admin safety tests."""
 
 from models.user import User
@@ -49,7 +50,7 @@ def test_admin_can_manage_users_and_protect_last_admin(client, sample_data):
     # Cannot deactivate self
     res_self = client.post(f'/admin/users/{admin_user.id}/toggle-active', follow_redirects=True)
     assert b'cannot deactivate your own account' in res_self.data
-    assert User.query.get(admin_user.id).is_active is True
+    assert db.session.get(User, admin_user.id).is_active is True
 
     # Cannot demote last active admin
     res_demote = client.post(f'/admin/users/{admin_user.id}/edit', data={
@@ -58,7 +59,7 @@ def test_admin_can_manage_users_and_protect_last_admin(client, sample_data):
         'role': 'developer',
     }, follow_redirects=True)
     assert b'sole active administrator' in res_demote.data
-    assert User.query.get(admin_user.id).role == User.ROLE_ADMIN
+    assert db.session.get(User, admin_user.id).role == User.ROLE_ADMIN
 
 
 def test_admin_project_creation_and_archiving(client, sample_data):
@@ -75,7 +76,7 @@ def test_admin_project_creation_and_archiving(client, sample_data):
 
     res_arch = client.post(f'/admin/projects/{proj.id}/archive', follow_redirects=True)
     assert res_arch.status_code == 200
-    assert Project.query.get(proj.id).status == Project.STATUS_ARCHIVED
+    assert db.session.get(Project, proj.id).status == Project.STATUS_ARCHIVED
 
 
 def test_admin_assigns_project_membership_and_developer_appears_in_assignee_dropdown(client, sample_data):

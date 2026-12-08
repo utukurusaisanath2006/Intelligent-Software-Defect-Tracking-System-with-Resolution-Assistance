@@ -1,7 +1,7 @@
 """Notification service for creating and managing in-app user notifications."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from extensions import db
 from models.notification import Notification
 from models.project import ProjectMembership
@@ -22,7 +22,7 @@ class NotificationService:
             type=n_type,
             message=message,
             is_read=False,
-            created_at=datetime.utcnow()
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None)
         )
         db.session.add(notification)
         return notification

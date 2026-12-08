@@ -133,7 +133,7 @@ def test_edit_release(client, sample_data):
     assert res.status_code == 200
     assert b'updated successfully' in res.data
 
-    updated = Release.query.get(release.id)
+    updated = db.session.get(Release, release.id)
     assert updated.name == 'Updated Name'
     assert updated.version == '1.0'
     assert updated.status == 'in_progress'
@@ -151,7 +151,7 @@ def test_update_release_status_quick_action(client, sample_data):
     res = client.post(f'/releases/{release.id}/status', data={'status': 'in_progress'}, follow_redirects=True)
     assert res.status_code == 200
     assert b'status updated to In Progress' in res.data
-    assert Release.query.get(release.id).status == 'in_progress'
+    assert db.session.get(Release, release.id).status == 'in_progress'
 
 
 def test_add_and_remove_issue_from_release(client, sample_data):
@@ -168,14 +168,14 @@ def test_add_and_remove_issue_from_release(client, sample_data):
     res = client.post(f'/releases/{release.id}/add-issue', data={'issue_id': issue.id}, follow_redirects=True)
     assert res.status_code == 200
     assert b'added to release' in res.data
-    assert Issue.query.get(issue.id).release_id == release.id
+    assert db.session.get(Issue, issue.id).release_id == release.id
     assert release.total_issues == 1
 
     # Remove issue
     res = client.post(f'/releases/{release.id}/remove-issue', data={'issue_id': issue.id}, follow_redirects=True)
     assert res.status_code == 200
     assert b'removed from release' in res.data
-    assert Issue.query.get(issue.id).release_id is None
+    assert db.session.get(Issue, issue.id).release_id is None
     assert release.total_issues == 0
 
 
@@ -192,7 +192,7 @@ def test_cross_project_issue_association_blocked(client, sample_data):
     res = client.post(f'/releases/{release1.id}/add-issue', data={'issue_id': issue_sec.id}, follow_redirects=True)
     assert res.status_code == 200
     assert b'belongs to a different project' in res.data
-    assert Issue.query.get(issue_sec.id).release_id is None
+    assert db.session.get(Issue, issue_sec.id).release_id is None
 
 
 def test_safe_delete_release_preserves_issues(client, sample_data):
@@ -214,10 +214,10 @@ def test_safe_delete_release_preserves_issues(client, sample_data):
     assert b'deleted safely' in res.data
 
     # Release is deleted
-    assert Release.query.get(release_id) is None
+    assert db.session.get(Release, release_id) is None
 
     # Issue still exists and release_id is cleared
-    retained_issue = Issue.query.get(issue_id)
+    retained_issue = db.session.get(Issue, issue_id)
     assert retained_issue is not None
     assert retained_issue.release_id is None
 
@@ -234,10 +234,10 @@ def test_issue_detail_page_assigns_release(client, sample_data):
     res = client.post(f'/issues/{issue.issue_key}/assign-release', data={'release_id': release.id}, follow_redirects=True)
     assert res.status_code == 200
     assert b'assigned to release' in res.data
-    assert Issue.query.get(issue.id).release_id == release.id
+    assert db.session.get(Issue, issue.id).release_id == release.id
 
     # Unassign release
     res = client.post(f'/issues/{issue.issue_key}/assign-release', data={'release_id': ''}, follow_redirects=True)
     assert res.status_code == 200
     assert b'removed from release' in res.data
-    assert Issue.query.get(issue.id).release_id is None
+    assert db.session.get(Issue, issue.id).release_id is None

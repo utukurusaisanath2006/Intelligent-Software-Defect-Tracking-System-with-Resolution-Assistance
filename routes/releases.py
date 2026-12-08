@@ -232,7 +232,7 @@ def add_issue_to_release(release_id):
         abort(403)
 
     issue_id = request.form.get('issue_id', type=int)
-    issue = Issue.query.get(issue_id) if issue_id else None
+    issue = db.session.get(Issue, issue_id) if issue_id else None
 
     if issue and issue.project_id == release.project_id:
         issue.release_id = release.id
@@ -254,7 +254,7 @@ def remove_issue_from_release(release_id):
         abort(403)
 
     issue_id = request.form.get('issue_id', type=int)
-    issue = Issue.query.get(issue_id) if issue_id else None
+    issue = db.session.get(Issue, issue_id) if issue_id else None
 
     if issue and issue.release_id == release.id:
         issue.release_id = None

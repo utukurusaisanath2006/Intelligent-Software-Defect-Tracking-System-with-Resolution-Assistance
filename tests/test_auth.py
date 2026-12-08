@@ -138,7 +138,7 @@ def test_unauthorized_user_cannot_modify_role(client, sample_data):
     }, follow_redirects=False)
     # admin blueprint before_request aborts with 403 for non-admins
     assert res.status_code == 403
-    updated_rep = User.query.get(rep.id)
+    updated_rep = db.session.get(User, rep.id)
     assert updated_rep.role == User.ROLE_REPORTER
 
 
@@ -166,7 +166,7 @@ def test_admin_cannot_modify_own_role(client, sample_data):
     }, follow_redirects=True)
     assert res.status_code == 200
     assert b'cannot modify your own role' in res.data
-    assert User.query.get(admin1.id).role == User.ROLE_ADMIN
+    assert db.session.get(User, admin1.id).role == User.ROLE_ADMIN
 
 
 def test_authorized_administrator_role_modification(client, sample_data):
@@ -182,7 +182,7 @@ def test_authorized_administrator_role_modification(client, sample_data):
     }, follow_redirects=True)
     assert res.status_code == 200
     assert b'updated successfully' in res.data
-    updated_rep = User.query.get(rep.id)
+    updated_rep = db.session.get(User, rep.id)
     assert updated_rep.role == User.ROLE_DEVELOPER
 
 
@@ -198,7 +198,7 @@ def test_admin_role_change_rejects_invalid_role(client, sample_data):
         'role': 'superadmin_invalid',
     }, follow_redirects=True)
     assert res.status_code == 200
-    updated_dev = User.query.get(dev.id)
+    updated_dev = db.session.get(User, dev.id)
     assert updated_dev.role == User.ROLE_DEVELOPER
 
 
