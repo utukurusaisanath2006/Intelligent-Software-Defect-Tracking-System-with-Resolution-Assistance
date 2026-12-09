@@ -80,3 +80,98 @@ def test_analytics_service_calculations(app, sample_data):
     sprint_metrics = AnalyticsService.get_sprint_metrics(sample_data['sprint'].id)
     assert sprint_metrics['total_issues'] == 1
     assert sprint_metrics['completed'] == 0
+
+def test_analytics_blocks_unauthorized_project(client, sample_data):
+    """Users must not access analytics of projects they don't belong to."""
+
+    login(client, 'dev@test.dev')
+
+    restricted_project_id = sample_data['proj2'].id
+
+    response = client.get(
+        f'/api/v1/analytics/overview?project_id={restricted_project_id}'
+    )
+
+    assert response.status_code == 403
+
+    payload = response.get_json()
+
+    assert payload['success'] is False
+    assert payload['error'] == 'Forbidden'
+
+
+def test_analytics_only_returns_accessible_projects(client, sample_data):
+    """Unfiltered analytics must exclude inaccessible projects."""
+
+    login(client, 'dev@test.dev')
+
+    response = client.get('/api/v1/analytics/overview')
+
+    assert response.status_code == 200
+
+    payload = response.get_json()
+
+    assert payload['success'] is True
+    assert payload['data']['total_issues'] == 2
+    assert payload['data']['active_projects'] == 1
+
+
+def test_analytics_resolution_time_endpoint(client, sample_data):
+    """Resolution metrics endpoint should return valid statistics."""
+
+    login(client, 'admin@test.dev')
+
+    response = client.get(
+        '/api/v1/analytics/resolution-times'
+    )
+
+    assert response.status_code == 200
+
+    payload = response.get_json()
+
+    assert payload['success'] is True
+
+    metrics = payload['data']
+
+    assert 'avg_hours' in metrics
+    assert 'median_hours' in metrics
+    assert 'min_hours' in metrics
+    assert 'max_hours' in metrics
+    assert 'count' in metrics
+
+
+def test_analytics_invalid_project_id(client, sample_data):
+    """Invalid project identifiers must be rejected."""
+
+    login(client, 'admin@test.dev')
+
+    response = client.get(
+        '/api/v1/analytics/overview?project_id=invalid'
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()['success'] is False
+
+
+def test_analytics_invalid_timeline_range(client, sample_data):
+    """Timeline range must remain between 1 and 365 days."""
+
+    login(client, 'admin@test.dev')
+
+    response = client.get(
+        '/api/v1/analytics/charts/timeline?days=500'
+    )
+
+    assert response.status_code == 400
+
+    payload = response.get_json()
+
+    assert payload['success'] is False
+
+
+def test_analytics_unauthenticated_access(client):
+    """Unauthenticated requests must not access analytics."""
+
+    response = client.get('/api/v1/analytics/overview')
+
+    assert response.status_code in (302, 401)
