@@ -15,6 +15,76 @@ from services.notification_service import NotificationService
 
 api_bp = Blueprint('api', __name__)
 limiter.limit("60 per minute")(api_bp)
+def _get_analytics_scope():
+    """
+    Determine which projects the current user
+    is authorized to access for analytics.
+    """
+
+    raw_project_id = request.args.get('project_id')
+
+    # Explicit project selection
+    if raw_project_id not in (None, ''):
+
+        try:
+            project_id = int(raw_project_id)
+
+        except (TypeError, ValueError):
+            return None, (
+                jsonify({
+                    'success': False,
+                    'error': 'project_id must be an integer'
+                }), 400
+            )
+
+        if project_id <= 0:
+            return None, (
+                jsonify({
+                    'success': False,
+                    'error': 'project_id must be positive'
+                }), 400
+            )
+
+        project = db.session.get(Project, project_id)
+
+        if not project:
+            return None, (
+                jsonify({
+                    'success': False,
+                    'error': 'Project not found'
+                }), 404
+            )
+
+        if not current_user.has_project_access(project_id):
+            return None, (
+                jsonify({
+                    'success': False,
+                    'error': 'Forbidden'
+                }), 403
+            )
+
+        return {
+            'project_id': project_id,
+            'project_ids': None
+        }, None
+
+    # Admin can access all projects
+    if current_user.is_admin:
+        return {
+            'project_id': None,
+            'project_ids': None
+        }, None
+
+    # Other users can access only their memberships
+    accessible_ids = [
+        membership.project_id
+        for membership in current_user.memberships.all()
+    ]
+
+    return {
+        'project_id': None,
+        'project_ids': accessible_ids
+    }, None
 
 
 @api_bp.route('/issues', methods=['GET'])
@@ -238,28 +308,99 @@ def search():
 @api_bp.route('/analytics/overview', methods=['GET'])
 @login_required
 def analytics_overview():
-    """Get high-level summary KPIs."""
-    project_id = request.args.get('project_id', type=int)
-    stats = AnalyticsService.get_overview_stats(project_id=project_id)
-    return jsonify({'success': True, 'data': stats})
+    """Get secure dashboard KPI statistics."""
+
+    scope, error = _get_analytics_scope()
+
+    if error:
+        return error
+
+    stats = AnalyticsService.get_overview_stats(**scope)
+
+    return jsonify({
+        'success': True,
+        'data': stats
+    })
+
+
+@api_bp.route('/analytics/resolution-times', methods=['GET'])
+@login_required
+def analytics_resolution_times():
+    """Get resolution time metrics."""
+
+    scope, error = _get_analytics_scope()
+
+    if error:
+        return error
+
+    data = AnalyticsService.get_resolution_times(**scope)
+
+    return jsonify({
+        'success': True,
+        'data': data
+    })
 
 
 @api_bp.route('/analytics/charts/<chart_type>', methods=['GET'])
 @login_required
 def get_chart_data(chart_type):
-    """Fetch structured dataset for Chart.js graphs."""
-    project_id = request.args.get('project_id', type=int)
+    """Get project-authorized analytics chart data."""
+
+    scope, error = _get_analytics_scope()
+
+    if error:
+        return error
 
     if chart_type == 'status':
-        data = AnalyticsService.get_status_distribution(project_id=project_id)
-    elif chart_type == 'severity':
-        data = AnalyticsService.get_severity_distribution(project_id=project_id)
-    elif chart_type == 'category':
-        data = AnalyticsService.get_category_distribution(project_id=project_id)
-    elif chart_type == 'timeline':
-        days = request.args.get('days', 30, type=int)
-        data = AnalyticsService.get_issues_over_time(project_id=project_id, days=days)
-    else:
-        return jsonify({'success': False, 'error': f'Unknown chart type {chart_type}'}), 400
 
-    return jsonify({'success': True, 'data': data})
+        data = AnalyticsService.get_status_distribution(
+            **scope
+        )
+
+    elif chart_type == 'severity':
+
+        data = AnalyticsService.get_severity_distribution(
+            **scope
+        )
+
+    elif chart_type == 'category':
+
+        data = AnalyticsService.get_category_distribution(
+            **scope
+        )
+
+    elif chart_type == 'timeline':
+
+        raw_days = request.args.get('days', '30')
+
+        try:
+            days = int(raw_days)
+
+        except (TypeError, ValueError):
+            return jsonify({
+                'success': False,
+                'error': 'days must be an integer'
+            }), 400
+
+        if not 1 <= days <= 365:
+            return jsonify({
+                'success': False,
+                'error': 'days must be between 1 and 365'
+            }), 400
+
+        data = AnalyticsService.get_issues_over_time(
+            days=days,
+            **scope
+        )
+
+    else:
+
+        return jsonify({
+            'success': False,
+            'error': f'Unknown chart type {chart_type}'
+        }), 400
+
+    return jsonify({
+        'success': True,
+        'data': data
+    })
