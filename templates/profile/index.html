@@ -197,6 +197,23 @@
                 </div>
             </div>
         </div>
+
+        {% if not current_user.is_admin %}
+        <div class="card tilt-card">
+            <div class="card-header"><h3>Delete Account</h3></div>
+            <div class="card-body">
+                <p class="text-muted text-sm">Permanently delete your account. Your assigned issues will be unassigned and existing issue history will be preserved.</p>
+                <form method="POST" action="{{ url_for('profile.delete_own_account') }}" class="mt-12" data-confirm="Permanently delete your account? This action cannot be undone.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label class="form-label" for="delete_confirm_password">Confirm Current Password</label>
+                        <input type="password" id="delete_confirm_password" name="confirm_password" class="form-input" required placeholder="Enter your current password">
+                    </div>
+                    <button type="submit" class="btn btn-danger">Delete My Account</button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
