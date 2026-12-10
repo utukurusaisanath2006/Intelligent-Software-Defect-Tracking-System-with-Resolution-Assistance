@@ -1,5 +1,11 @@
 """REST API v1, Classification Service, Resolution Assistant, and Analytics tests."""
 
+from datetime import datetime
+
+from extensions import db
+from models.activity import Activity
+from models.comment import Comment
+
 from services.classification_service import ClassificationService
 from services.resolution_assistant import ResolutionAssistant
 from services.analytics_service import AnalyticsService
@@ -173,5 +179,113 @@ def test_analytics_unauthenticated_access(client):
     """Unauthenticated requests must not access analytics."""
 
     response = client.get('/api/v1/analytics/overview')
+
+    assert response.status_code in (302, 401)
+
+
+def test_issue_timeline_returns_activities_and_comments(
+    client, sample_data
+):
+    """Timeline should combine activities and comments chronologically."""
+
+    login(client, 'dev@test.dev')
+
+    issue = sample_data['issue1']
+    dev = sample_data['dev']
+    reporter = sample_data['reporter']
+
+    activity = Activity(
+        issue_id=issue.id,
+        project_id=issue.project_id,
+        actor_id=dev.id,
+        event_type=Activity.EVT_STATUS_CHANGED,
+        field_name='status',
+        old_value='reported',
+        new_value='in_progress',
+        details='Status changed to In Progress',
+        created_at=datetime(2026, 1, 1, 10, 0, 0)
+    )
+
+    comment = Comment(
+        issue_id=issue.id,
+        author_id=reporter.id,
+        body='Database issue is still reproducible.',
+        created_at=datetime(2026, 1, 1, 11, 0, 0)
+    )
+
+    db.session.add_all([activity, comment])
+    db.session.commit()
+
+    response = client.get(
+        '/api/v1/issues/CORE-1/timeline'
+    )
+
+    assert response.status_code == 200
+
+    payload = response.get_json()
+
+    assert payload['success'] is True
+    assert payload['issue_key'] == 'CORE-1'
+    assert payload['count'] == 2
+
+    timeline = payload['data']
+
+    assert timeline[0]['item_type'] == 'comment'
+    assert timeline[1]['item_type'] == 'activity'
+
+    assert timeline[0]['details'] == (
+        'Database issue is still reproducible.'
+    )
+
+    assert timeline[1]['event_type'] == 'status_changed'
+
+
+def test_issue_timeline_blocks_unauthorized_project(
+    client, sample_data
+):
+    """Users without project access must not see issue history."""
+
+    login(client, 'outsider@test.dev')
+
+    response = client.get(
+        '/api/v1/issues/CORE-1/timeline'
+    )
+
+    assert response.status_code == 403
+    assert response.get_json()['error'] == 'Forbidden'
+
+
+def test_issue_timeline_returns_404_for_missing_issue(
+    client, sample_data
+):
+    login(client, 'dev@test.dev')
+
+    response = client.get(
+        '/api/v1/issues/UNKNOWN-999/timeline'
+    )
+
+    assert response.status_code == 404
+
+
+def test_issue_timeline_validates_limit(client, sample_data):
+    login(client, 'dev@test.dev')
+
+    invalid = client.get(
+        '/api/v1/issues/CORE-1/timeline?limit=abc'
+    )
+
+    assert invalid.status_code == 400
+
+    excessive = client.get(
+        '/api/v1/issues/CORE-1/timeline?limit=200'
+    )
+
+    assert excessive.status_code == 400
+
+
+def test_issue_timeline_requires_login(client, sample_data):
+    response = client.get(
+        '/api/v1/issues/CORE-1/timeline'
+    )
 
     assert response.status_code in (302, 401)
