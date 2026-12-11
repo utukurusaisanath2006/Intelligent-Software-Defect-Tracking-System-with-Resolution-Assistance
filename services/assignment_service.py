@@ -64,12 +64,15 @@ class AssignmentService:
         )
 
     @staticmethod
-    def workload(user_id):
+    def workload(user_id, exclude_issue_id=None):
         """Return ``(weighted_load, open_issue_count)`` for a developer."""
-        rows = Issue.query.with_entities(Issue.severity, Issue.status).filter(
+        query = Issue.query.with_entities(Issue.severity, Issue.status).filter(
             Issue.assignee_id == user_id,
             Issue.status.in_(list(STATUS_LOAD)),
-        ).all()
+        )
+        if exclude_issue_id is not None:
+            query = query.filter(Issue.id != exclude_issue_id)
+        rows = query.all()
         load = sum(SEVERITY_WEIGHT.get(sev, 2.0) * STATUS_LOAD[status] for sev, status in rows)
         return round(load, 2), len(rows)
 
@@ -117,7 +120,7 @@ class AssignmentService:
             if record['slow'] and dev_id in expertise:
                 expertise[dev_id] = 0.0  # a slow earlier fix is no reason to send it back
 
-        loads = {d.id: cls.workload(d.id) for d in developers}
+        loads = {d.id: cls.workload(d.id, exclude_issue_id=issue.id) for d in developers}
         max_load = max(l for l, _ in loads.values())
         max_exp = max(expertise.values())
         w_exp, w_avail = WEIGHTS_CRITICAL if issue.severity == Issue.SEV_CRITICAL else WEIGHTS_DEFAULT

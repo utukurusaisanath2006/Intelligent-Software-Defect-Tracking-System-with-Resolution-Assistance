@@ -219,10 +219,15 @@
     active = null;
   }
 
+  function showLauncher() {
+    launcher.hidden = false;
+    window.dispatchEvent(new Event('resize')); // puts it back on its saved spot
+  }
+
   function exit() {
     teardown();
     sessionStorage.removeItem(STORE);
-    launcher.hidden = false;
+    showLauncher();
   }
 
   function goTo(index) {
@@ -230,7 +235,7 @@
     teardown();
     if (index >= GUIDES[state.guide].steps.length) {
       sessionStorage.removeItem(STORE);
-      launcher.hidden = false;
+      showLauncher();
       toast('Guide finished.');
       return;
     }
@@ -487,12 +492,81 @@
     });
     menu.append(item);
   });
-  toggle.addEventListener('click', () => setMenu(menu.hidden));
+  toggle.title = 'Hold and drag to move';
+  toggle.addEventListener('click', () => {
+    if (dragged) {
+      dragged = false; // the click that ends a drag must not open the menu
+      return;
+    }
+    setMenu(menu.hidden);
+  });
   document.addEventListener('click', (event) => {
     if (!launcher.contains(event.target)) setMenu(false);
   });
   launcher.append(menu, toggle);
   document.body.append(launcher);
+
+  /* Hold the button and drag it anywhere; the spot is remembered in this browser. */
+  const SPOT = 'intellitrack-guide-spot';
+  const MARGIN = 8;
+  let dragged = false;
+  let grip = null; // pointer offset inside the button while it is held
+  let spot = null; // { x, y } of the button's top-left corner; null = default corner
+
+  function placeLauncher() {
+    if (!spot) return;
+    const { offsetWidth: w, offsetHeight: h } = toggle;
+    const viewW = document.documentElement.clientWidth;
+    const viewH = window.innerHeight;
+    if (!w) return; // hidden while a guide is running
+    const x = Math.min(Math.max(spot.x, MARGIN), viewW - w - MARGIN);
+    const y = Math.min(Math.max(spot.y, MARGIN), viewH - h - MARGIN);
+    // Anchor to the nearest edges so the menu always opens towards the free side.
+    const left = x + w / 2 < viewW / 2;
+    const top = y + h / 2 < viewH / 2;
+    launcher.style.left = left ? `${x}px` : 'auto';
+    launcher.style.right = left ? 'auto' : `${viewW - x - w}px`;
+    launcher.style.top = top ? `${y}px` : 'auto';
+    launcher.style.bottom = top ? 'auto' : `${viewH - y - h}px`;
+    launcher.classList.toggle('guide-launcher-left', left);
+    launcher.classList.toggle('guide-launcher-top', top);
+  }
+
+  toggle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const box = toggle.getBoundingClientRect();
+    grip = { dx: event.clientX - box.left, dy: event.clientY - box.top, x: event.clientX, y: event.clientY };
+    dragged = false;
+    toggle.setPointerCapture(event.pointerId);
+  });
+  toggle.addEventListener('pointermove', (event) => {
+    if (!grip) return;
+    // A few pixels of wobble is still a click.
+    if (!dragged && Math.hypot(event.clientX - grip.x, event.clientY - grip.y) < 5) return;
+    dragged = true;
+    setMenu(false);
+    spot = { x: event.clientX - grip.dx, y: event.clientY - grip.dy };
+    placeLauncher();
+  });
+  const drop = () => {
+    if (grip && dragged) {
+      const box = toggle.getBoundingClientRect();
+      spot = { x: box.left, y: box.top };
+      localStorage.setItem(SPOT, JSON.stringify(spot));
+    }
+    grip = null;
+  };
+  toggle.addEventListener('pointerup', drop);
+  toggle.addEventListener('pointercancel', drop);
+  window.addEventListener('resize', placeLauncher);
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(SPOT));
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) spot = saved;
+  } catch (err) {
+    spot = null;
+  }
+  placeLauncher();
 
   run();
 })();

@@ -2,6 +2,12 @@
 <div class="card" id="similarity-card">
     <div class="card-header"><h3>Similarity Index</h3></div>
     <div class="card-body">
+        {% for v in solver_verdicts %}
+        <div class="similarity-verdict {{ 'is-yes' if v.give else 'is-no' }}">
+            <p class="m-0"><strong>Give it back to {{ v.solver.full_name }}? {{ 'Yes' if v.give else 'No' }}</strong></p>
+            <p class="text-sm m-0">{{ v.reason }}</p>
+        </div>
+        {% endfor %}
         {% for m in similarity_index %}
         <div class="similarity-row">
             <div class="similarity-head">

@@ -83,3 +83,36 @@ def solver_records(issue):
         keys.setdefault(dev_id, match['issue'].issue_key)
     return {dev_id: {'key': keys[dev_id], 'slow': sum(r) / len(r) > 1.0}
             for dev_id, r in ratios.items()}
+
+
+def verdicts(issue, matches, ranking):
+    """For each earlier solver: is this ticket worth giving back to them, and why.
+
+    ``ranking`` is ``AssignmentService.rank(issue)``, so the answer agrees with auto-assignment.
+    """
+    records = solver_records(issue)
+    ranked_ids = [r['user'].id for r in ranking]
+    out, seen = [], set()
+    for match in matches:
+        solver = match['solver']
+        if solver.id in seen:
+            continue
+        seen.add(solver.id)
+
+        key = match['issue'].issue_key
+        took = f"{match['hours']:.0f}h against a typical {match['typical_hours']:.0f}h"
+        give = False
+        if solver.id not in ranked_ids:
+            reason = 'They are no longer an active developer on this project.'
+        elif records[solver.id]['slow']:
+            reason = f'They took longer than usual on similar tickets ({key}: {took}).'
+        elif ranked_ids[0] != solver.id:
+            reason = (f"They solved {key} in time, but {ranking[0]['user'].full_name} "
+                      f"is a better fit with today's workload.")
+        else:
+            give = True
+            reason = f'They solved {key} in time ({took}) and are the best fit now.'
+        if not give and ranking and ranked_ids[0] != solver.id:
+            reason += f" Suggested instead: {ranking[0]['user'].full_name}."
+        out.append({'solver': solver, 'give': give, 'reason': reason})
+    return out

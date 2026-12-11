@@ -115,3 +115,67 @@ def test_similarity_index_is_shown_to_developers_not_reporters(client, team):
     client.get('/auth/logout')
     login(client, 'reporter@test.dev')
     assert 'Similarity Index' not in client.get('/issues/CORE-50').get_data(as_text=True)
+
+
+# ---------------------------------------------------------- give it back to the earlier developer?
+
+def _verdict(issue):
+    return history_service.verdicts(issue, history_service.solved_matches(issue),
+                                    AssignmentService.rank(issue))[0]
+
+
+def test_verdict_yes_for_in_time_solver_who_is_best_fit(team):
+    data, solver, _other = team
+    _solved(data, 'CORE-20', solver, hours=10)
+
+    verdict = _verdict(_new_issue(data))
+
+    assert verdict['give'] is True
+    assert verdict['solver'].id == solver.id and 'CORE-20' in verdict['reason']
+
+
+def test_verdict_no_for_slow_solver_names_the_alternative(team):
+    data, solver, _other = team
+    _solved(data, 'CORE-20', solver, hours=500)
+
+    verdict = _verdict(_new_issue(data))
+
+    assert verdict['give'] is False
+    assert 'longer than usual' in verdict['reason']
+
+
+def test_verdict_no_when_solver_is_no_longer_available(team):
+    data, solver, _other = team
+    _solved(data, 'CORE-20', solver, hours=10)
+    issue = _new_issue(data)
+    solver.is_active = False
+    db.session.commit()
+
+    verdict = _verdict(issue)
+
+    assert verdict['give'] is False
+    assert 'no longer' in verdict['reason']
+
+
+def test_ticket_already_held_by_solver_is_not_counted_against_them(team):
+    data, solver, _other = team
+    _solved(data, 'CORE-20', solver, hours=10)
+    issue = _new_issue(data)
+    before = {r['user'].id: r['load'] for r in AssignmentService.rank(issue)}
+    issue.assignee_id, issue.status = solver.id, Issue.STATUS_ASSIGNED
+    db.session.commit()
+
+    after = {r['user'].id: r['load'] for r in AssignmentService.rank(issue)}
+
+    assert after == before
+
+
+def test_verdict_is_shown_on_the_ticket(client, team):
+    data, solver, _other = team
+    _solved(data, 'CORE-20', solver, hours=10)
+    _new_issue(data)
+    login(client, 'dev@test.dev')
+
+    page = client.get('/issues/CORE-50').get_data(as_text=True)
+
+    assert 'Give it back to Solver Dev?' in page

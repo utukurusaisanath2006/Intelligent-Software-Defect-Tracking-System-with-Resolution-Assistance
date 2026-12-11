@@ -164,3 +164,37 @@
   color: var(--ink);
   border: 1px solid var(--accent-primary);
 }
+
+.similarity-verdict {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 8px;
+}
+
+.similarity-verdict.is-yes {
+  border-left-color: var(--accent-primary);
+}
+
+.similarity-verdict.is-no {
+  border-left-color: #d98a1f;
+}
+
+.guide-toggle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.guide-toggle:active {
+  cursor: grabbing;
+}
+
+.guide-launcher-left {
+  align-items: flex-start;
+}
+
+.guide-launcher-top {
+  flex-direction: column-reverse;
+}
