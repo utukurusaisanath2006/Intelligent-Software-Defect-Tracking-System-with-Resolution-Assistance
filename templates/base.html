@@ -20,9 +20,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=4">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=5">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=4">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=3">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {% block extra_head %}{% endblock %}
 </head>
@@ -327,5 +328,8 @@
 
     <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
     {% block extra_scripts %}{% endblock %}
+    {% if current_user.is_reporter or current_user.is_developer %}
+    <script src="{{ url_for('static', filename='js/guide.js') }}?v=1" data-role="{{ current_user.role }}" data-user="{{ current_user.id }}"></script>
+    {% endif %}
 </body>
 </html>

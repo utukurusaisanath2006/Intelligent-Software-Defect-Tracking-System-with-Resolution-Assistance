@@ -12,6 +12,7 @@ from models.user import User
 from routes.issues import issues_bp, _issue_or_404
 from services.notification_service import NotificationService
 from services.resolution_assistant import ResolutionAssistant
+from services import history_service
 
 
 def build_issue_detail_context(issue):
@@ -41,6 +42,7 @@ def build_issue_detail_context(issue):
         'issue': issue,
         'available_transitions': available_transitions,
         'suggestions': suggestions,
+        'similarity_index': [] if current_user.is_reporter else history_service.solved_matches(issue),
         'assignable_users': assignable_users,
         'assignment_lock': TransferService.lock_for(issue),
         'pending_transfer': TransferService.pending_for(issue),

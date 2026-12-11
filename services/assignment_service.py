@@ -34,6 +34,13 @@ STATUS_LOAD = {
     Issue.STATUS_QA_VERIFICATION: 0.3,
 }
 
+# When someone has solved a similar ticket before, this share of every score comes from that
+# record: in time (1.0), no record (0.5), slower than typical (0.0).
+HISTORY_WEIGHT = 0.4
+
+# Text similarity below this is noise, not experience.
+EXPERTISE_FLOOR = 0.05
+
 # (expertise weight, availability weight)
 WEIGHTS_DEFAULT = (0.55, 0.45)
 WEIGHTS_CRITICAL = (0.35, 0.65)
@@ -102,6 +109,14 @@ class AssignmentService:
             return []
 
         expertise, method = cls._expertise(issue, developers)
+        if method == 'ml':
+            expertise = {d: (s if s >= EXPERTISE_FLOOR else 0.0) for d, s in expertise.items()}
+        from services import history_service
+        records = history_service.solver_records(issue)
+        for dev_id, record in records.items():
+            if record['slow'] and dev_id in expertise:
+                expertise[dev_id] = 0.0  # a slow earlier fix is no reason to send it back
+
         loads = {d.id: cls.workload(d.id) for d in developers}
         max_load = max(l for l, _ in loads.values())
         max_exp = max(expertise.values())
@@ -113,7 +128,15 @@ class AssignmentService:
             availability = 1.0 - (load / max_load) if max_load > 0 else 1.0
             exp_norm = expertise[d.id] / max_exp if max_exp > 0 else 0.0
             score = w_exp * exp_norm + w_avail * availability
+            record = records.get(d.id)
+            if records:
+                standing = 0.5 if record is None else (0.0 if record['slow'] else 1.0)
+                score = (1 - HISTORY_WEIGHT) * score + HISTORY_WEIGHT * standing
             match_label = 'past-work match' if method == 'ml' else 'same-category history'
+            history = ''
+            if record:
+                history = (f", took longer than usual on similar {record['key']}" if record['slow']
+                           else f", solved similar {record['key']} before")
             ranked.append({
                 'user': d,
                 'score': round(score, 3),
@@ -123,7 +146,7 @@ class AssignmentService:
                 'method': method,
                 'reason': (
                     f"workload {load:g} across {open_count} open issue{'s' if open_count != 1 else ''}, "
-                    f"{match_label} {expertise[d.id]:.2f}"
+                    f"{match_label} {expertise[d.id]:.2f}{history}"
                 ),
             })
 

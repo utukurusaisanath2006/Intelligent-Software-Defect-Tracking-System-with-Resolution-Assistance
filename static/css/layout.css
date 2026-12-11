@@ -563,3 +563,37 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Between the mobile breakpoint and wide desktops the top bar has to shrink, not overflow. */
+.main-wrapper,
+.topbar-right {
+  min-width: 0;
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .topbar {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .topbar-right {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .topbar-right .search-wrapper {
+    flex: 0 1 220px;
+    min-width: 0;
+  }
+
+  .topbar-right .search-wrapper input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .topbar-right .cmd-trigger-pill,
+  .topbar-right .topbar-user-name {
+    display: none;
+  }
+}
