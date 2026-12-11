@@ -4,6 +4,8 @@ from flask import Blueprint, jsonify, request, abort
 from flask_login import login_required, current_user
 from extensions import db, limiter
 from models.issue import Issue
+from models.activity import Activity
+from models.comment import Comment
 from models.project import Project
 from models.notification import Notification
 from services.issue_service import IssueService
@@ -172,6 +174,115 @@ def get_issue(key):
         'success': True,
         'data': issue.to_dict(),
         'available_transitions': WorkflowService.get_available_transitions(issue, current_user),
+    })
+
+@api_bp.route('/issues/<key>/timeline', methods=['GET'])
+@login_required
+def get_issue_timeline(key):
+    """Return a unified chronological timeline of issue activities and comments."""
+
+    issue = IssueService.get_issue_by_key(key)
+
+    # Validate issue
+    if not issue:
+        return jsonify({
+            'success': False,
+            'error': f'Issue {key} not found'
+        }), 404
+
+    # Enforce project-level authorization
+    if not current_user.has_project_access(issue.project_id):
+        return jsonify({
+            'success': False,
+            'error': 'Forbidden'
+        }), 403
+
+    # Validate result limit
+    raw_limit = request.args.get('limit', '50')
+
+    try:
+        limit = int(raw_limit)
+    except (TypeError, ValueError):
+        return jsonify({
+            'success': False,
+            'error': 'limit must be an integer'
+        }), 400
+
+    if not 1 <= limit <= 100:
+        return jsonify({
+            'success': False,
+            'error': 'limit must be between 1 and 100'
+        }), 400
+
+    # Retrieve issue activity records
+    activities = Activity.query.filter_by(
+        issue_id=issue.id
+    ).order_by(
+        Activity.created_at.desc(),
+        Activity.id.desc()
+    ).limit(limit).all()
+
+    # Retrieve issue comments
+    comments = Comment.query.filter_by(
+        issue_id=issue.id
+    ).order_by(
+        Comment.created_at.desc(),
+        Comment.id.desc()
+    ).limit(limit).all()
+
+    timeline = []
+
+    # Convert activities into timeline entries
+    for activity in activities:
+        timeline.append({
+            'id': activity.id,
+            'item_type': 'activity',
+            'issue_id': issue.id,
+            'actor_id': activity.actor_id,
+            'actor_name': (
+                activity.actor.full_name if activity.actor else None
+            ),
+            'event_type': activity.event_type,
+            'event_display': activity.event_display,
+            'field_name': activity.field_name,
+            'old_value': activity.old_value,
+            'new_value': activity.new_value,
+            'details': activity.details,
+            'created_at': activity.created_at.isoformat()
+        })
+
+    # Convert comments into timeline entries
+    for comment in comments:
+        timeline.append({
+            'id': comment.id,
+            'item_type': 'comment',
+            'issue_id': issue.id,
+            'actor_id': comment.author_id,
+            'actor_name': (
+                comment.author.full_name if comment.author else None
+            ),
+            'event_type': 'commented',
+            'event_display': 'Commented',
+            'field_name': None,
+            'old_value': None,
+            'new_value': None,
+            'details': comment.body,
+            'created_at': comment.created_at.isoformat()
+        })
+
+    # Sort both activity and comment entries together
+    timeline.sort(
+        key=lambda item: item['created_at'],
+        reverse=True
+    )
+
+    timeline = timeline[:limit]
+
+    return jsonify({
+        'success': True,
+        'issue_key': issue.issue_key,
+        'count': len(timeline),
+        'data': timeline
     })
 
 
