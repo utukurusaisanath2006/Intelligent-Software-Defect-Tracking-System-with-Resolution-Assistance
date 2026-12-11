@@ -121,6 +121,17 @@ Passwords are stored only as scrypt hashes; override them with `SEED_ADMIN_PASSW
 
 ---
 
+## API reference
+
+[docs/API_REFERENCE.md](docs/API_REFERENCE.md) is generated from the code. After adding or changing
+an `/api/v1` route, give it a docstring and run:
+
+```powershell
+python scripts/generate_api_docs.py
+```
+
+The tests fail if the file is out of date or a route has no description.
+
 ## Tests
 
 ```powershell
