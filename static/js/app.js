@@ -255,6 +255,17 @@
       });
     });
 
+    // The browser refuses an end date earlier than the start date (the server checks too).
+    document.querySelectorAll('[data-date-start]').forEach((start) => {
+      const end = start.form && start.form.querySelector('[data-date-end]');
+      if (!end) return;
+      const limit = () => {
+        end.min = start.value;
+      };
+      start.addEventListener('input', limit);
+      limit();
+    });
+
     document.querySelectorAll('[data-modal-open]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const targetId = btn.getAttribute('data-modal-open');
