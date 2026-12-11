@@ -13,6 +13,7 @@ from models.issue import Issue
 from models.activity import Activity
 from services.analytics_service import AnalyticsService
 from services.security_service import validate_password_strength
+from services.user_service import delete_member_account
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -51,7 +52,7 @@ def users():
     active_filter = request.args.get('active')
     search = request.args.get('q', '').strip()
 
-    query = User.query
+    query = User.query.filter(User.not_deleted())
     if role_filter:
         query = query.filter_by(role=role_filter)
     if active_filter is not None and active_filter != '':
@@ -149,6 +150,8 @@ def create_user():
 def edit_user(user_id):
     """Edit user details and role."""
     user = User.query.get_or_404(user_id)
+    if user.is_deleted:
+        abort(404)
     projects = Project.query.filter_by(status=Project.STATUS_ACTIVE).order_by(Project.name.asc()).all()
     user_project_ids = {m.project_id for m in user.memberships.all()}
 
@@ -217,6 +220,8 @@ def edit_user(user_id):
 def toggle_user_active(user_id):
     """Activate or deactivate user account."""
     user = User.query.get_or_404(user_id)
+    if user.is_deleted:
+        abort(404)
 
     # Safety: Cannot deactivate self or the last active admin
     if user.id == current_user.id:
@@ -241,6 +246,28 @@ def toggle_user_active(user_id):
     db.session.commit()
 
     flash(f'User {user.full_name} has been {status_str}.', 'success')
+    return redirect(url_for('admin.users'))
+
+
+@admin_bp.route('/users/<int:user_id>/delete', methods=['POST'])
+def delete_user(user_id):
+    """Delete a non-admin member account, keeping its history."""
+    user = db.session.get(User, user_id)
+    if not user or user.is_deleted:
+        abort(404)
+
+    if user.is_admin:
+        flash('Administrator accounts cannot be deleted.', 'error')
+        return redirect(url_for('admin.users'))
+
+    full_name = user.full_name
+    try:
+        delete_member_account(user, actor_user=current_user)
+    except ValueError as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('admin.users'))
+
+    flash(f'Member {full_name} has been deleted.', 'success')
     return redirect(url_for('admin.users'))
 
 

@@ -89,6 +89,23 @@ class User(UserMixin, db.Model):
         """Hash and store password."""
         self.password_hash = generate_password_hash(password)
 
+    DELETED_EMAIL_DOMAIN = '@deleted.invalid'
+
+    @classmethod
+    def deleted_email_for(cls, user_id):
+        """Placeholder address given to a deleted account."""
+        return f'deleted_user_{user_id}{cls.DELETED_EMAIL_DOMAIN}'
+
+    @property
+    def is_deleted(self):
+        """True for an account that was deleted (kept only so history still points at it)."""
+        return not self.is_active and self.email == self.deleted_email_for(self.id)
+
+    @classmethod
+    def not_deleted(cls):
+        """Query filter that leaves out deleted accounts."""
+        return ~(cls.is_active.is_(False) & cls.email.like(f'deleted\\_user\\_%{cls.DELETED_EMAIL_DOMAIN}', escape='\\'))
+
     def get_id(self):
         """Include session_version in Flask-Login user ID to support global session invalidation."""
         return f"{self.id}:{self.session_version or 1}"
