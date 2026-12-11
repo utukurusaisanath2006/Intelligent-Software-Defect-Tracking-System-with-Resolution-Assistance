@@ -152,7 +152,7 @@ def change_password():
 @profile_bp.route('/delete', methods=['POST'])
 @login_required
 def delete_own_account():
-    """Allow non-admin members to permanently delete their own account."""
+    """Allow non-admin members to delete their own account."""
     if current_user.is_admin:
         flash('Administrator accounts cannot be deleted.', 'error')
         return redirect(url_for('profile.view_profile'))
@@ -171,5 +171,5 @@ def delete_own_account():
 
     logout_user()
     session.clear()
-    flash('Your account has been permanently deleted.', 'info')
+    flash('Your account has been deleted.', 'info')
     return redirect(url_for('auth.login'))

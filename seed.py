@@ -13,6 +13,7 @@ from models.activity import Activity
 from models.sprint import Sprint
 from models.release import Release
 from models.notification import Notification
+from services.user_service import anonymise_account
 
 load_dotenv()
 
@@ -63,8 +64,9 @@ def merge_legacy_accounts():
 
     If the team account does not exist yet, the legacy account simply takes the team
     email (the user loop then sets its name, role and password). If both exist, every
-    issue, comment, activity, notification, transfer and lock moves to the team account,
-    project memberships are merged, and the legacy account is deleted.
+    issue, comment, notification, transfer and lock moves to the team account and
+    project memberships are merged. The audit log is append-only, so a legacy account
+    with history is retired (hidden, no sign-in) instead of deleted.
     """
     for legacy_email, team_email in LEGACY_ACCOUNT_EMAILS.items():
         legacy = User.query.filter_by(email=legacy_email).first()
@@ -84,14 +86,19 @@ def merge_legacy_accounts():
         db.session.flush()
 
         for table, column in _user_reference_columns():
-            if table.name == ProjectMembership.__tablename__:
+            if table.name in (ProjectMembership.__tablename__, Activity.__tablename__):
                 continue
             db.session.execute(
                 table.update().where(column == legacy.id).values({column.name: team.id})
             )
         db.session.flush()
         db.session.expire_all()
-        db.session.delete(db.session.get(User, legacy.id))
+        legacy = db.session.get(User, legacy.id)
+        if Activity.query.filter_by(actor_id=legacy.id).first():
+            team = User.query.filter_by(email=team_email).first()
+            anonymise_account(legacy, display_name=(team.first_name, team.last_name))
+        else:
+            db.session.delete(legacy)
         db.session.flush()
 
 

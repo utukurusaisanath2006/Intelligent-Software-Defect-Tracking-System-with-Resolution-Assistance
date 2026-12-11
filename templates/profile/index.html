@@ -202,8 +202,8 @@
         <div class="card tilt-card">
             <div class="card-header"><h3>Delete Account</h3></div>
             <div class="card-body">
-                <p class="text-muted text-sm">Permanently delete your account. Your assigned issues will be unassigned and existing issue history will be preserved.</p>
-                <form method="POST" action="{{ url_for('profile.delete_own_account') }}" class="mt-12" data-confirm="Permanently delete your account? This action cannot be undone.">
+                <p class="text-muted text-sm">Delete your account. Your sign-in and personal details are removed, your open issues are unassigned, and issue history is kept.</p>
+                <form method="POST" action="{{ url_for('profile.delete_own_account') }}" class="mt-12" data-confirm="Delete your account? This action cannot be undone.">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
                         <label class="form-label" for="delete_confirm_password">Confirm Current Password</label>

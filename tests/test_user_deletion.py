@@ -25,15 +25,15 @@ def test_admin_can_delete_member_and_preserve_issues(client, sample_data):
     # Admin deletes developer (assigned to CORE-2)
     res_dev = client.post(f'/admin/users/{dev_id}/delete', follow_redirects=True)
     assert res_dev.status_code == 200
-    assert b'has been permanently deleted' in res_dev.data
-    assert db.session.get(User, dev_id) is None
+    assert b'has been deleted' in res_dev.data
+    assert db.session.get(User, dev_id).is_deleted
     assert db.session.get(Issue, issue2_id).assignee_id is None
 
     # Admin deletes reporter (reporter of CORE-1 and CORE-2, has comment + notification)
     res_rep = client.post(f'/admin/users/{rep_id}/delete', follow_redirects=True)
     assert res_rep.status_code == 200
-    assert b'has been permanently deleted' in res_rep.data
-    assert db.session.get(User, rep_id) is None
+    assert b'has been deleted' in res_rep.data
+    assert db.session.get(User, rep_id).is_deleted
     assert db.session.get(Issue, issue1_id) is not None
     assert Notification.query.filter_by(user_id=rep_id).count() == 0
 
@@ -81,8 +81,8 @@ def test_member_self_deletion_requires_password_and_logs_out(client, sample_data
     # Correct password deletes account, unassigns issues, and logs user out
     res_ok = client.post('/profile/delete', data={'confirm_password': 'secret123'}, follow_redirects=True)
     assert res_ok.status_code == 200
-    assert b'Your account has been permanently deleted' in res_ok.data
-    assert db.session.get(User, dev_id) is None
+    assert b'Your account has been deleted' in res_ok.data
+    assert db.session.get(User, dev_id).is_deleted
     assert db.session.get(Issue, issue2_id).assignee_id is None
 
 
