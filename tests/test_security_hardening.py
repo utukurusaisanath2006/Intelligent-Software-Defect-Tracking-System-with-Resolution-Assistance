@@ -402,3 +402,15 @@ def test_audit_log_is_append_only_at_orm_and_db_trigger_level(app, client, sampl
     assert export_res.status_code == 200
     assert export_res.mimetype == 'application/x-ndjson'
     assert b'Immutable test event' in export_res.data
+
+
+def test_2fa_setup_page_says_why_admin_pages_are_locked(app, client, sample_data):
+    """A blocked admin lands on 2FA setup; the page must say why."""
+    notice = b'Admin pages are locked until you enable two-factor authentication.'
+    client.post('/auth/login', data={'email': 'admin@test.dev', 'password': 'secret123'})
+
+    app.config['ENFORCE_ADMIN_2FA'] = False
+    assert notice not in client.get('/auth/2fa/setup').data
+
+    app.config['ENFORCE_ADMIN_2FA'] = True
+    assert notice in client.get('/auth/2fa/setup').data
