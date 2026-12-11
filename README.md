@@ -108,7 +108,7 @@ Open **http://127.0.0.1:5000**. Set a strong `SECRET_KEY` in `.env`, and use a W
 | **Reporter / QA** | `lahari@intellitrack.dev` (Lahari Bhairi) | `reporter123` |
 | **Reporter / QA** | `aakash@intellitrack.dev` (Aakash) | `reporter123` |
 
-These six are the only accounts. `flask seed-db` merges the older demo accounts in the shipped database (`admin@`, `akash@`, `laxmiji@intellitrack.dev`, `lahari@intellitrack.user`) into them, keeping their issues and history.
+These six are the only accounts. `flask seed-db` merges the older demo accounts in the shipped database (`admin@`, `akash@`, `laxmiji@intellitrack.dev`, `lahari@intellitrack.user`) into them, keeping their issues and history. An old account that appears in the audit log is retired (hidden, no sign-in) rather than deleted, because that log is append-only.
 
 Passwords are stored only as scrypt hashes; override them with `SEED_ADMIN_PASSWORD`, `SEED_DEV_PASSWORD` and `SEED_REPORTER_PASSWORD`.
 
@@ -120,6 +120,17 @@ Passwords are stored only as scrypt hashes; override them with `SEED_ADMIN_PASSW
 4. As a developer, request a transfer on another issue; as Saisanath, force-assign and lock one.
 
 ---
+
+## API reference
+
+[docs/API_REFERENCE.md](docs/API_REFERENCE.md) is generated from the code. After adding or changing
+an `/api/v1` route, give it a docstring and run:
+
+```powershell
+python scripts/generate_api_docs.py
+```
+
+The tests fail if the file is out of date or a route has no description.
 
 ## Tests
 

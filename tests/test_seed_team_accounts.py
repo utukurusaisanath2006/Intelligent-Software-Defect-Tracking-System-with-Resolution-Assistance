@@ -25,7 +25,7 @@ def _user(username, email, first, last, role):
 
 
 def _check_team(app):
-    users = User.query.all()
+    users = [u for u in User.query.all() if not u.is_deleted]
     assert sorted(u.email for u in users) == sorted(TEAM)
     for u in users:
         name, role = TEAM[u.email]
@@ -82,7 +82,8 @@ def test_seed_merges_duplicates_when_both_accounts_exist(app):
 
         _check_team(app)
         assert Issue.query.count() == issue_count
-        aathi = User.query.filter_by(email='aathilakshmi@intellitrack.dev').first()
-        assert Activity.query.filter_by(actor_id=aathi.id, event_type='commented').count() == 1
+        # History stays on the retired account, shown under the person's team name.
+        entry = Activity.query.filter_by(event_type='commented').one()
+        assert entry.actor.is_deleted and entry.actor.first_name == 'Aathi'
         aakash = User.query.filter_by(email='aakash@intellitrack.dev').first()
         assert ProjectMembership.query.filter_by(user_id=aakash.id, project_id=proj.id).count() == 1

@@ -22,6 +22,12 @@
     <button type="submit" class="btn btn-secondary">Complete Sprint</button>
 </form>
 {% endif %}
+{% if current_user.is_admin %}
+<form class="is-inline" method="POST" action="{{ url_for('sprints.delete_sprint', sprint_id=sprint.id) }}" data-confirm="Delete sprint {{ sprint.name }}? Its issues are kept and go back to the backlog. This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-danger">Delete Sprint</button>
+</form>
+{% endif %}
 {% endblock %}
 
 {% block content %}

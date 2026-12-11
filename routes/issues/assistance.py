@@ -12,6 +12,8 @@ from models.user import User
 from routes.issues import issues_bp, _issue_or_404
 from services.notification_service import NotificationService
 from services.resolution_assistant import ResolutionAssistant
+from services import history_service
+from services.assignment_service import AssignmentService
 
 
 def build_issue_detail_context(issue):
@@ -28,6 +30,10 @@ def build_issue_detail_context(issue):
         User.is_active == True,
     ).order_by(User.first_name.asc()).all()
 
+    similar_solved = [] if current_user.is_reporter else history_service.solved_matches(issue)
+    solver_verdicts = history_service.verdicts(
+        issue, similar_solved, AssignmentService.rank(issue)) if similar_solved else []
+
     sprints = Sprint.query.filter_by(
         project_id=issue.project_id,
         status=Sprint.STATUS_ACTIVE,
@@ -41,6 +47,8 @@ def build_issue_detail_context(issue):
         'issue': issue,
         'available_transitions': available_transitions,
         'suggestions': suggestions,
+        'similarity_index': similar_solved,
+        'solver_verdicts': solver_verdicts,
         'assignable_users': assignable_users,
         'assignment_lock': TransferService.lock_for(issue),
         'pending_transfer': TransferService.pending_for(issue),

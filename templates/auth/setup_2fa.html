@@ -56,6 +56,12 @@
         {% endif %}
 
         {% else %}
+        {% if admin_2fa_enforced %}
+        <div class="alert-box alert-box-warn mb-16">
+            <strong>Admin pages are locked until you enable two-factor authentication.</strong>
+            <p class="text-sm mt-6">That is why menu items such as Overview or Users &amp; Roles bring you back here.</p>
+        </div>
+        {% endif %}
         <p class="text-sm">Scan this QR code with Google Authenticator, Microsoft Authenticator, or Authy (or enter the secret manually), then enter the 6-digit code to enable 2FA:</p>
         <div class="qr-box mt-12">
             <img src="{{ qr_data_uri }}" alt="TOTP QR Code" class="qr-image">

@@ -14,6 +14,7 @@ from services.classification_service import ClassificationService
 from services.resolution_assistant import ResolutionAssistant
 from services.analytics_service import AnalyticsService
 from services.notification_service import NotificationService
+from services import guide_service
 
 api_bp = Blueprint('api', __name__)
 limiter.limit("60 per minute")(api_bp)
@@ -335,6 +336,27 @@ def get_suggestions(key):
         'success': True,
         'data': suggestions,
     })
+
+
+@api_bp.route('/guide/tickets', methods=['GET'])
+@login_required
+def guide_tickets():
+    """Tickets the "Guide me" walkthroughs can be run on."""
+    return jsonify({'success': True, **guide_service.ticket_choices(current_user)})
+
+
+@api_bp.route('/guide/tickets/<key>', methods=['GET'])
+@login_required
+def guide_ticket_hints(key):
+    """History-based hints for one ticket."""
+    issue = IssueService.get_issue_by_key(key)
+    if not issue:
+        return jsonify({'success': False, 'error': f'Issue {key} not found'}), 404
+
+    if not current_user.has_project_access(issue.project_id):
+        return jsonify({'success': False, 'error': 'Forbidden'}), 403
+
+    return jsonify({'success': True, **guide_service.ticket_hints(issue, current_user)})
 
 
 @api_bp.route('/classify', methods=['POST'])

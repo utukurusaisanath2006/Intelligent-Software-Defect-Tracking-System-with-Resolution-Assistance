@@ -89,6 +89,17 @@ def create_sprint():
         flash('Sprint name and project are required.', 'error')
         return redirect(url_for('sprints.list_sprints'))
 
+    try:
+        start_date = datetime.strptime(start_date_str, '%Y-%m-%d').date() if start_date_str else None
+        end_date = datetime.strptime(end_date_str, '%Y-%m-%d').date() if end_date_str else None
+    except ValueError:
+        flash('Enter valid sprint dates.', 'error')
+        return redirect(url_for('sprints.list_sprints'))
+
+    if start_date and end_date and end_date < start_date:
+        flash('End date cannot be before the start date.', 'error')
+        return redirect(url_for('sprints.list_sprints'))
+
     # Verify project access
     if not current_user.has_project_access(project_id):
         abort(403)
@@ -139,6 +150,23 @@ def create_sprint():
     flash(f'Sprint "{name}" created.', 'success')
 
     return redirect(url_for('sprints.view_sprint', sprint_id=sprint.id))
+
+
+@sprints_bp.route('/<int:sprint_id>/delete', methods=['POST'])
+@login_required
+def delete_sprint(sprint_id):
+    """Delete a sprint (admin only). Its issues are kept and go back to the backlog."""
+    if not current_user.is_admin:
+        abort(403)
+    sprint = Sprint.query.get_or_404(sprint_id)
+    name = sprint.name
+
+    Issue.query.filter_by(sprint_id=sprint.id).update({'sprint_id': None})
+    db.session.delete(sprint)
+    db.session.commit()
+
+    flash(f'Sprint "{name}" was deleted. Its issues are back in the backlog.', 'success')
+    return redirect(url_for('sprints.list_sprints'))
 
 
 @sprints_bp.route('/<int:sprint_id>/add-issue', methods=['POST'])
