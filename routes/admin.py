@@ -13,6 +13,7 @@ from models.issue import Issue
 from models.activity import Activity
 from services.analytics_service import AnalyticsService
 from services.security_service import validate_password_strength
+from services.user_service import delete_member_account
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -241,6 +242,28 @@ def toggle_user_active(user_id):
     db.session.commit()
 
     flash(f'User {user.full_name} has been {status_str}.', 'success')
+    return redirect(url_for('admin.users'))
+
+
+@admin_bp.route('/users/<int:user_id>/delete', methods=['POST'])
+def delete_user(user_id):
+    """Permanently delete a non-admin member account."""
+    user = db.session.get(User, user_id)
+    if not user:
+        abort(404)
+
+    if user.is_admin:
+        flash('Administrator accounts cannot be deleted.', 'error')
+        return redirect(url_for('admin.users'))
+
+    full_name = user.full_name
+    try:
+        delete_member_account(user, actor_user=current_user)
+    except ValueError as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('admin.users'))
+
+    flash(f'Member {full_name} has been permanently deleted.', 'success')
     return redirect(url_for('admin.users'))
 
 

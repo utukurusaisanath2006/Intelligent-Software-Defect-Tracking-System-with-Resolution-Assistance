@@ -384,6 +384,17 @@
   gap: var(--space-md);
 }
 
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-group {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
 .form-label {
   display: block;
   margin-bottom: 5px;

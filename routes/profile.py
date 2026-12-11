@@ -1,12 +1,13 @@
 """User profile routes for viewing and updating personal details and password."""
 
 from datetime import datetime, timezone
-from flask import Blueprint, render_template, redirect, url_for, flash, request
-from flask_login import login_required, current_user
+from flask import Blueprint, render_template, redirect, url_for, flash, request, session
+from flask_login import login_required, current_user, logout_user
 from extensions import db
 from models.user import User
 from models.project import Project, ProjectMembership
 from models.activity import Activity
+from services.user_service import delete_member_account
 
 profile_bp = Blueprint('profile', __name__)
 
@@ -146,3 +147,29 @@ def change_password():
 
     flash('Your password has been updated successfully.', 'success')
     return redirect(url_for('profile.view_profile'))
+
+
+@profile_bp.route('/delete', methods=['POST'])
+@login_required
+def delete_own_account():
+    """Allow non-admin members to permanently delete their own account."""
+    if current_user.is_admin:
+        flash('Administrator accounts cannot be deleted.', 'error')
+        return redirect(url_for('profile.view_profile'))
+
+    confirm_password = request.form.get('confirm_password', '')
+    if not confirm_password or not current_user.check_password(confirm_password):
+        flash('Current password is required to delete your account.', 'error')
+        return redirect(url_for('profile.view_profile'))
+
+    user_to_delete = db.session.get(User, current_user.id)
+    try:
+        delete_member_account(user_to_delete)
+    except ValueError as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('profile.view_profile'))
+
+    logout_user()
+    session.clear()
+    flash('Your account has been permanently deleted.', 'info')
+    return redirect(url_for('auth.login'))
