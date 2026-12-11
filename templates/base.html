@@ -326,7 +326,7 @@
     <!-- Toast Container for JS-triggered notifications -->
     <div class="toast-container" id="toastContainer"></div>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=4"></script>
     {% block extra_scripts %}{% endblock %}
     {% if current_user.is_reporter or current_user.is_developer %}
     <script src="{{ url_for('static', filename='js/guide.js') }}?v=2" data-role="{{ current_user.role }}" data-user="{{ current_user.id }}"></script>
