@@ -1596,3 +1596,102 @@
   overflow-x: auto;
   color: var(--text-primary);
 }
+
+/* ==================== QA Verification Panel ==================== */
+
+.qa-verification-card {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+}
+
+.qa-verification-card .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.badge-qa-verification {
+  background: #fff4d6;
+  color: #946200;
+  border: 1px solid #f0d58a;
+}
+
+.qa-verification-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  margin-bottom: 20px;
+}
+
+.qa-verification-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #e5f5eb;
+  color: #21834a;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.qa-verification-summary p {
+  margin: 6px 0 0;
+  font-size: var(--text-sm);
+}
+
+.qa-resolution-notes {
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.qa-resolution-notes h4 {
+  margin: 0 0 8px;
+}
+
+.qa-resolution-notes p {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.qa-verification-actions {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.qa-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.qa-action-buttons form {
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .qa-verification-card .card-header {
+      flex-direction: column;
+  }
+
+  .qa-action-buttons {
+      flex-direction: column;
+  }
+
+  .qa-action-buttons form,
+  .qa-action-buttons button {
+      width: 100%;
+  }
+}

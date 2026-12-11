@@ -173,7 +173,113 @@
         </div>
         {% endif %}
 
-        {% include 'components/issue_timeline.html' %}
+        <!-- QA Verification Panel -->
+{% if issue.status == 'qa_verification' %}
+<div class="card qa-verification-card">
+
+    <div class="card-header">
+        <div>
+            <h3>QA Verification</h3>
+            <p class="text-muted">
+                Review the developer's fix before accepting it.
+            </p>
+        </div>
+
+        <span class="badge badge-qa-verification">
+            Awaiting Verification
+        </span>
+    </div>
+
+    <div class="card-body">
+
+        <div class="qa-verification-summary">
+            <div class="qa-verification-icon">✓</div>
+
+            <div>
+                <strong>Fix submitted for testing</strong>
+                <p class="text-muted">
+                    Review the resolution notes, reproduce the original issue,
+                    and confirm whether the fix works as expected.
+                </p>
+            </div>
+        </div>
+
+        {% if issue.resolution_notes %}
+        <div class="qa-resolution-notes">
+            <h4>Developer Resolution Notes</h4>
+            <p>{{ issue.resolution_notes }}</p>
+        </div>
+        {% else %}
+        <p class="text-muted">
+            The developer has not added resolution notes yet.
+        </p>
+        {% endif %}
+
+        {% if current_user.is_reporter or current_user.is_admin %}
+
+        <div class="qa-verification-actions">
+            <p><strong>Verification decision</strong></p>
+
+            <div class="qa-action-buttons">
+
+                <!-- Approve Fix -->
+                <form method="POST"
+                      action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="target_status"
+                           value="resolved">
+
+                    <input type="hidden"
+                           name="notes"
+                           value="QA verification passed">
+
+                    <button type="submit" class="btn btn-primary">
+                        ✓ Approve Fix
+                    </button>
+                </form>
+
+                <!-- Request Changes -->
+                <form method="POST"
+                      action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="target_status"
+                           value="in_progress">
+
+                    <input type="hidden"
+                           name="notes"
+                           value="QA verification failed. Changes requested.">
+
+                    <button type="submit" class="btn btn-secondary">
+                        Request Changes
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        {% else %}
+
+        <p class="text-muted">
+            Waiting for the reporter or administrator to complete QA verification.
+        </p>
+
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
+
+{% include 'components/issue_timeline.html' %}
     </div>
 
     <!-- Issue Sidebar -->
