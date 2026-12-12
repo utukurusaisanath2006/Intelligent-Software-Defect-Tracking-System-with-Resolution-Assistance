@@ -14,28 +14,64 @@
     <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.total_reported }}</div>
         <div class="stat-label">Total Reported</div>
+        <small class="text-muted">All issues submitted by you</small>
     </div>
+
     <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.open_reported }}</div>
         <div class="stat-label">Open Issues</div>
+        <small class="text-muted">Issues currently in open statuses</small>
     </div>
+
     <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.in_progress }}</div>
         <div class="stat-label">In Progress</div>
+        <small class="text-muted">Being actively worked on</small>
     </div>
+
     <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ stats.awaiting_verification }}</div>
         <div class="stat-label">Awaiting Verification</div>
+        <small class="text-muted">Issues waiting for your QA review</small>
     </div>
+
     <div class="stat-card tilt-card" data-tilt>
-        <div class="stat-value">{{ stats.recently_resolved }}</div>
-        <div class="stat-label">Recently Resolved</div>
+        <div class="stat-value">{{ stats.resolved_issues }}</div>
+        <div class="stat-label">Resolved Issues</div>
+        <small class="text-muted">Resolved and closed issues</small>
     </div>
 </div>
 
 <div class="content-grid">
     <div class="content-section">
-        <h2 class="section-title">Recent Issues</h2>
+        <div class="section-header">
+            <div>
+                <h2 class="section-title">Recent Issues</h2>
+                <small class="text-muted">
+                    Your 10 latest reported issues across all statuses.
+                </small>
+            </div>
+        </div>
+        <p id="reporterFilterEmpty" class="text-muted" hidden>
+            No issues match your search or selected status.
+        </p>
+
+        <div class="reporter-issue-filters">
+            <input type="text" id="reporterIssuesSearch" class="form-control" placeholder="Search by issue key or title...">
+            <select id="reporterStatusFilter" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="reported">Reported</option>
+                <option value="triaging">Triaging</option>
+                <option value="assigned">Assigned</option>
+                <option value="in_progress">In Progress</option>
+                <option value="code_review">Code Review</option>
+                <option value="qa_verification">QA Verification</option>
+                <option value="resolved">Resolved</option>
+                <option value="closed">Closed</option>
+                <option value="reopened">Reopened</option>
+            </select>
+        </div>
+
         {% if recent_issues %}
         <div class="table-responsive">
             <table class="table table-hover">
@@ -51,7 +87,7 @@
                 </thead>
                 <tbody>
                     {% for issue in recent_issues %}
-                    <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
+                    <tr class="cursor-pointer reporter-issue-row" data-status="{{ issue.status | lower }}" data-search="{{ (issue.issue_key ~ ' ' ~ issue.title)|lower }}" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
                         <td><span class="mono">{{ issue.issue_key }}</span></td>
                         <td>{{ issue.title|truncate(60) }}</td>
                         <td>{{ issue.project.name }}</td>
@@ -79,7 +115,7 @@
                 <thead><tr><th>Key</th><th>Title</th><th>Assignee</th></tr></thead>
                 <tbody>
                     {% for issue in awaiting_verification %}
-                    <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
+                    <tr class="cursor-pointer reporter-issue-row" data-status="{{ issue.status }}" data-search="{{ (issue.issue_key ~ ' ' ~ issue.title)|lower }}" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
                         <td><span class="mono">{{ issue.issue_key }}</span></td>
                         <td>{{ issue.title|truncate(50) }}</td>
                         <td>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</td>
@@ -112,4 +148,8 @@
     </div>
 </div>
 {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/reporter_dashboard.js') }}?v=1"></script>
 {% endblock %}
