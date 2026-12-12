@@ -526,6 +526,29 @@ def get_chart_data(chart_type):
             **scope
         )
 
+    elif chart_type == 'lifecycle':
+
+        raw_days = request.args.get('days', '30')
+
+        try:
+            days = int(raw_days)
+        except (TypeError, ValueError):
+            return jsonify({
+                'success': False,
+                'error': 'days must be an integer'
+            }), 400
+
+        if not 1 <= days <= 365:
+            return jsonify({
+                'success': False,
+                'error': 'days must be between 1 and 365'
+            }), 400
+
+        data = AnalyticsService.get_issue_lifecycle_over_time(
+            days=days,
+            **scope
+        )
+
     else:
 
         return jsonify({

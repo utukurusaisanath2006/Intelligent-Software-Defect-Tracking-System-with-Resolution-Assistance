@@ -174,6 +174,60 @@ def test_analytics_invalid_timeline_range(client, sample_data):
 
     assert payload['success'] is False
 
+def test_analytics_lifecycle_chart(client, sample_data):
+    """Lifecycle chart should return daily reported and resolved counts."""
+
+    login(client, 'admin@test.dev')
+
+    response = client.get(
+        '/api/v1/analytics/charts/lifecycle?days=30'
+    )
+
+    assert response.status_code == 200
+
+    payload = response.get_json()
+
+    assert payload['success'] is True
+
+    data = payload['data']
+
+    assert 'labels' in data
+    assert 'reported_values' in data
+    assert 'resolved_values' in data
+
+    assert len(data['labels']) == 30
+    assert len(data['reported_values']) == 30
+    assert len(data['resolved_values']) == 30
+
+
+def test_analytics_lifecycle_invalid_range(client, sample_data):
+    """Lifecycle chart must reject invalid date ranges."""
+
+    login(client, 'admin@test.dev')
+
+    for days in ['abc', '0', '366']:
+        response = client.get(
+            f'/api/v1/analytics/charts/lifecycle?days={days}'
+        )
+
+        assert response.status_code == 400
+        assert response.get_json()['success'] is False
+
+
+def test_analytics_lifecycle_blocks_unauthorized_project(client, sample_data):
+    """Lifecycle chart must enforce project-level access."""
+
+    login(client, 'dev@test.dev')
+
+    restricted_project_id = sample_data['proj2'].id
+
+    response = client.get(
+        '/api/v1/analytics/charts/lifecycle'
+        f'?project_id={restricted_project_id}'
+    )
+
+    assert response.status_code == 403
+
 
 def test_analytics_unauthenticated_access(client):
     """Unauthenticated requests must not access analytics."""

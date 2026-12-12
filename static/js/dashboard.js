@@ -138,7 +138,7 @@
       if (this.type === 'doughnut') {
         this._renderDoughnut(width, height, labels, values, dataset.backgroundColor);
       } else if (this.type === 'line') {
-        this._renderLine(width, height, labels, values);
+        this._renderLine(width,height,labels,this.data.datasets || []);
       } else if (this.type === 'bar') {
         if (this.options && this.options.indexAxis === 'y') {
           this._renderHorizontalBar(width, height, labels, values);
@@ -366,25 +366,42 @@
       }
     }
 
-    _renderLine(w, h, labels, values) {
+    _renderLine(w, h, labels, datasets) {
       const ctx = this.ctx;
-      const padTop = 20;
-      const padBottom = 30;
-      const padLeft = 32;
+      const padTop = 30;
+      const padBottom = 32;
+      const padLeft = 36;
       const padRight = 16;
       const cw = w - padLeft - padRight;
       const ch = h - padTop - padBottom;
 
-      const numValues = values.map((v) => Number(v) || 0);
-      const maxVal = Math.max(...numValues, 1);
+      if (!Array.isArray(datasets) || !datasets.length) {
+        this._renderEmpty(w, h, 'No chart data available');
+        return;
+      }
+
+      const series = datasets.map((dataset, index) => ({
+        label: dataset.label || `Series ${index + 1}`,
+        values: (dataset.data || []).map(value => Number(value) || 0),
+        color: typeof dataset.borderColor === 'string'
+          ? dataset.borderColor
+          : (index === 0 ? PALETTE.teal : PALETTE.statusResolved)
+      }));
+
+      const maxVal = Math.max(
+        ...series.flatMap(item => item.values),
+        1
+      );
       const niceMax = Math.ceil(maxVal * 1.3) || 4;
 
-      // Horizontal Grid Lines
+      // Horizontal grid lines and Y-axis labels
       const steps = 4;
       ctx.strokeStyle = PALETTE.lineSoft;
       ctx.lineWidth = 1;
+
       for (let s = 0; s <= steps; s++) {
         const gy = padTop + ch - (s / steps) * ch;
+
         ctx.beginPath();
         ctx.moveTo(padLeft, gy);
         ctx.lineTo(padLeft + cw, gy);
@@ -394,77 +411,73 @@
         ctx.fillStyle = PALETTE.muted;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.fillText(Math.round((s / steps) * niceMax), padLeft - 6, gy);
+        ctx.fillText(
+          Math.round((s / steps) * niceMax),
+          padLeft - 6,
+          gy
+        );
       }
 
-      // Compute Points
-      const n = values.length;
-      const points = [];
-      for (let i = 0; i < n; i++) {
-        const px = padLeft + (i / Math.max(1, n - 1)) * cw;
-        const py = padTop + ch - (numValues[i] / niceMax) * ch;
-        points.push({ x: px, y: py, val: numValues[i], label: labels[i] });
-      }
+      // Render each dataset as a separate line
+      series.forEach(item => {
+        const points = item.values.map((value, index) => ({
+          x: padLeft +
+            (index / Math.max(1, labels.length - 1)) * cw,
+          y: padTop + ch - (value / niceMax) * ch,
+          val: value
+        }));
 
-      if (!points.length) return;
+        if (!points.length) return;
 
-      // Area Fill
-      const grad = ctx.createLinearGradient(0, padTop, 0, padTop + ch);
-      grad.addColorStop(0, 'rgba(11, 48, 72, 0.18)');
-      grad.addColorStop(1, 'rgba(11, 48, 72, 0.01)');
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
 
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, padTop + ch);
-      for (let i = 0; i < points.length; i++) {
-        ctx.lineTo(points[i].x, points[i].y);
-      }
-      ctx.lineTo(points[points.length - 1].x, padTop + ch);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // Stroke Line
-      ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(points[i].x, points[i].y);
-      }
-      ctx.strokeStyle = PALETTE.teal;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // Data Points
-      for (let i = 0; i < points.length; i++) {
-        const pt = points[i];
-        if (pt.val > 0) {
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = PALETTE.teal;
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = PALETTE.lime;
-          ctx.fill();
-
-          ctx.font = '600 10px "Inter", "Helvetica Neue", sans-serif';
-          ctx.fillStyle = PALETTE.teal;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          ctx.fillText(pt.val, pt.x, pt.y - 6);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
         }
-      }
 
-      // X Axis Date Labels (every ~5 intervals)
-      const step = Math.max(1, Math.floor(n / 5));
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        points.forEach(point => {
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = item.color;
+          ctx.fill();
+        });
+      });
+
+      // X-axis date labels
+      const labelStep = Math.max(1, Math.floor(labels.length / 5));
+
       ctx.font = '10px "Inter", "Helvetica Neue", sans-serif';
       ctx.fillStyle = PALETTE.muted;
       ctx.textBaseline = 'top';
-      for (let i = 0; i < n; i += step) {
-        const pt = points[i];
-        ctx.textAlign = i === 0 ? 'left' : (i + step >= n ? 'right' : 'center');
-        ctx.fillText(pt.label, pt.x, padTop + ch + 8);
+
+      for (let i = 0; i < labels.length; i += labelStep) {
+        const px = padLeft +
+          (i / Math.max(1, labels.length - 1)) * cw;
+
+        ctx.textAlign = i === 0 ? 'left' : 'center';
+        ctx.fillText(labels[i], px, padTop + ch + 8);
       }
+
+      // Legend
+      let legendX = padLeft;
+      ctx.font = '10px "Inter", "Helvetica Neue", sans-serif';
+      ctx.textBaseline = 'middle';
+
+      series.forEach(item => {
+        ctx.fillStyle = item.color;
+        ctx.fillRect(legendX, 10, 9, 9);
+
+        ctx.fillStyle = PALETTE.muted;
+        ctx.textAlign = 'left';
+        ctx.fillText(item.label, legendX + 14, 14);
+
+        legendX += ctx.measureText(item.label).width + 28;
+      });
     }
   }
 
@@ -660,6 +673,83 @@
             scales: {
               y: { beginAtZero: true, ticks: { precision: 0, color: PALETTE.muted }, grid: { color: PALETTE.line } },
               x: { grid: { display: false }, ticks: { maxTicksLimit: 10, color: PALETTE.muted } },
+            },
+          },
+        });
+      }
+    }
+
+    // 5. Issue Lifecycle - Reported vs Resolved
+    const lifecycleCanvas = document.getElementById('lifecycleChart');
+
+    if (lifecycleCanvas) {
+      const data = await fetchChartData('lifecycle');
+
+      if (
+        !data.labels ||
+        !data.labels.length ||
+        !data.reported_values ||
+        !data.resolved_values
+      ) {
+        renderEmptyChart(
+          lifecycleCanvas,
+          'No issue lifecycle data recorded.'
+        );
+      } else {
+        instantiateChart(lifecycleCanvas, {
+          type: 'line',
+          data: {
+            labels: data.labels.map(date => date.slice(5)),
+            datasets: [
+              {
+                label: 'Reported Issues',
+                data: data.reported_values,
+                borderColor: PALETTE.teal,
+                pointBackgroundColor: PALETTE.teal,
+                fill: false,
+                tension: 0.2,
+                pointRadius: 3,
+              },
+              {
+                label: 'Resolved Issues',
+                data: data.resolved_values,
+                borderColor: PALETTE.statusResolved,
+                pointBackgroundColor: PALETTE.statusResolved,
+                fill: false,
+                tension: 0.2,
+                pointRadius: 3,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                position: 'bottom',
+              },
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0,
+                  color: PALETTE.muted,
+                },
+                grid: {
+                  color: PALETTE.line,
+                },
+              },
+              x: {
+                grid: {
+                  display: false,
+                },
+                ticks: {
+                  maxTicksLimit: 10,
+                  color: PALETTE.muted,
+                },
+              },
             },
           },
         });
