@@ -15,7 +15,9 @@ IntelliTrack is a Flask defect tracker where reporters describe a bug in plain w
 - **Hand-over control**: developers request transfers to each other; admins can force-assign and lock work to a developer.
 - **Role-specific workspaces & profiles**: dedicated Developer Dashboard (`/developer/dashboard`) with filterable queue, priority queue, SLA aging alerts, and unassigned issues; User Profile page (`/profile/`) to manage personal details, passwords, 2FA, and notification preferences.
 - **Collaboration & Sprint Kanban**: drag-and-drop Sprint Kanban board, `@username` mentions in comments, and CSV bulk issue import with auto-classification.
-- **ML feedback tracking**: records ML vs. human severity agreement rate in `/admin/analytics`.
+- **Advanced dashboard analytics**: Admin analytics dashboard with KPI cards, issue status and severity distribution, category breakdown, issue trends, and project/developer performance insights.
+- **Issue lifecycle visualization**: Compares daily reported and resolved issues over a selectable date range, helping administrators understand issue inflow and resolution trends.
+- **ML feedback tracking**: Records the ML vs. human severity agreement rate in `/admin/analytics`.
 
 Roles: **Admin** (users, projects, analytics, force-assign), **Developer** (work queue, risk analysis, investigation notes, transfers), **Reporter / QA** (report issues, verify fixes).
 
