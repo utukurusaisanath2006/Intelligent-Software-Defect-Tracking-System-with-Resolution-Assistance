@@ -1,6 +1,6 @@
-IntelliTrack – Issue Activity Timeline API Documentation
+# IntelliTrack – Issue Activity Timeline API Documentation
 
-1. Overview
+## 1. Overview
 
 The IntelliTrack Issue Activity Timeline API provides a unified chronological history of an issue by combining activity records and comments.
 
@@ -16,9 +16,9 @@ Authenticated users only.
 Authorization:
 Users can access timeline information only for issues belonging to projects they are authorized to access.
 
-2. Issue Activity Timeline
+## 2. Issue Activity Timeline
 
-GET /issues/{key}/timeline
+### GET /issues/{key}/timeline
 
 Returns a unified chronological timeline containing issue activities and comments.
 
@@ -34,7 +34,7 @@ Optional Parameters:
 
 - limit: Maximum number of timeline records to retrieve, subject to API validation.
 
-3. Timeline Response
+## 3. Timeline Response
 
 Successful response:
 
@@ -67,7 +67,7 @@ Successful response:
 
 Note: This is a representative example based on the observed application response. Actual records, timestamps and counts depend on the database.
 
-4. Timeline Entry Details
+## 4. Timeline Entry Details
 
 The unified timeline supports the following information:
 
@@ -82,13 +82,13 @@ The unified timeline supports the following information:
 - old_value: Previous value, when applicable.
 - new_value: Updated value, when applicable.
 
-5. Chronological Ordering
+## 5. Chronological Ordering
 
 Timeline entries are combined and arranged chronologically.
 
 This allows the frontend to display issue activities and comments in a single history view.
 
-6. Error Responses
+## 6. Error Responses
 
 400 – Invalid request parameters or limit.
 
@@ -100,7 +100,7 @@ This allows the frontend to display issue activities and comments in a single hi
 
 500 – Internal server error.
 
-7. Security
+## 7. Security
 
 - Authentication is required.
 - Project-level authorization is enforced.
@@ -108,7 +108,7 @@ This allows the frontend to display issue activities and comments in a single hi
 - Issue lookup is performed using the issue key.
 - Timeline limit validation is supported.
 
-8. Browser Testing
+## 8. Browser Testing
 
 Local application URL:
 
@@ -136,11 +136,11 @@ http://127.0.0.1:5000/api/v1/issues/ECOM-8/timeline
 
 Note: The application must be running locally, and each browser must have an authenticated session. Browser-specific verification must be performed before marking it as tested.
 
-9. Automated Testing
+## 9. Automated Testing
 
 Test file:
 
-tests/test_api.py
+### tests/test_api.py
 
 Command:
 
@@ -166,6 +166,6 @@ Result:
 
 No whitespace errors reported.
 
-10. API Rate Limiting
+## 10. API Rate Limiting
 
 The API uses the existing API blueprint rate-limiting configuration.
