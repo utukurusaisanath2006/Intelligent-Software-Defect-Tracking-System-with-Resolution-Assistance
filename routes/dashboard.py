@@ -38,44 +38,81 @@ def developer_dashboard():
 
 def reporter_dashboard():
     """Reporter and QA focused workspace."""
-    # Issues reported by current user
+
+    # Base query: issues reported by the current user
     reported_query = Issue.query.filter_by(reporter_id=current_user.id)
 
+    # 1. Dashboard statistics – use database COUNT queries
     total_reported = reported_query.count()
-    open_reported = reported_query.filter(Issue.status.in_(Issue.OPEN_STATUSES)).order_by(Issue.created_at.desc()).all()
-    in_progress = reported_query.filter(Issue.status.in_([Issue.STATUS_IN_PROGRESS, Issue.STATUS_CODE_REVIEW])).all()
-    awaiting_verification = reported_query.filter(Issue.status == Issue.STATUS_QA_VERIFICATION).all()
-    recently_resolved = reported_query.filter(
-        Issue.status.in_([Issue.STATUS_RESOLVED, Issue.STATUS_CLOSED])
-    ).order_by(Issue.resolved_at.desc()).limit(5).all()
 
-    # Accessible projects
+    open_count = reported_query.filter(
+        Issue.status.in_(Issue.OPEN_STATUSES)
+    ).count()
+
+    in_progress_count = reported_query.filter(
+        Issue.status.in_([
+            Issue.STATUS_IN_PROGRESS,
+            Issue.STATUS_CODE_REVIEW
+        ])
+    ).count()
+
+    awaiting_verification_count = reported_query.filter(
+        Issue.status == Issue.STATUS_QA_VERIFICATION
+    ).count()
+
+    resolved_count = reported_query.filter(
+        Issue.status.in_([
+            Issue.STATUS_RESOLVED,
+            Issue.STATUS_CLOSED
+        ])
+    ).count()
+
+    # 2. Latest 10 reported issues – all statuses included
+    recent_issues = reported_query.order_by(
+        Issue.created_at.desc()
+    ).limit(10).all()
+
+    # 3. Issues awaiting reporter verification
+    awaiting_verification = reported_query.filter(
+        Issue.status == Issue.STATUS_QA_VERIFICATION
+    ).order_by(Issue.updated_at.desc()).all()
+
+    # 4. Accessible active projects
     if current_user.is_admin:
-        projects = Project.query.filter_by(status=Project.STATUS_ACTIVE).all()
+        projects = Project.query.filter_by(
+            status=Project.STATUS_ACTIVE
+        ).all()
     else:
         projects = Project.query.join(ProjectMembership).filter(
             ProjectMembership.user_id == current_user.id,
             Project.status == Project.STATUS_ACTIVE
         ).all()
 
-    # Recent activity on user's reported issues
-    reported_issue_ids = [i.id for i in reported_query.all()]
-    recent_activities = Activity.query.filter(
-        Activity.issue_id.in_(reported_issue_ids) if reported_issue_ids else False
-    ).order_by(Activity.created_at.desc()).limit(10).all()
+    # 5. Recent activity on user's reported issues
+    reported_issue_ids = [
+        issue.id for issue in reported_query.with_entities(Issue.id).all()
+    ]
 
+    recent_activities = Activity.query.filter(
+        Activity.issue_id.in_(reported_issue_ids)
+        if reported_issue_ids else False
+    ).order_by(
+        Activity.created_at.desc()
+    ).limit(10).all()
+
+    # 6. Dashboard statistics
     stats = {
         'total_reported': total_reported,
-        'open_reported': len(open_reported),
-        'in_progress': len(in_progress),
-        'awaiting_verification': len(awaiting_verification),
-        'recently_resolved': len(recently_resolved),
+        'open_reported': open_count,
+        'in_progress': in_progress_count,
+        'awaiting_verification': awaiting_verification_count,
+        'resolved_issues': resolved_count,
     }
 
     return render_template(
         'dashboards/reporter.html',
         stats=stats,
-        recent_issues=open_reported[:10],
+        recent_issues=recent_issues,
         awaiting_verification=awaiting_verification,
         projects=projects,
         recent_activities=recent_activities,
