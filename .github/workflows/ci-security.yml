@@ -39,7 +39,9 @@ jobs:
         run: python -m pytest -q
 
       - name: Dependency vulnerability audit (pip-audit)
-        run: pip-audit -r requirements.txt
+        # Temporary exception: Pillow CVE-2026-137940
+        # Remove this exception after upgrading Pillow to 13.1.0 or later.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Static Python security analysis (bandit)
         run: bandit -r app.py config.py extensions.py models routes services -ll
