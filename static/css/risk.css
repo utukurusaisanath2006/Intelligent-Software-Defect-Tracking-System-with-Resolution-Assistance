@@ -79,7 +79,7 @@
   height: 100%;
   width: var(--w);
   border-radius: 99px;
-  background: var(--surface-teal);
+  background: var(--accent-primary);
   transition: width .9s cubic-bezier(.2, .8, .2, 1);
 }
 .risk-bar-fill.sev-critical { background: var(--status-critical); }

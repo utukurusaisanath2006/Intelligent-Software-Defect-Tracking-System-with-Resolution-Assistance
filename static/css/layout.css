@@ -375,7 +375,7 @@ a:hover {
 }
 
 .auth-logo svg {
-  color: var(--surface-teal);
+  color: var(--accent-primary);
 }
 
 .auth-title {

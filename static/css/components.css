@@ -523,8 +523,8 @@
 .search-input:focus {
   outline: none;
   width: 300px;
-  border-color: var(--surface-teal);
-  box-shadow: 0 0 0 2px rgba(185, 241, 47, 0.45);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
   background-color: var(--surface);
 }
 
@@ -699,8 +699,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--surface-teal);
-  color: #FFFFFF;
+  background-color: var(--accent-primary);
+  color: var(--accent-fg);
   font-family: var(--font-mono);
   font-weight: 600;
   border-radius: var(--radius-sm);
@@ -722,7 +722,7 @@
 }
 
 .issue-key-lg {
-  color: var(--surface-teal);
+  color: var(--accent-primary);
   font-weight: 700;
 }
 
@@ -898,7 +898,7 @@
   padding: 12px 14px;
   background-color: var(--paper);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--surface-teal);
+  border-left: 3px solid var(--accent-primary);
   border-radius: var(--radius-sm);
 }
 
@@ -932,7 +932,7 @@
 }
 
 .similar-issue-item:hover {
-  border-color: var(--surface-teal);
+  border-color: var(--accent-primary);
 }
 
 .similar-issue-top {
@@ -954,7 +954,7 @@
 }
 
 .similar-issue-link .mono {
-  color: var(--surface-teal);
+  color: var(--accent-primary);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -968,8 +968,8 @@
 
 .badge-match {
   background-color: var(--accent-soft);
-  color: var(--surface-teal);
-  border-color: rgba(11, 48, 72, 0.25);
+  color: var(--accent-primary);
+  border-color: var(--accent-border);
   font-family: var(--font-mono);
 }
 
@@ -1173,7 +1173,7 @@
 
 .progress-bar {
   height: 100%;
-  background-color: var(--surface-teal);
+  background-color: var(--accent-primary);
   transition: width var(--transition-normal);
 }
 
@@ -1240,7 +1240,7 @@
 .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .text-uppercase { text-transform: uppercase; }
 .progress-track-inline { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
-.progress-fill-primary { height: 100%; background: var(--surface-teal); }
+.progress-fill-primary { height: 100%; background: var(--accent-primary); }
 .flex-col-header { display: flex; flex-direction: column; }
 .dropdown-item-btn { width: 100%; text-align: left; background: none; border: none; cursor: pointer; }
 .code-block { display: block; padding: 10px; background: var(--surface-muted); border-radius: 6px; }

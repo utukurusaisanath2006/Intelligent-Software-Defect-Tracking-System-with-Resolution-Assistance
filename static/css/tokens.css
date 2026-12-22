@@ -97,7 +97,6 @@
   --line-teal: var(--border-color);
   --line-lime: var(--accent-primary);
   --accent: var(--accent-primary);
-  --accent-hover-legacy: var(--accent-hover);
   --neon-lime: var(--accent-primary);
   --neon-lime-hover: var(--accent-hover);
   --neon-lime-soft: var(--accent-soft);
