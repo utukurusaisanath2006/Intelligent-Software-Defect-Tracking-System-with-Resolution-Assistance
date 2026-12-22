@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}IntelliTrack{% endblock %}</title>
+    <meta name="description" content="IntelliTrack — Intelligent software defect tracking system with sprint planning, analytics, and ML-assisted resolution.">
+    <meta property="og:title" content="IntelliTrack — Intelligent Defect Tracking">
+    <meta property="og:description" content="Report, track, triage, and resolve software defects with ML-assisted resolution and dual-theme workflows.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <script nonce="{{ csp_nonce }}">
     (function () {
       try {
@@ -19,17 +24,22 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=9">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body class="auth-body">
     <header class="unauth-header">
 
         <a href="{{ url_for('dashboard.root') }}" class="unauth-brand">
-            <span class="brand-bug">🐞</span>
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="#0F6A4A"/>
+                <circle cx="16" cy="16" r="8.5" stroke="#ECF3F0" stroke-width="2.2"/>
+                <path d="M16 11.2V16.2L19.4 18.2" stroke="#ECF3F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="22.8" cy="9.2" r="2.6" fill="#4ADE80"/>
+            </svg>
             <span class="brand-name">Intelli<span>Track</span></span>
         </a>
     
@@ -82,6 +92,6 @@
 
         {% block content %}{% endblock %}
     </div>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=9"></script>
 </body>
 </html>

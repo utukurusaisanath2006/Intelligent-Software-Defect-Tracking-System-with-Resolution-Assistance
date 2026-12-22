@@ -579,5 +579,26 @@
         } catch (err) {}
       });
     });
+
+    // 13. Submit-Button Loading State (prevents double-submits on POST forms)
+    document.querySelectorAll('form').forEach((form) => {
+      form.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) return;
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        if (method !== 'POST') return;
+        const submitter = e.submitter || form.querySelector('button[type="submit"]');
+        if (submitter && !submitter.classList.contains('dropdown-item-btn')) {
+          submitter.classList.add('is-loading');
+          submitter.setAttribute('aria-busy', 'true');
+        }
+      });
+    });
+
+    window.addEventListener('pageshow', () => {
+      document.querySelectorAll('.btn.is-loading').forEach((btn) => {
+        btn.classList.remove('is-loading');
+        btn.removeAttribute('aria-busy');
+      });
+    });
   });
 })();

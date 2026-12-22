@@ -387,3 +387,55 @@ body.about-page {
         padding: 0 10px;
     }
 }
+
+/* Public Footer */
+.public-footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    padding: 22px 25px;
+}
+
+.public-footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.public-footer-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.public-footer-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.public-footer-links a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+.public-footer-links a:hover {
+    color: var(--accent-primary);
+}
+
+.public-footer-copy {
+    font-size: 12px;
+    color: var(--text-muted);
+}

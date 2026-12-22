@@ -3,7 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IntelliTrack | Bug Tracking System</title>
+    <title>IntelliTrack | Intelligent Defect Tracking</title>
+    <meta name="description" content="IntelliTrack — Intelligent software defect tracking system with sprint planning, analytics, and ML-assisted resolution.">
+    <meta property="og:title" content="IntelliTrack — Intelligent Defect Tracking">
+    <meta property="og:description" content="Report, track, triage, and resolve software defects with ML-assisted resolution and dual-theme workflows.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <script nonce="{{ csp_nonce }}">
     (function () {
       try {
@@ -19,10 +24,10 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=8">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=9">
 </head>
 
 <body class="landing-page">
@@ -31,7 +36,12 @@
     <header class="landing-header">
 
         <a href="#home" class="landing-brand">
-            <span class="brand-bug" aria-hidden="true">🐞</span>
+            <svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="#0F6A4A"/>
+                <circle cx="16" cy="16" r="8.5" stroke="#ECF3F0" stroke-width="2.2"/>
+                <path d="M16 11.2V16.2L19.4 18.2" stroke="#ECF3F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="22.8" cy="9.2" r="2.6" fill="#4ADE80"/>
+            </svg>
             <span class="brand-name">Intelli<span>Track</span></span>
         </a>
 
@@ -66,10 +76,14 @@
 
             <!-- LEFT CONTENT -->
             <div class="hero-content" id="about">
+                <div class="hero-eyebrow">
+                    <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+                    <span>ML-Assisted Defect Tracking</span>
+                </div>
                 <h1>Intelli<span>Track</span></h1>
                 <p>
-                    A simple bug tracking system to<br class="desktop-break">
-                    report, track and manage issues.
+                    A focused defect tracking platform to<br class="desktop-break">
+                    report, triage, and resolve issues with clarity.
                 </p>
                 <div class="hero-actions">
                     <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Get Started</a>
@@ -102,32 +116,42 @@
                 <!-- LEFT FEATURE TABS -->
                 <div class="feature-tabs">
                     <button type="button" class="feature-tab active" data-feature="workflow">
-                        <span class="feature-icon">◎</span>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span>
                         <span>Connect your entire workflow</span>
                     </button>
 
                     <button type="button" class="feature-tab" data-feature="coordination">
-                        <span class="feature-icon">ϟ</span>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </span>
                         <span>Coordinate teams with speed</span>
                     </button>
 
                     <button type="button" class="feature-tab" data-feature="rework">
-                        <span class="feature-icon">▱</span>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        </span>
                         <span>Eliminate rework</span>
                     </button>
 
                     <button type="button" class="feature-tab" data-feature="scaling">
-                        <span class="feature-icon">▥</span>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                        </span>
                         <span>Scale your success without limits</span>
                     </button>
                 </div>
 
                 <!-- RIGHT DESCRIPTION PANEL -->
-                <div class="feature-details tilt-card" data-tilt aria-live="polite">
+                <div class="feature-details tilt-card" data-tilt aria-live="polite" id="feature-panel">
 
                     <div class="feature-visual" id="feature-visual">
-                        <span class="visual-symbol">◎</span>
-                        <span class="visual-caption">One unified workflow</span>
+                        <span class="visual-symbol" id="visual-symbol" aria-hidden="true">
+                            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                        </span>
+                        <span class="visual-caption" id="visual-caption">One unified workflow</span>
                     </div>
 
                     <div class="feature-divider"></div>
@@ -150,22 +174,30 @@
             <!-- BOTTOM FEATURE HIGHLIGHTS -->
             <div class="feature-highlights">
                 <div class="highlight-item">
-                    <span class="hl-blue" aria-hidden="true">🐞</span>
+                    <span class="hl-blue" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.88 1.88"/><path d="M14.12 3.88L16 2"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>
+                    </span>
                     <p>Smart Bug Tracking</p>
                 </div>
 
                 <div class="highlight-item">
-                    <span class="hl-amber" aria-hidden="true">▱</span>
+                    <span class="hl-amber" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/></svg>
+                    </span>
                     <p>Sprint Management</p>
                 </div>
 
                 <div class="highlight-item">
-                    <span class="hl-green" aria-hidden="true">▥</span>
+                    <span class="hl-green" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    </span>
                     <p>Powerful Analytics</p>
                 </div>
 
                 <div class="highlight-item">
-                    <span class="hl-pine" aria-hidden="true">♧</span>
+                    <span class="hl-pine" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
                     <p>Team Collaboration</p>
                 </div>
             </div>
@@ -174,8 +206,29 @@
 
     </main>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
-    <script src="{{ url_for('static', filename='js/landing.js') }}?v=2"></script>
+    <!-- MINIMAL PUBLIC FOOTER -->
+    <footer class="public-footer">
+        <div class="public-footer-inner">
+            <a href="#home" class="public-footer-brand">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#0F6A4A"/>
+                    <circle cx="16" cy="16" r="8.5" stroke="#ECF3F0" stroke-width="2.2"/>
+                    <path d="M16 11.2V16.2L19.4 18.2" stroke="#ECF3F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="22.8" cy="9.2" r="2.6" fill="#4ADE80"/>
+                </svg>
+                <span>IntelliTrack</span>
+            </a>
+            <div class="public-footer-links">
+                <a href="{{ url_for('dashboard.root') }}">Home</a>
+                <a href="{{ url_for('dashboard.about') }}">About Us</a>
+                <a href="{{ url_for('auth.login') }}">Login</a>
+            </div>
+            <span class="public-footer-copy">Intelligent Software Defect Tracking System</span>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=9"></script>
+    <script src="{{ url_for('static', filename='js/landing.js') }}?v=3"></script>
 
 </body>
 </html>
