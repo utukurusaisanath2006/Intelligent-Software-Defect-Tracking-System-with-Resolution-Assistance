@@ -425,6 +425,28 @@ a:hover {
   color: var(--accent-primary);
 }
 
+.unauth-brand .brand-name span {
+  color: var(--accent-primary);
+}
+
+.unauth-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.unauth-nav-link {
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: color var(--transition-fast);
+}
+
+.unauth-nav-link:hover {
+  color: var(--accent-primary);
+}
+
 .auth-footer a {
   color: var(--accent-primary);
   font-weight: 600;
@@ -1122,7 +1144,7 @@ a:hover {
   gap: 5px;
   height: 20px;
   padding: 0 8px;
-  background: #f0edff;
+  background: var(--bg-subtle);
   border-radius: 6px 6px 0 0;
 }
 

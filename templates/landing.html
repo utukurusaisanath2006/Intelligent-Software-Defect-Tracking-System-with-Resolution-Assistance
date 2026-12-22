@@ -3,14 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>IntelliTrack | Bug Tracking System</title>
-
+    <script nonce="{{ csp_nonce }}">
+    (function () {
+      try {
+        var saved = localStorage.getItem('intellitrack-theme');
+        var theme = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/landing.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=8">
 </head>
 
 <body class="landing-page">
@@ -19,22 +31,33 @@
     <header class="landing-header">
 
         <a href="#home" class="landing-brand">
-            <span class="brand-bug">🐞</span>
+            <span class="brand-bug" aria-hidden="true">🐞</span>
             <span class="brand-name">Intelli<span>Track</span></span>
         </a>
 
         <nav class="landing-nav">
-            <a href="{{ url_for('dashboard.root') }}" class="nav-link active"> Home </a>
-            <a href="{{ url_for('dashboard.about') }}"class="nav-link"> About Us </a>
+            <a href="{{ url_for('dashboard.root') }}" class="nav-link active">Home</a>
+            <a href="{{ url_for('dashboard.about') }}" class="nav-link">About Us</a>
 
-            <a href="{{ url_for('auth.login') }}" class="login-button">
-                <span class="login-icon">👤</span>
-                Login
+            <button type="button" class="theme-toggle-pill" id="theme-toggle" aria-label="Toggle color theme">
+                <span class="theme-icon-sun" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </span>
+                <span class="theme-icon-moon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </span>
+                <span id="themeToggleLabel">Theme</span>
+            </button>
+
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary login-button">
+                <span class="login-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <span>Login</span>
             </a>
         </nav>
 
     </header>
-
 
     <!-- HERO SECTION -->
     <main>
@@ -43,27 +66,25 @@
 
             <!-- LEFT CONTENT -->
             <div class="hero-content" id="about">
-
-                <h1>
-                    Intelli<span>Track</span>
-                </h1>
-
+                <h1>Intelli<span>Track</span></h1>
                 <p>
                     A simple bug tracking system to<br class="desktop-break">
                     report, track and manage issues.
                 </p>
-
+                <div class="hero-actions">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Get Started</a>
+                    <a href="{{ url_for('dashboard.about') }}" class="btn btn-secondary">How It Works</a>
+                </div>
             </div>
-
 
             <!-- RIGHT ILLUSTRATION -->
             <div class="hero-illustration">
-
-                <img
-                    src="{{ url_for('static', filename='images/landing-illustration.jpg') }}"
-                    alt="Person managing software bugs using an illustrated checklist"
-                >
-
+                <div class="hero-illustration-frame tilt-card" data-tilt>
+                    <img
+                        src="{{ url_for('static', filename='images/landing-illustration.jpg') }}"
+                        alt="Person managing software bugs using an illustrated checklist"
+                    >
+                </div>
             </div>
 
         </section>
@@ -71,62 +92,48 @@
         <!-- WHY INTELLITRACK SECTION -->
         <section class="why-intellitrack" id="why-intellitrack">
 
-            <!-- SECTION HEADING -->
             <div class="why-heading">
                 <span class="section-label">WHY INTELLITRACK?</span>
                 <h2>Redefine the way you collaborate.</h2>
             </div>
 
-            <!-- FEATURE SHOWCASE -->
             <div class="feature-showcase">
 
                 <!-- LEFT FEATURE TABS -->
                 <div class="feature-tabs">
-
-                    <button class="feature-tab active"
-                            data-feature="workflow">
+                    <button type="button" class="feature-tab active" data-feature="workflow">
                         <span class="feature-icon">◎</span>
                         <span>Connect your entire workflow</span>
                     </button>
 
-                    <button class="feature-tab"
-                            data-feature="coordination">
+                    <button type="button" class="feature-tab" data-feature="coordination">
                         <span class="feature-icon">ϟ</span>
                         <span>Coordinate teams with speed</span>
                     </button>
 
-                    <button class="feature-tab"
-                            data-feature="rework">
+                    <button type="button" class="feature-tab" data-feature="rework">
                         <span class="feature-icon">▱</span>
                         <span>Eliminate rework</span>
                     </button>
 
-                    <button class="feature-tab"
-                            data-feature="scaling">
+                    <button type="button" class="feature-tab" data-feature="scaling">
                         <span class="feature-icon">▥</span>
                         <span>Scale your success without limits</span>
                     </button>
-
                 </div>
 
                 <!-- RIGHT DESCRIPTION PANEL -->
-                <div class="feature-details" aria-live="polite">
+                <div class="feature-details tilt-card" data-tilt aria-live="polite">
 
                     <div class="feature-visual" id="feature-visual">
                         <span class="visual-symbol">◎</span>
-                        <span class="visual-caption">
-                            One unified workflow
-                        </span>
+                        <span class="visual-caption">One unified workflow</span>
                     </div>
 
                     <div class="feature-divider"></div>
 
                     <div class="feature-description">
-
-                        <h3 id="feature-title">
-                            Connect your entire workflow
-                        </h3>
-
+                        <h3 id="feature-title">Connect your entire workflow</h3>
                         <p id="feature-text">
                             Stop juggling disparate tools and spreadsheets.
                             IntelliTrack brings your defect tracking, sprints,
@@ -134,7 +141,6 @@
                             keeping all project data, communication, and
                             progress in one place.
                         </p>
-
                     </div>
 
                 </div>
@@ -143,34 +149,33 @@
 
             <!-- BOTTOM FEATURE HIGHLIGHTS -->
             <div class="feature-highlights">
-
                 <div class="highlight-item">
-                    <span>🐞</span>
+                    <span class="hl-blue" aria-hidden="true">🐞</span>
                     <p>Smart Bug Tracking</p>
                 </div>
 
                 <div class="highlight-item">
-                    <span>▱</span>
+                    <span class="hl-amber" aria-hidden="true">▱</span>
                     <p>Sprint Management</p>
                 </div>
 
                 <div class="highlight-item">
-                    <span>▥</span>
+                    <span class="hl-green" aria-hidden="true">▥</span>
                     <p>Powerful Analytics</p>
                 </div>
 
                 <div class="highlight-item">
-                    <span>♧</span>
+                    <span class="hl-pine" aria-hidden="true">♧</span>
                     <p>Team Collaboration</p>
                 </div>
-
             </div>
 
         </section>
 
     </main>
 
-    <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='js/landing.js') }}?v=2"></script>
 
 </body>
 </html>
