@@ -150,3 +150,67 @@ def test_user_notification_preference_respected(app, sample_data):
         assert success is True
         assert 'User preference disabled' in msg
         assert len(EmailService.outbox) == 0
+
+def test_admins_notified_when_issue_needs_assignment(app, sample_data):
+    """Active admins other than the actor receive manual-assignment notifications."""
+    admin = sample_data['admin']
+    reporter = sample_data['reporter']
+    issue = sample_data['issue1']
+
+    NotificationService.notify_admins_issue_needs_assignment(
+        issue, actor=reporter
+    )
+
+    notifications = Notification.query.filter_by(
+        user_id=admin.id,
+        issue_id=issue.id
+    ).all()
+
+    assert len(notifications) == 1
+    assert 'requires manual assignment' in notifications[0].message
+    assert issue.issue_key in notifications[0].message
+
+
+def test_issue_creator_admin_is_not_notified(app, sample_data):
+    """An admin who created the issue does not receive their own notification."""
+    admin = sample_data['admin']
+    issue = sample_data['issue_sec']
+
+    NotificationService.notify_admins_issue_needs_assignment(
+        issue, actor=admin
+    )
+
+    notifications = Notification.query.filter_by(
+        user_id=admin.id,
+        issue_id=issue.id
+    ).all()
+
+    assert len(notifications) == 0
+
+def test_inactive_admin_is_not_notified(app, sample_data):
+    """Inactive admins should not receive manual-assignment notifications."""
+    inactive_admin = User(
+        username='inactive_admin',
+        email='inactive_admin@test.dev',
+        password_hash='test_hash',
+        first_name='Inactive',
+        last_name='Admin',
+        role=User.ROLE_ADMIN,
+        is_active=False
+    )
+    db.session.add(inactive_admin)
+    db.session.commit()
+
+    issue = sample_data['issue1']
+    reporter = sample_data['reporter']
+
+    NotificationService.notify_admins_issue_needs_assignment(
+        issue, actor=reporter
+    )
+
+    notification = Notification.query.filter_by(
+        user_id=inactive_admin.id,
+        issue_id=issue.id
+    ).first()
+
+    assert notification is None

@@ -72,6 +72,33 @@ class NotificationService:
         db.session.commit()
 
     @classmethod
+    def notify_admins_issue_needs_assignment(cls, issue, actor):
+        """Notify active admins when an issue requires manual assignment."""
+
+        admins = User.query.filter_by(
+            role=User.ROLE_ADMIN,
+            is_active=True
+        ).all()
+
+        for admin in admins:
+            # Do not notify the admin who created the issue.
+            if admin.id == actor.id:
+                continue
+
+            cls.create_notification(
+                user_id=admin.id,
+                issue_id=issue.id,
+                n_type=Notification.TYPE_INFO,
+                message=(
+                    f"Issue {issue.issue_key} requires manual assignment. "
+                    f"Severity: {issue.severity.title()}. "
+                    f"Title: {issue.title[:60]}"
+                )
+            )
+
+        db.session.commit()
+
+    @classmethod
     def notify_issue_assigned(cls, issue, assignee, actor):
         """Notify assignee when assigned to an issue."""
         if assignee.id != actor.id and getattr(assignee, 'notify_assigned', True):

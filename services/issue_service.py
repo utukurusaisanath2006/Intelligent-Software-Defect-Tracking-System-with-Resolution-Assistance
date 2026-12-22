@@ -161,7 +161,8 @@ class IssueService:
 
     @staticmethod
     def assign_issue(issue, assignee, actor, details=None):
-        """Assign or reassign an issue. ``details`` overrides the activity text (e.g. auto-assignment)."""
+        """Assign or reassign an issue and notify relevant users."""
+
         old_assignee_name = issue.assignee.full_name if issue.assignee else 'Unassigned'
         new_assignee_name = assignee.full_name if assignee else 'Unassigned'
 
@@ -169,7 +170,7 @@ class IssueService:
         issue.assignee_id = assignee.id if assignee else None
         issue.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
-        # If newly assigned and still in reported/triaging, move to assigned
+        # If newly assigned and still in reported/triaging, move to assigned.
         if assignee and issue.status in ['reported', 'triaging']:
             issue.status = 'assigned'
 
@@ -185,10 +186,34 @@ class IssueService:
         )
         db.session.add(activity)
 
-        # Notify assignee
+        from services.notification_service import NotificationService
+
+        # Notify the assigned developer (existing functionality).
         if assignee and assignee.id != actor.id:
-            from services.notification_service import NotificationService
-            NotificationService.notify_issue_assigned(issue, assignee, actor)
+            NotificationService.notify_issue_assigned(
+                issue, assignee, actor
+            )
+
+        # Notify other active admins when the assignment changes.
+        if assignee and old_assignee_id != assignee.id:
+            admins = User.query.filter_by(
+                role=User.ROLE_ADMIN,
+                is_active=True
+            ).all()
+
+            for admin in admins:
+                if admin.id == actor.id:
+                    continue
+
+                NotificationService.create_notification(
+                    user_id=admin.id,
+                    issue_id=issue.id,
+                    n_type='assigned',
+                    message=(
+                        f"Issue {issue.issue_key} has been assigned to "
+                        f"{assignee.full_name}."
+                    )
+                )
 
         db.session.commit()
         return issue
