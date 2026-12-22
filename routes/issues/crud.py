@@ -138,22 +138,41 @@ def create_issue():
         issue = IssueService.create_issue(data, reporter=current_user, project=project)
 
         manual_assignee = None
-        if not current_user.is_reporter:
+
+        # Admin can manually assign non-critical issues.
+        if current_user.is_admin and severity != Issue.SEV_CRITICAL:
             assignee_id = request.form.get('assignee_id', type=int)
+
             if assignee_id:
                 candidate = User.query.filter(
                     User.id == assignee_id,
-                    User.role.in_([User.ROLE_DEVELOPER, User.ROLE_ADMIN]),
+                    User.role == User.ROLE_DEVELOPER,
                     User.is_active == True,
                 ).first()
+
                 if candidate and candidate.has_project_access(project.id):
                     manual_assignee = candidate
-                    IssueService.assign_issue(issue, manual_assignee, actor=current_user)
+                    IssueService.assign_issue(
+                        issue, manual_assignee, actor=current_user
+                    )
 
+        # Only critical issues are automatically assigned.
         auto_assigned = None
-        if not manual_assignee and current_app.config.get('AUTO_ASSIGN', True):
+
+        if severity == Issue.SEV_CRITICAL and current_app.config.get('AUTO_ASSIGN', True):
             from services.assignment_service import AssignmentService
-            auto_assigned = AssignmentService.auto_assign(issue, actor=current_user)
+            auto_assigned = AssignmentService.auto_assign(
+                issue, actor=current_user
+            )
+
+        # Notify admins when a non-critical issue needs assignment.
+        if not issue.assignee_id and severity != Issue.SEV_CRITICAL:
+            from services.notification_service import NotificationService
+
+            NotificationService.notify_admins_issue_needs_assignment(
+                issue, actor=current_user
+            )
+
 
         file = request.files.get('attachment')
         if file and file.filename:
