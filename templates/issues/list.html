@@ -6,7 +6,7 @@
 
 {% block content %}
 {% if current_user.is_admin and projects %}
-<div class="filter-bar" style="margin-bottom:12px">
+<div class="filter-bar mb-12">
     <form method="POST" action="{{ url_for('admin.import_csv') }}" enctype="multipart/form-data" class="filter-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <span class="text-sm fw-600">Bulk CSV Import:</span>

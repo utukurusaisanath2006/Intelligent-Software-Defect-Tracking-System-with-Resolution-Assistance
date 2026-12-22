@@ -1719,3 +1719,67 @@
       width: 100%;
   }
 }
+
+/* ==================== Chart Containers (CSP-Safe) ==================== */
+.chart-box-260 {
+  height: 260px;
+  position: relative;
+}
+
+.chart-box-280 {
+  height: 280px;
+  position: relative;
+}
+
+/* ==================== Toast Auto-Dismiss Progress Bar ==================== */
+.toast-container .toast {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 13px;
+}
+
+.toast-container .toast::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--accent-primary);
+  transform-origin: left center;
+  animation: toast-progress-shrink 4s linear forwards;
+}
+
+@keyframes toast-progress-shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ==================== Submit Button Loading Spinner ==================== */
+.btn.is-loading {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.btn.is-loading::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  margin-left: 6px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  display: inline-block;
+  animation: intellitrack-btn-spin 0.7s linear infinite;
+}
+
+@keyframes intellitrack-btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-container .toast::after,
+  .btn.is-loading::after {
+    animation: none;
+  }
+}
