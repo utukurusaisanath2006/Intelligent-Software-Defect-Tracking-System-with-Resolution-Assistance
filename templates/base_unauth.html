@@ -19,10 +19,10 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=7">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=7">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=7">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=7">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 </head>
 <body class="auth-body">
@@ -33,15 +33,9 @@
             <span class="brand-name">Intelli<span>Track</span></span>
         </a>
     
-        <nav class="landing-nav">
-            <a href="{{ url_for('dashboard.root') }}" class="nav-link">
-                Home
-            </a>
-    
-            <a href="{{ url_for('dashboard.about') }}" class="nav-link">
-                About Us
-            </a>
-            
+        <nav class="unauth-nav">
+            <a href="{{ url_for('dashboard.root') }}" class="unauth-nav-link">Home</a>
+            <a href="{{ url_for('dashboard.about') }}" class="unauth-nav-link">About Us</a>
         </nav>
     
         <button type="button" class="theme-toggle-pill"
@@ -88,6 +82,6 @@
 
         {% block content %}{% endblock %}
     </div>
-    <script src="{{ url_for('static', filename='js/app.js') }}?v=6"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
 </body>
 </html>

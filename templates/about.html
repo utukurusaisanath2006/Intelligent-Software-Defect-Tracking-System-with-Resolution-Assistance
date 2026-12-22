@@ -3,53 +3,66 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>About Us | IntelliTrack</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/about.css') }}">
+    <script nonce="{{ csp_nonce }}">
+    (function () {
+      try {
+        var saved = localStorage.getItem('intellitrack-theme');
+        var theme = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}?v=8">
 </head>
 
-<body>
+<body class="about-page">
 
     <!-- NAVIGATION BAR -->
     <header class="about-navbar">
 
         <a href="{{ url_for('dashboard.root') }}" class="about-logo">
-            <span class="logo-icon">🐞</span>
+            <span class="logo-icon" aria-hidden="true">🐞</span>
             <span>Intelli<span>Track</span></span>
         </a>
 
         <nav class="about-nav-links">
+            <a href="{{ url_for('dashboard.root') }}">Home</a>
+            <a href="{{ url_for('dashboard.about') }}" class="active">About Us</a>
 
-            <a href="{{ url_for('dashboard.root') }}">
-                Home
+            <button type="button" class="theme-toggle-pill" id="theme-toggle" aria-label="Toggle color theme">
+                <span class="theme-icon-sun" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </span>
+                <span class="theme-icon-moon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </span>
+                <span id="themeToggleLabel">Theme</span>
+            </button>
+
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary login-button">
+                <span class="login-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <span>Login</span>
             </a>
-
-            <a href="{{ url_for('dashboard.about') }}"
-               class="active">
-                About Us
-            </a>
-
-            <a href="{{ url_for('auth.login') }}"
-               class="login-button">
-               <span class="login-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                </svg>
-            </span> Login
-            </a>
-
         </nav>
 
     </header>
-
 
     <!-- ABOUT HERO SECTION -->
     <main class="about-main">
 
         <section class="about-hero">
-
             <h1>
                 Built for <span>Developers.</span>
                 <br>
@@ -62,9 +75,7 @@
                 software issues efficiently, with better collaboration
                 and clarity.
             </p>
-
         </section>
-
 
         <!-- HOW IT WORKS SECTION -->
         <section class="how-it-works">
@@ -80,45 +91,25 @@
                 issues from report to resolution.
             </p>
 
-
-            <!-- WORKFLOW CARDS -->
             <div class="workflow-container">
 
-                <!-- STEP 1 -->
-                <div class="workflow-card">
-
+                <div class="workflow-card workflow-blue tilt-card" data-tilt>
                     <div class="workflow-icon">
-                        <svg viewBox="0 0 64 64" fill="none"
-                             stroke="currentColor" stroke-width="3.5"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M15 9h34v46H15z"/>
                             <path d="M23 20h18M23 29h12M23 38h8"/>
                             <path d="M39 43l13-13 6 6-13 13-8 2z"/>
                         </svg>
                     </div>
-
                     <h3>Report an Issue</h3>
-
-                    <p>
-                        Submit bugs with clear details
-                        and context.
-                    </p>
-
+                    <p>Submit bugs with clear details and context.</p>
                 </div>
 
+                <span class="workflow-arrow" aria-hidden="true">→</span>
 
-                <span class="workflow-arrow">→</span>
-
-
-                <!-- STEP 2 -->
-                <div class="workflow-card">
-
+                <div class="workflow-card workflow-amber tilt-card" data-tilt>
                     <div class="workflow-icon">
-                        <svg viewBox="0 0 64 64" fill="none"
-                             stroke="currentColor" stroke-width="3.5"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="32" cy="18" r="9"/>
                             <circle cx="12" cy="29" r="6"/>
                             <circle cx="52" cy="29" r="6"/>
@@ -126,67 +117,35 @@
                             <path d="M3 49c0-7 4-12 10-13M61 49c0-7-4-12-10-13"/>
                         </svg>
                     </div>
-
                     <h3>Track &amp; Assign</h3>
-
-                    <p>
-                        Organize issues and assign
-                        them to the right developers.
-                    </p>
-
+                    <p>Organize issues and assign them to the right developers.</p>
                 </div>
 
+                <span class="workflow-arrow" aria-hidden="true">→</span>
 
-                <span class="workflow-arrow">→</span>
-
-
-                <!-- STEP 3 -->
-                <div class="workflow-card">
-
+                <div class="workflow-card workflow-pine tilt-card" data-tilt>
                     <div class="workflow-icon">
-                        <svg viewBox="0 0 64 64" fill="none"
-                             stroke="currentColor" stroke-width="3.5"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M22 13L7 32l15 19"/>
                             <path d="M42 13l15 19-15 19"/>
                             <path d="M36 9L28 55"/>
                         </svg>
                     </div>
-
                     <h3>Resolve &amp; Collaborate</h3>
-
-                    <p>
-                        Developers investigate, update
-                        and resolve issues with team inputs.
-                    </p>
-
+                    <p>Developers investigate, update and resolve issues with team inputs.</p>
                 </div>
 
+                <span class="workflow-arrow" aria-hidden="true">→</span>
 
-                <span class="workflow-arrow">→</span>
-
-
-                <!-- STEP 4 -->
-                <div class="workflow-card">
-
+                <div class="workflow-card workflow-green tilt-card" data-tilt>
                     <div class="workflow-icon">
-                        <svg viewBox="0 0 64 64" fill="none"
-                             stroke="currentColor" stroke-width="3.5"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="32" cy="32" r="25"/>
                             <path d="M19 32l9 9 18-19"/>
                         </svg>
                     </div>
-
                     <h3>Verify &amp; Close</h3>
-
-                    <p>
-                        Reporters verify fixes and close
-                        issues once resolved.
-                    </p>
-
+                    <p>Reporters verify fixes and close issues once resolved.</p>
                 </div>
 
             </div>
@@ -194,6 +153,8 @@
         </section>
 
     </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=8"></script>
 
 </body>
 </html>
