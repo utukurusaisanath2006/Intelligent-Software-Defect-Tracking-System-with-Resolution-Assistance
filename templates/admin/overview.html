@@ -9,11 +9,11 @@
 
 {% block content %}
 <div class="metrics-grid">
-    <div class="stat-card tilt-card" data-tilt>
+    <div class="stat-card stat-card-info tilt-card" data-tilt>
         <div class="stat-value">{{ stats.total_issues }}</div>
         <div class="stat-label">Total Issues</div>
     </div>
-    <div class="stat-card tilt-card" data-tilt>
+    <div class="stat-card stat-card-info tilt-card" data-tilt>
         <div class="stat-value">{{ stats.open_issues }}</div>
         <div class="stat-label">Open Issues</div>
     </div>
@@ -102,5 +102,5 @@
 
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" async></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=4"></script>
 {% endblock %}

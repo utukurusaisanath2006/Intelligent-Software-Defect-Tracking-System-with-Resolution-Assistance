@@ -15,34 +15,34 @@
 
   function getThemePalette() {
     const styles = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
-    const accent = readCssVar(styles, '--accent-primary', '#15803d');
-    const accentLiquid = readCssVar(styles, '--accent-liquid', '#166534');
-    const textPrimary = readCssVar(styles, '--text-primary', '#111815');
-    const textSecondary = readCssVar(styles, '--text-secondary', '#4a5953');
-    const borderHairline = readCssVar(styles, '--border-hairline', 'rgba(17,24,21,0.09)');
-    const bgSurface = readCssVar(styles, '--bg-surface', '#ffffff');
-    const bgElevated = readCssVar(styles, '--bg-elevated', '#eff4f1');
+    const accent = readCssVar(styles, '--accent-primary', '#0F6A4A');
+    const accentHover = readCssVar(styles, '--accent-hover', '#0B5239');
+    const textPrimary = readCssVar(styles, '--text-primary', '#10201A');
+    const textSecondary = readCssVar(styles, '--text-secondary', '#485A52');
+    const borderColor = readCssVar(styles, '--border-color', '#D7E1DC');
+    const bgSurface = readCssVar(styles, '--bg-surface', '#FFFFFF');
+    const bgSubtle = readCssVar(styles, '--bg-subtle', '#EDF2EF');
 
     return {
       teal: accent,
-      tealDark: accentLiquid,
+      tealDark: accentHover,
       tealLight: textPrimary,
-      paper: bgElevated,
-      lime: accentLiquid,
+      paper: bgSubtle,
+      lime: accentHover,
       ink: textPrimary,
       muted: textSecondary,
-      line: borderHairline,
-      lineSoft: bgElevated,
+      line: borderColor,
+      lineSoft: bgSubtle,
       surface: bgSurface,
-      accentSoft: readCssVar(styles, '--accent-soft', 'rgba(21,128,61,0.10)'),
-      // Status colors
-      statusOpen: readCssVar(styles, '--status-open', '#0f5278'),
-      statusProgress: readCssVar(styles, '--status-progress', '#15803d'),
-      statusResolved: readCssVar(styles, '--status-resolved', '#0f766e'),
-      statusClosed: readCssVar(styles, '--status-closed', '#52625b'),
-      statusCritical: readCssVar(styles, '--status-critical', '#b91c1c'),
-      statusMajor: readCssVar(styles, '--status-warning', '#b45309'),
-      statusMinor: readCssVar(styles, '--status-open', '#0f5278'),
+      accentSoft: readCssVar(styles, '--accent-soft', '#E3F3EC'),
+      // Status colors aligned with KPI hue family
+      statusOpen: readCssVar(styles, '--kpi-blue-accent', '#1D4ED8'),
+      statusProgress: readCssVar(styles, '--kpi-amber-accent', '#D97706'),
+      statusResolved: readCssVar(styles, '--kpi-green-accent', '#0F766E'),
+      statusClosed: readCssVar(styles, '--text-muted', '#6C7D75'),
+      statusCritical: readCssVar(styles, '--kpi-red-accent', '#DC2626'),
+      statusMajor: readCssVar(styles, '--kpi-amber-accent', '#D97706'),
+      statusMinor: readCssVar(styles, '--kpi-blue-accent', '#1D4ED8'),
     };
   }
 

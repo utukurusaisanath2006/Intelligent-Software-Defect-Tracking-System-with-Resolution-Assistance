@@ -102,13 +102,12 @@ code {
 }
 
 .nav-item.active {
-  background-color: var(--sidebar-bg-active);
-  border-left-color: var(--accent-primary);
-  color: var(--sidebar-text-active);
+  background-color: var(--accent-primary);
+  color: var(--accent-fg);
 }
 
 .nav-item.active svg {
-  color: var(--accent-primary);
+  color: var(--accent-fg);
 }
 
 /* ---------- Inputs & Focus Rings ---------- */

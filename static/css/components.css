@@ -169,9 +169,33 @@
   box-shadow: var(--shadow-sm);
 }
 
-.stat-card-danger { border-left: 3px solid var(--status-critical); }
-.stat-card-warning { border-left: 3px solid var(--status-warning); }
-.stat-card-success { border-left: 3px solid var(--accent-primary); }
+.stat-card-info {
+  background-color: var(--kpi-blue-bg);
+  border-color: var(--kpi-blue-border);
+  border-left: 3px solid var(--kpi-blue-accent);
+}
+.stat-card-info .stat-label { color: var(--kpi-blue-accent); font-weight: 600; }
+
+.stat-card-danger {
+  background-color: var(--kpi-red-bg);
+  border-color: var(--kpi-red-border);
+  border-left: 3px solid var(--kpi-red-accent);
+}
+.stat-card-danger .stat-label { color: var(--kpi-red-accent); font-weight: 600; }
+
+.stat-card-warning {
+  background-color: var(--kpi-amber-bg);
+  border-color: var(--kpi-amber-border);
+  border-left: 3px solid var(--kpi-amber-accent);
+}
+.stat-card-warning .stat-label { color: var(--kpi-amber-accent); font-weight: 600; }
+
+.stat-card-success {
+  background-color: var(--kpi-green-bg);
+  border-color: var(--kpi-green-border);
+  border-left: 3px solid var(--kpi-green-accent);
+}
+.stat-card-success .stat-label { color: var(--kpi-green-accent); font-weight: 600; }
 
 .stat-value {
   font-family: var(--font-body);
@@ -1521,7 +1545,7 @@
 /* ==================== Restrained AI Panel & Shimmer Skeletons ==================== */
 .ai-panel {
   border: 1px solid var(--accent-border);
-  background-color: var(--bg-surface);
+  background-color: var(--accent-soft);
   border-radius: var(--radius-card);
 }
 

@@ -37,8 +37,8 @@ a:hover {
   left: 0;
   bottom: 0;
   width: var(--sidebar-width);
-  background-color: var(--surface-bg);
-  border-right: 1px solid var(--sidebar-border);
+  background-color: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   z-index: var(--z-sidebar);
@@ -82,29 +82,28 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border-left: 3px solid transparent;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  border-left: none;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--sidebar-text);
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .nav-item:hover {
-  background-color: var(--sidebar-bg-dark);
-  color: var(--sidebar-text-active);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
 }
 
 .nav-item.active {
-  background-color: var(--sidebar-bg-active);
-  color: var(--sidebar-text-active);
-  border-left: 3px solid var(--accent-primary);
+  background-color: var(--accent-primary);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
 .nav-item.active svg {
-  color: var(--accent-primary);
+  color: var(--accent-fg);
 }
 
 .nav-divider {
@@ -178,14 +177,14 @@ a:hover {
 }
 
 .sidebar-user .badge {
-  border-color: rgba(185, 241, 47, 0.4);
+  border-color: var(--accent-border);
 }
 
 .sidebar-overlay {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(11, 48, 72, 0.45);
+  background: var(--backdrop-scrim);
   z-index: calc(var(--z-sidebar) - 1);
 }
 
@@ -854,56 +853,56 @@ a:hover {
   z-index: 1;
 }
 
-/* Doughnut chart matching colors */
+/* Reporter KPI Card Tints — Aligned Hue Family (Zero Purple/Indigo) */
 
 .reporter-metrics-grid .stat-card-total {
-  --kpi-accent: #7663D5;
-  --kpi-bg: #F3F0FF;
-  --kpi-border: #DDD5FA;
-  --kpi-icon-bg: #E3DCFF;
-  --kpi-wave: #C8BDF5;
-  --kpi-shadow: rgba(118, 99, 213, 0.10);
-  --kpi-text: #30245F;
+  --kpi-accent: var(--kpi-blue-accent);
+  --kpi-bg: var(--kpi-blue-bg);
+  --kpi-border: var(--kpi-blue-border);
+  --kpi-icon-bg: var(--kpi-blue-border);
+  --kpi-wave: var(--kpi-blue-border);
+  --kpi-shadow: var(--shadow-sm);
+  --kpi-text: var(--text-primary);
 }
 
 .reporter-metrics-grid .stat-card-open {
-  --kpi-accent: #C94D7B;
-  --kpi-bg: #FFF0F5;
-  --kpi-border: #F2D1DF;
-  --kpi-icon-bg: #F9DCE8;
-  --kpi-wave: #EDB4CB;
-  --kpi-shadow: rgba(201, 77, 123, 0.10);
-  --kpi-text: #702743;
+  --kpi-accent: var(--kpi-red-accent);
+  --kpi-bg: var(--kpi-red-bg);
+  --kpi-border: var(--kpi-red-border);
+  --kpi-icon-bg: var(--kpi-red-border);
+  --kpi-wave: var(--kpi-red-border);
+  --kpi-shadow: var(--shadow-sm);
+  --kpi-text: var(--text-primary);
 }
 
 .reporter-metrics-grid .stat-card-progress {
-  --kpi-accent: #D5A21A;
-  --kpi-bg: #FFF9E8;
-  --kpi-border: #F0E1B5;
-  --kpi-icon-bg: #F9EDC8;
-  --kpi-wave: #EFD88D;
-  --kpi-shadow: rgba(213, 162, 26, 0.10);
-  --kpi-text: #72530B;
+  --kpi-accent: var(--kpi-amber-accent);
+  --kpi-bg: var(--kpi-amber-bg);
+  --kpi-border: var(--kpi-amber-border);
+  --kpi-icon-bg: var(--kpi-amber-border);
+  --kpi-wave: var(--kpi-amber-border);
+  --kpi-shadow: var(--shadow-sm);
+  --kpi-text: var(--text-primary);
 }
 
 .reporter-metrics-grid .stat-card-awaiting {
-  --kpi-accent: #388B36;
-  --kpi-bg: #EFF9EF;
-  --kpi-border: #D1E9D0;
-  --kpi-icon-bg: #DDF1DC;
-  --kpi-wave: #B8DEB5;
-  --kpi-shadow: rgba(56, 139, 54, 0.10);
-  --kpi-text: #245B25;
+  --kpi-accent: var(--accent-primary);
+  --kpi-bg: var(--accent-soft);
+  --kpi-border: var(--accent-border);
+  --kpi-icon-bg: var(--accent-border);
+  --kpi-wave: var(--accent-border);
+  --kpi-shadow: var(--shadow-sm);
+  --kpi-text: var(--text-primary);
 }
 
 .reporter-metrics-grid .stat-card-resolved {
-  --kpi-accent: #247EAD;
-  --kpi-bg: #EDF6FC;
-  --kpi-border: #D0E5F2;
-  --kpi-icon-bg: #D9ECF8;
-  --kpi-wave: #B2D9ED;
-  --kpi-shadow: rgba(36, 126, 173, 0.10);
-  --kpi-text: #174C70;
+  --kpi-accent: var(--kpi-green-accent);
+  --kpi-bg: var(--kpi-green-bg);
+  --kpi-border: var(--kpi-green-border);
+  --kpi-icon-bg: var(--kpi-green-border);
+  --kpi-wave: var(--kpi-green-border);
+  --kpi-shadow: var(--shadow-sm);
+  --kpi-text: var(--text-primary);
 }
 
 @media (max-width: 600px) {
@@ -923,165 +922,109 @@ a:hover {
   transition: border-color 0.25s ease,
               box-shadow 0.25s ease,
               transform 0.25s ease;
-  border: 1px solid transparent;
+  border: 1px solid var(--kpi-border);
 }
 
 .reporter-metrics-grid .stat-card.stat-card-total.is-active {
-  border: 2px solid #7775d8;
-  box-shadow: 0 0 0 3px rgba(119, 117, 216, 0.12);
+  border: 2px solid var(--kpi-blue-accent);
+  box-shadow: 0 0 0 3px var(--kpi-blue-bg);
 }
 
 .reporter-metrics-grid .stat-card.stat-card-open.is-active {
-  border: 2px solid #c45b86;
-  box-shadow: 0 0 0 3px rgba(196, 91, 134, 0.12);
+  border: 2px solid var(--kpi-red-accent);
+  box-shadow: 0 0 0 3px var(--kpi-red-bg);
 }
 
 .reporter-metrics-grid .stat-card.stat-card-progress.is-active {
-  border: 2px solid #d6ad24;
-  box-shadow: 0 0 0 3px rgba(214, 173, 36, 0.12);
+  border: 2px solid var(--kpi-amber-accent);
+  box-shadow: 0 0 0 3px var(--kpi-amber-bg);
 }
 
+.reporter-metrics-grid .stat-card.stat-card-awaiting.is-active,
 .reporter-metrics-grid .stat-card.stat-card-verification.is-active {
-  border: 2px solid #478b43;
-  box-shadow: 0 0 0 3px rgba(71, 139, 67, 0.12);
+  border: 2px solid var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .reporter-metrics-grid .stat-card.stat-card-resolved.is-active {
-  border: 2px solid #347da9;
-  box-shadow: 0 0 0 3px rgba(52, 125, 169, 0.12);
+  border: 2px solid var(--kpi-green-accent);
+  box-shadow: 0 0 0 3px var(--kpi-green-bg);
 }
 
-/* Developer Dashboard KPI Cards */
+/* Developer Dashboard KPI Cards — Dual-Theme Pastel & Translucent Washes */
 .developer-metrics-grid .stat-card {
   position: relative;
   padding: 22px;
   border: 1px solid var(--border-color);
   border-radius: 16px;
-  background: var(--card-bg);
-  transition: all 0.25s ease;
+  background: var(--bg-surface);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-normal), transform var(--transition-normal);
   overflow: hidden;
 }
 
 .developer-metrics-grid .stat-icon {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   font-size: 20px;
   margin-bottom: 12px;
-}
-
-.developer-metrics-grid .stat-card-assigned .stat-icon {
-  color: #4169c1;
-  background: #e8efff;
-}
-
-.developer-metrics-grid .stat-card-progress .stat-icon {
-  color: #b88900;
-  background: #fff2c2;
-}
-
-.developer-metrics-grid .stat-card-critical .stat-icon {
-  color: #dc3545;
-  background: #ffe5e8;
-}
-
-.developer-metrics-grid .stat-card-qa .stat-icon {
-  color: #27864b;
-  background: #e2f5e8;
-}
-
-.developer-metrics-grid .stat-card-resolved .stat-icon {
-  color: #8151b5;
-  background: #f0e5ff;
+  background: var(--kpi-icon-bg, var(--accent-soft));
+  color: var(--kpi-accent, var(--accent-primary));
 }
 
 .developer-metrics-grid .stat-card-assigned {
-  background: linear-gradient(135deg, #f0f4ff, var(--card-bg));
-  border-color: #cbd8ff;
+  --kpi-accent: var(--kpi-blue-accent);
+  --kpi-icon-bg: var(--kpi-blue-border);
+  background: var(--kpi-blue-bg);
+  border-color: var(--kpi-blue-border);
 }
 
 .developer-metrics-grid .stat-card-progress {
-  background: linear-gradient(135deg, #fff9e5, var(--card-bg));
-  border-color: #f0dfa0;
+  --kpi-accent: var(--kpi-amber-accent);
+  --kpi-icon-bg: var(--kpi-amber-border);
+  background: var(--kpi-amber-bg);
+  border-color: var(--kpi-amber-border);
 }
 
 .developer-metrics-grid .stat-card-critical {
-  background: linear-gradient(135deg, #fff0f0, var(--card-bg));
-  border-color: #f2c5c5;
+  --kpi-accent: var(--kpi-red-accent);
+  --kpi-icon-bg: var(--kpi-red-border);
+  background: var(--kpi-red-bg);
+  border-color: var(--kpi-red-border);
 }
 
 .developer-metrics-grid .stat-card-qa {
-  background: linear-gradient(135deg, #edfff2, var(--card-bg));
-  border-color: #bde8ca;
+  --kpi-accent: var(--accent-primary);
+  --kpi-icon-bg: var(--accent-border);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
 }
 
 .developer-metrics-grid .stat-card-resolved {
-  background: linear-gradient(135deg, #f5edff, var(--card-bg));
-  border-color: #dfcafa;
+  --kpi-accent: var(--kpi-green-accent);
+  --kpi-icon-bg: var(--kpi-green-border);
+  background: var(--kpi-green-bg);
+  border-color: var(--kpi-green-border);
+}
+
+.developer-metrics-grid .stat-value {
+  color: var(--text-primary);
+}
+
+.developer-metrics-grid .stat-label {
+  color: var(--kpi-accent);
+  font-weight: 700;
+}
+
+.developer-metrics-grid .stat-card small {
+  color: var(--text-secondary);
 }
 
 .developer-metrics-grid .stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 22px rgba(60, 70, 100, 0.12);
-}
-
-/* Developer Dashboard - KPI Card Background Colors */
-
-.developer-metrics-grid .stat-card-assigned {
-  background: #EEF3FF !important;
-  border: 1px solid #C8D7FF !important;
-}
-
-.developer-metrics-grid .stat-card-progress {
-  background: #FFF6D9 !important;
-  border: 1px solid #F0DFA0 !important;
-}
-
-.developer-metrics-grid .stat-card-critical {
-  background: #FFF0F0 !important;
-  border: 1px solid #F2C5C5 !important;
-}
-
-.developer-metrics-grid .stat-card-qa {
-  background: #EDFAF0 !important;
-  border: 1px solid #BDE8CA !important;
-}
-
-.developer-metrics-grid .stat-card-resolved {
-  background: #F4EDFF !important;
-  border: 1px solid #DCCAF5 !important;
-}
-
-/* Developer KPI Cards - Consistent Text Colors */
-
-.developer-metrics-grid .stat-card-assigned {
-  --kpi-text: #30245F;
-}
-
-.developer-metrics-grid .stat-card-progress {
-  --kpi-text: #72530B;
-}
-
-.developer-metrics-grid .stat-card-critical {
-  --kpi-text: #702743;
-}
-
-.developer-metrics-grid .stat-card-qa {
-  --kpi-text: #245B25;
-}
-
-.developer-metrics-grid .stat-card-resolved {
-  --kpi-text: #174C70;
-}
-
-/* Apply matching colors in both themes */
-.developer-metrics-grid .stat-value,
-.developer-metrics-grid .stat-label,
-.developer-metrics-grid .stat-card small {
-  color: var(--kpi-text) !important;
+  box-shadow: var(--shadow-md);
 }
 
 /* =====================================================

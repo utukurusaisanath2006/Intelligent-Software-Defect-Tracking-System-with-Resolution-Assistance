@@ -1,46 +1,44 @@
 document.addEventListener('DOMContentLoaded', function () {
 
-    // ==========================================
-    // 1. PERSONAL REPORTER STATUS CHART
-    // ==========================================
+    function getReporterChartColors() {
+        const s = getComputedStyle(document.documentElement);
+        const pick = (name, fb) => (s.getPropertyValue(name).trim() || fb);
+        return {
+            blue: pick('--kpi-blue-accent', '#1D4ED8'),
+            red: pick('--kpi-red-accent', '#DC2626'),
+            amber: pick('--kpi-amber-accent', '#D97706'),
+            green: pick('--kpi-green-accent', '#0F766E'),
+            accent: pick('--accent-primary', '#0F6A4A'),
+        };
+    }
 
-    const chartCanvas = document.getElementById('reporterStatusChart');
+    const activeReporterCharts = [];
+    let cachedTrendData = null;
 
-    if (chartCanvas && window.IntelliChart) {
+    function destroyReporterCharts() {
+        while (activeReporterCharts.length) {
+            const ch = activeReporterCharts.pop();
+            if (ch && typeof ch.destroy === 'function') {
+                try { ch.destroy(); } catch (e) {}
+            }
+        }
+    }
 
+    function renderReporterStatusChart() {
+        const chartCanvas = document.getElementById('reporterStatusChart');
+        if (!chartCanvas || !window.IntelliChart) return;
+        const c = getReporterChartColors();
         const open = Number(chartCanvas.dataset.open) || 0;
         const progress = Number(chartCanvas.dataset.progress) || 0;
         const verification = Number(chartCanvas.dataset.verification) || 0;
         const resolved = Number(chartCanvas.dataset.resolved) || 0;
-
-        const labels = [
-            'Open',
-            'In Progress',
-            'Awaiting Verification',
-            'Resolved'
-        ];
-
-        const values = [
-            open,
-            progress,
-            verification,
-            resolved
-        ];
-
-        const colors = [
-            '#EC4899', // Critical - Pink
-            '#F59E0B', // Major - Orange
-            '#8B5CF6', // Minor - Purple
-            '#38BDF8'  // Trivial - Blue
-        ];
-
-        new window.IntelliChart(chartCanvas, {
+        const ch = new window.IntelliChart(chartCanvas, {
             type: 'doughnut',
             data: {
-                labels: labels,
+                labels: ['Open', 'In Progress', 'Awaiting Verification', 'Resolved'],
                 datasets: [{
-                    data: values,
-                    backgroundColor: colors
+                    data: [open, progress, verification, resolved],
+                    backgroundColor: [c.red, c.amber, c.accent, c.green]
                 }]
             },
             options: {
@@ -49,62 +47,63 @@ document.addEventListener('DOMContentLoaded', function () {
                 animationDuration: 1400
             }
         });
-
+        activeReporterCharts.push(ch);
     }
 
-    // ==========================================
-    // 2. REPORTER ISSUE REPORTING TRENDS
-    // ==========================================
+    function renderReporterTrendsChart(data) {
+        const trendsCanvas = document.getElementById('reporterIssueTrends');
+        if (!trendsCanvas || !window.IntelliChart || !data) return;
+        const c = getReporterChartColors();
+        const ch = new window.IntelliChart(trendsCanvas, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'Reported Issues',
+                        data: data.reported,
+                        borderColor: c.blue
+                    },
+                    {
+                        label: 'Resolved Issues',
+                        data: data.resolved,
+                        borderColor: c.green
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+        activeReporterCharts.push(ch);
+    }
+
+    renderReporterStatusChart();
 
     const trendsCanvas = document.getElementById('reporterIssueTrends');
-
     if (trendsCanvas && window.IntelliChart) {
-
         async function loadReporterTrends() {
             try {
                 const response = await fetch('/api/reporter/issue-trends');
-
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
-
-                if (!data.success || !data.labels) {
-                    console.warn('No reporter trend data available.');
-                    return;
-                }
-
-                new window.IntelliChart(trendsCanvas, {
-                    type: 'line',
-                    data: {
-                        labels: data.labels,
-                        datasets: [
-                            {
-                                label: 'Reported Issues',
-                                data: data.reported,
-                                borderColor: '#8B5CF6'
-                            },
-                            {
-                                label: 'Resolved Issues',
-                                data: data.resolved,
-                                borderColor: '#EC4899'
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false
-                    }
-                });
-
+                if (!data.success || !data.labels) return;
+                cachedTrendData = data;
+                renderReporterTrendsChart(data);
             } catch (error) {
                 console.error('Reporter trends loading failed:', error);
             }
         }
-
         loadReporterTrends();
     }
+
+    window.addEventListener('themechange', () => {
+        destroyReporterCharts();
+        renderReporterStatusChart();
+        if (cachedTrendData) renderReporterTrendsChart(cachedTrendData);
+        if (typeof initReporterPriorityChart === 'function') initReporterPriorityChart();
+    });
 
     // ==========================================
     // 3. REPORTER ISSUE SEARCH AND FILTER
@@ -203,11 +202,13 @@ function initReporterPriorityChart() {
         trivial
     ];
 
+    const s = getComputedStyle(document.documentElement);
+    const pick = (name, fb) => (s.getPropertyValue(name).trim() || fb);
     const colors = [
-        '#EC4899',
-        '#F59E0B',
-        '#8B5CF6',
-        '#38BDF8'
+        pick('--kpi-red-accent', '#DC2626'),
+        pick('--kpi-amber-accent', '#D97706'),
+        pick('--kpi-blue-accent', '#1D4ED8'),
+        pick('--kpi-green-accent', '#0F766E')
     ];
 
     new window.IntelliChart(canvas, {

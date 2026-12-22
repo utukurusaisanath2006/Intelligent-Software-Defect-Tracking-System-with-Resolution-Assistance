@@ -1,83 +1,107 @@
-/* IntelliTrack Dual-Theme Design System — "Alabaster Sage" (Light) & "Pine Obsidian" (Dark) */
+/* IntelliTrack Dual-Theme Design System — Vibrant Pine Light & Pine Dark */
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Core Surfaces — Alabaster Sage */
-  --bg-canvas: #f7f9f8;
-  --bg-surface: #ffffff;
-  --bg-elevated: #eff4f1;
-  --bg-active: #e2ebe6;
-  --text-primary: #111815;
-  --text-secondary: #475550;
-  --text-muted: #6b7c75;
-  --border-hairline: rgba(17, 24, 21, 0.09);
-  --border-strong: rgba(21, 128, 61, 0.25);
+  /* Surfaces — soft off-white sage-mist canvas so white & tinted cards pop */
+  --bg-canvas: #F3F6F4;
+  --bg-sidebar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EDF2EF;
+  --border-color: #D7E1DC;
 
-  /* Brand & Liquid Accents (Zero AI-Purple) */
-  --accent-primary: #15803d;
-  --accent-liquid: #166534;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(21, 128, 61, 0.10);
-  --accent-border: rgba(21, 128, 61, 0.25);
+  /* Typography */
+  --text-primary: #10201A;       /* Deep pine-ink */
+  --text-secondary: #485A52;
+  --text-muted: #6C7D75;
+
+  /* Primary Brand Accent — Pine Green (Zero Purple/Indigo) */
+  --accent-primary: #0F6A4A;     /* Active nav pill, primary CTA ("+ Log Defect", "Apply Fix") */
+  --accent-hover: #0B5239;
+  --accent-soft: #E3F3EC;        /* AI panel tint & soft badges */
+  --accent-border: #A7D4BF;
+  --accent-fg: #FFFFFF;
+
+  /* Colorful KPI & Status Card Tints (Pastel washes with crisp borders) */
+  --kpi-blue-bg: #EEF5FF;
+  --kpi-blue-border: #BFDBFE;
+  --kpi-blue-accent: #1D4ED8;
+
+  --kpi-red-bg: #FEF2F2;
+  --kpi-red-border: #FECACA;
+  --kpi-red-accent: #DC2626;
+
+  --kpi-amber-bg: #FFFBEB;
+  --kpi-amber-border: #FDE68A;
+  --kpi-amber-accent: #D97706;
+
+  --kpi-green-bg: #ECFDF5;
+  --kpi-green-border: #A7F3D0;
+  --kpi-green-accent: #0F766E;
+
+  /* Derived Surface & Interaction Tokens */
+  --bg-elevated: var(--bg-subtle);
+  --bg-active: var(--accent-soft);
+  --border-hairline: var(--border-color);
+  --border-strong: var(--accent-border);
+  --accent-liquid: var(--accent-hover);
 
   /* Specular Glare & Frosted Glass */
-  --tilt-glare: rgba(21, 128, 61, 0.08);
+  --tilt-glare: rgba(15, 106, 74, 0.10);
   --glare-color: var(--tilt-glare);
-  --glare-rim: var(--border-strong);
-  --glass-bg: rgba(255, 255, 255, 0.84);
-  --backdrop-scrim: rgba(17, 24, 21, 0.35);
-  --shimmer-base: #e7ede9;
-  --shimmer-highlight: #f4f8f5;
+  --glare-rim: var(--accent-border);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --backdrop-scrim: rgba(16, 32, 26, 0.35);
+  --shimmer-base: #E5ECE8;
+  --shimmer-highlight: #F3F7F5;
 
-  /* Sidebar Surface - Light Theme */
-  --sidebar-bg: #ffffff;
-  --sidebar-bg-dark: #f1f5f2;
-  --sidebar-bg-active: #e5f2e9;
-  --sidebar-border: rgba(17, 24, 21, 0.10);
-  --sidebar-text: #475550;
-  --sidebar-text-active: #15803d;
+  /* Sidebar Surface */
+  --sidebar-bg: var(--bg-sidebar);
+  --sidebar-bg-dark: var(--bg-subtle);
+  --sidebar-bg-active: var(--accent-soft);
+  --sidebar-border: var(--border-color);
+  --sidebar-text: var(--text-secondary);
+  --sidebar-text-active: var(--accent-primary);
 
-  /* Semantic Status Palette */
-  --status-open: #0f5278;
-  --status-open-soft: rgba(15, 82, 120, 0.10);
-  --status-progress: #15803d;
-  --status-progress-soft: rgba(21, 128, 61, 0.11);
-  --status-resolved: #0f766e;
-  --status-resolved-soft: rgba(15, 118, 110, 0.11);
-  --status-closed: #52625b;
-  --status-closed-soft: rgba(82, 98, 91, 0.11);
-  --status-critical: #b91c1c;
-  --status-critical-soft: rgba(185, 28, 28, 0.10);
-  --status-warning: #b45309;
-  --status-warning-soft: rgba(180, 83, 9, 0.11);
+  /* Semantic Status Palette (Aligned with KPI hues) */
+  --status-open: var(--kpi-blue-accent);
+  --status-open-soft: var(--kpi-blue-bg);
+  --status-progress: var(--accent-primary);
+  --status-progress-soft: var(--accent-soft);
+  --status-resolved: var(--kpi-green-accent);
+  --status-resolved-soft: var(--kpi-green-bg);
+  --status-closed: #52635B;
+  --status-closed-soft: #E9EFEC;
+  --status-critical: var(--kpi-red-accent);
+  --status-critical-soft: var(--kpi-red-bg);
+  --status-warning: var(--kpi-amber-accent);
+  --status-warning-soft: var(--kpi-amber-bg);
 
   /* Legacy Token Aliases (Preserves compatibility across all templates & CSS) */
   --paper: var(--bg-canvas);
   --surface: var(--bg-surface);
-  --surface-muted: var(--bg-elevated);
+  --surface-muted: var(--bg-subtle);
   --surface-pearl: var(--bg-canvas);
-  --surface-teal: var(--sidebar-bg);
-  --surface-teal-dark: var(--sidebar-bg-dark);
-  --surface-teal-light: var(--sidebar-bg-active);
+  --surface-teal: var(--bg-sidebar);
+  --surface-teal-dark: var(--bg-subtle);
+  --surface-teal-light: var(--accent-soft);
   --ink: var(--text-primary);
   --ink-body: var(--text-primary);
   --ink-muted: var(--text-secondary);
   --ink-faint: var(--text-muted);
-  --ink-on-teal: #f1f5f3;
+  --ink-on-teal: var(--text-primary);
   --ink-on-lime: var(--accent-fg);
-  --line: var(--border-hairline);
-  --line-strong: var(--border-strong);
-  --line-teal: var(--sidebar-border);
+  --line: var(--border-color);
+  --line-strong: var(--accent-border);
+  --line-teal: var(--border-color);
   --line-lime: var(--accent-primary);
   --accent: var(--accent-primary);
-  --accent-hover: var(--accent-liquid);
+  --accent-hover-legacy: var(--accent-hover);
   --neon-lime: var(--accent-primary);
-  --neon-lime-hover: var(--accent-liquid);
+  --neon-lime-hover: var(--accent-hover);
   --neon-lime-soft: var(--accent-soft);
   --neon-lime-line: var(--accent-border);
-  --border-color: var(--border-hairline);
   --color-primary: var(--accent-primary);
   --color-accent: var(--accent-primary);
 
@@ -114,9 +138,9 @@
   --radius-pill: 9999px;
 
   /* Elevation */
-  --shadow-sm: 0 1px 2px rgba(17, 24, 21, 0.04), 0 1px 1px rgba(17, 24, 21, 0.02);
-  --shadow-md: 0 8px 24px rgba(17, 24, 21, 0.07), 0 2px 6px rgba(17, 24, 21, 0.04);
-  --shadow-lg: 0 20px 48px rgba(17, 24, 21, 0.14), 0 4px 12px rgba(17, 24, 21, 0.06);
+  --shadow-sm: 0 1px 2px rgba(16, 32, 26, 0.05), 0 1px 1px rgba(16, 32, 26, 0.02);
+  --shadow-md: 0 8px 24px rgba(16, 32, 26, 0.08), 0 2px 6px rgba(16, 32, 26, 0.04);
+  --shadow-lg: 0 20px 48px rgba(16, 32, 26, 0.14), 0 4px 12px rgba(16, 32, 26, 0.06);
 
   /* Motion */
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -136,54 +160,77 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core Surfaces — Pine Obsidian */
-  --bg-canvas: #090d0b;
-  --bg-surface: #0f1512;
-  --bg-elevated: #161f1b;
-  --bg-active: #1d2924;
-  --text-primary: #f1f5f3;
-  --text-secondary: #9caea6;
-  --text-muted: #6b7f76;
-  --border-hairline: rgba(241, 245, 243, 0.08);
-  --border-strong: rgba(34, 197, 94, 0.28);
+  /* Pine Dark theme — aligned hue family */
+  --bg-canvas: #0B1210;
+  --bg-sidebar: #0F1815;
+  --bg-surface: #131F1B;
+  --bg-subtle: #1A2A24;
+  --border-color: rgba(214, 232, 224, 0.12);
 
-  /* Brand & Liquid Accents */
-  --accent-primary: #22c55e;
-  --accent-liquid: #4ade80;
-  --accent-fg: #052e16;
-  --accent-soft: rgba(34, 197, 94, 0.12);
-  --accent-border: rgba(34, 197, 94, 0.28);
+  --text-primary: #ECF3F0;
+  --text-secondary: #9DB2A9;
+  --text-muted: #6D8279;
+
+  --accent-primary: #1F9D6F;
+  --accent-hover: #28B882;
+  --accent-soft: rgba(31, 157, 111, 0.14);
+  --accent-border: rgba(31, 157, 111, 0.35);
+  --accent-fg: #052E16;
+
+  /* Matching low-opacity translucent washes for dark mode KPIs */
+  --kpi-blue-bg: rgba(59, 130, 246, 0.10);
+  --kpi-blue-border: rgba(59, 130, 246, 0.28);
+  --kpi-blue-accent: #60A5FA;
+
+  --kpi-red-bg: rgba(239, 68, 68, 0.10);
+  --kpi-red-border: rgba(239, 68, 68, 0.28);
+  --kpi-red-accent: #F87171;
+
+  --kpi-amber-bg: rgba(245, 158, 11, 0.10);
+  --kpi-amber-border: rgba(245, 158, 11, 0.28);
+  --kpi-amber-accent: #FBBF24;
+
+  --kpi-green-bg: rgba(16, 185, 129, 0.10);
+  --kpi-green-border: rgba(16, 185, 129, 0.28);
+  --kpi-green-accent: #34D399;
+
+  /* Derived Surface & Interaction Tokens */
+  --bg-elevated: var(--bg-subtle);
+  --bg-active: rgba(31, 157, 111, 0.18);
+  --border-hairline: var(--border-color);
+  --border-strong: var(--accent-border);
+  --accent-liquid: var(--accent-hover);
 
   /* Specular Glare & Frosted Glass */
-  --tilt-glare: rgba(34, 197, 94, 0.12);
+  --tilt-glare: rgba(40, 184, 130, 0.14);
   --glare-color: var(--tilt-glare);
-  --glare-rim: var(--border-strong);
-  --glass-bg: rgba(15, 21, 18, 0.84);
+  --glare-rim: var(--accent-border);
+  --glass-bg: rgba(19, 31, 27, 0.86);
   --backdrop-scrim: rgba(0, 0, 0, 0.62);
-  --shimmer-base: #151e19;
-  --shimmer-highlight: #1f2d26;
+  --shimmer-base: #172621;
+  --shimmer-highlight: #22372F;
 
   /* Sidebar Surface */
-  --sidebar-bg: #0b100d;
-  --sidebar-bg-dark: #070a08;
-  --sidebar-bg-active: #15211b;
-  --sidebar-border: rgba(241, 245, 243, 0.08);
-  --sidebar-text: #8fa399;
-  --sidebar-text-active: #f1f5f3;
+  --sidebar-bg: var(--bg-sidebar);
+  --sidebar-bg-dark: var(--bg-subtle);
+  --sidebar-bg-active: var(--accent-soft);
+  --sidebar-border: var(--border-color);
+  --sidebar-text: var(--text-secondary);
+  --sidebar-text-active: var(--accent-hover);
 
   /* Semantic Status Palette (Dark Mode Legible) */
-  --status-open: #60a5fa;
-  --status-open-soft: rgba(96, 165, 250, 0.14);
-  --status-progress: #4ade80;
-  --status-progress-soft: rgba(74, 222, 128, 0.14);
-  --status-resolved: #34d399;
-  --status-resolved-soft: rgba(52, 211, 153, 0.14);
-  --status-closed: #94a3b8;
+  --status-open: var(--kpi-blue-accent);
+  --status-open-soft: var(--kpi-blue-bg);
+  --status-progress: var(--accent-hover);
+  --status-progress-soft: var(--accent-soft);
+  --status-resolved: var(--kpi-green-accent);
+  --status-resolved-soft: var(--kpi-green-bg);
+  --status-closed: #94A3B8;
   --status-closed-soft: rgba(148, 163, 184, 0.14);
-  --status-critical: #f87171;
-  --status-critical-soft: rgba(248, 113, 113, 0.14);
-  --status-warning: #fbbf24;
-  --status-warning-soft: rgba(251, 191, 36, 0.14);
+  --status-critical: var(--kpi-red-accent);
+  --status-critical-soft: var(--kpi-red-bg);
+  --status-warning: var(--kpi-amber-accent);
+  --status-warning-soft: var(--kpi-amber-bg);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
