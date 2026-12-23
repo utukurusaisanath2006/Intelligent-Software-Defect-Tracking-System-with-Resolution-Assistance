@@ -20,6 +20,24 @@
                     <p class="mt-6"><strong>Recommended Priority:</strong> <span class="badge badge-priority badge-{{ suggestions.classification.suggested_priority }}">{{ suggestions.classification.suggested_priority|title }}</span></p>
                     <p class="text-muted text-sm">{{ suggestions.classification.priority_reason }}</p>
                 </div>
+                {% if suggestions.action_plan and not current_user.is_reporter %}
+                <div class="suggestion-section" id="actionPlan">
+                    <h4>Steps to Follow</h4>
+                    <p class="text-muted text-sm">Built from how similar tickets were fixed, then the standard checks for this category.</p>
+                    <ol class="suggestion-list">
+                        {% for step in suggestions.action_plan %}
+                        <li>
+                            {{ step.text }}
+                            {% if step.kind == 'past' %}
+                            <a href="{{ url_for('issues.view_issue', key=step.issue_key) }}" class="mono">{{ step.issue_key }}</a>{% if step.match is not none %} <span class="text-muted text-sm">{{ step.match }}% match</span>{% endif %}
+                            {% elif step.kind == 'standard' %}<span class="text-muted text-sm">standard check</span>
+                            {% else %}<span class="text-muted text-sm">hint</span>{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                {% endif %}
+                {% if current_user.is_reporter or not suggestions.action_plan %}
                 <div class="suggestion-section">
                     <h4>Initial Debugging Steps</h4>
                     <ol class="suggestion-list">
@@ -28,6 +46,7 @@
                         {% endfor %}
                     </ol>
                 </div>
+                {% endif %}
                 {% if issue.stack_trace %}
                 <div class="suggestion-section">
                     <h4>Captured Stack Trace</h4>
