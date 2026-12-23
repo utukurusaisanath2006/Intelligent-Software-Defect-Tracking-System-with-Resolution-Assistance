@@ -112,7 +112,7 @@ def test_similarity_index_is_shown_to_developers_not_reporters(client, team):
     page = client.get('/issues/CORE-50').get_data(as_text=True)
     assert 'Similarity Index' in page and 'Solver Dev' in page
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     assert 'Similarity Index' not in client.get('/issues/CORE-50').get_data(as_text=True)
 

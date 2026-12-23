@@ -5,15 +5,64 @@ import base64
 import hashlib
 import io
 import json
+import os
 import secrets
 import pyotp
 import qrcode
 import qrcode.image.svg
+from cryptography.fernet import Fernet, InvalidToken
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
 from extensions import db, login_manager, utcnow
+
+
+_ENC_PREFIX = 'enc:'
+
+
+def _get_totp_fernet():
+    """Return a Fernet cipher from TOTP_ENCRYPTION_KEY or derived from SECRET_KEY."""
+    explicit_key = (
+        current_app.config.get('TOTP_ENCRYPTION_KEY')
+        or os.environ.get('TOTP_ENCRYPTION_KEY', '')
+    )
+    if explicit_key:
+        raw_key = explicit_key.encode('utf-8') if isinstance(explicit_key, str) else explicit_key
+        return Fernet(raw_key)
+    secret_key = current_app.config.get('SECRET_KEY') or ''
+    derived = base64.urlsafe_b64encode(
+        hashlib.sha256(f"intellitrack-totp:{secret_key}".encode('utf-8')).digest()
+    )
+    return Fernet(derived)
+
+
+class EncryptedTOTPSecret(db.TypeDecorator):
+    """Encrypt TOTP secrets at rest with Fernet while reading legacy plaintext values."""
+    impl = db.String(256)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None or value == '':
+            return value
+        if isinstance(value, str) and value.startswith(_ENC_PREFIX):
+            return value
+        token = _get_totp_fernet().encrypt(str(value).encode('utf-8')).decode('ascii')
+        return f"{_ENC_PREFIX}{token}"
+
+    def process_result_value(self, value, dialect):
+        if value is None or value == '':
+            return value
+        if isinstance(value, str) and value.startswith(_ENC_PREFIX):
+            raw_token = value[len(_ENC_PREFIX):].encode('ascii')
+            try:
+                return _get_totp_fernet().decrypt(raw_token).decode('utf-8')
+            except InvalidToken:
+                current_app.logger.warning(
+                    "Unable to decrypt stored totp_secret; check TOTP_ENCRYPTION_KEY / SECRET_KEY."
+                )
+                return None
+        return value
 
 
 class User(UserMixin, db.Model):
@@ -50,7 +99,7 @@ class User(UserMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     email_verified = db.Column(db.Boolean, default=True, nullable=False)
     session_version = db.Column(db.Integer, default=1, nullable=False)
-    totp_secret = db.Column(db.String(64), nullable=True)
+    totp_secret = db.Column(EncryptedTOTPSecret(), nullable=True)
     totp_enabled = db.Column(db.Boolean, default=False, nullable=False)
     totp_backup_codes = db.Column(db.Text, nullable=True)
     notify_assigned = db.Column(db.Boolean, default=True, nullable=False)

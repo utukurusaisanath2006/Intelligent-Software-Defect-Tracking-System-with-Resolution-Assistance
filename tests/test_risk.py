@@ -56,6 +56,6 @@ def test_panel_shown_to_developer_not_reporter(client, sample_data):
     html = client.get('/issues/CORE-1').get_data(as_text=True)
     assert 'id="risk-card"' in html and 'ML Risk Analysis' in html
     assert 'Severity model' in html and 'Team workload' in html
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     assert 'id="risk-card"' not in client.get('/issues/CORE-1').get_data(as_text=True)

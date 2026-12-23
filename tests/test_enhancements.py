@@ -44,7 +44,7 @@ def test_ml_feedback_tracking_and_analytics_metric(client, sample_data):
     assert stats['overrides'] == 1
     assert stats['agreement_rate'] == 0.0
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'admin@test.dev')
     analytics_res = client.get('/admin/analytics')
     assert analytics_res.status_code == 200
@@ -82,7 +82,7 @@ def test_comment_mentions_and_notification_preferences(client, sample_data):
     assert 'mentioned you' in mention_notif.message
 
     # Dev disables comment notifications in /profile/
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev@test.dev')
     pref_res = client.post('/profile/', data={
         'first_name': dev.first_name,
@@ -99,7 +99,7 @@ def test_comment_mentions_and_notification_preferences(client, sample_data):
     assert dev.notify_comment is False
 
     before_count = Notification.query.filter_by(user_id=dev.id).count()
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     client.post('/issues/CORE-1/comment', data={
         'body': f'@{dev.username} checking again'

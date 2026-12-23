@@ -42,7 +42,7 @@ def test_assignee_requests_and_target_accepts(client, sample_data):
     assert issue.assignee_id == sample_data['dev'].id  # nothing moves until accepted
     assert Notification.query.filter_by(user_id=dev2.id, issue_id=issue.id).count() == 1
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev2_t@test.dev')
     res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
     assert b'You now own CORE-2' in res.data
@@ -57,7 +57,7 @@ def test_target_can_decline(client, sample_data):
     login(client, 'dev@test.dev')
     _request(client, 'CORE-2', dev2)
     req = _pending(sample_data['issue2'])
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev2_t@test.dev')
     client.post(f'/issues/CORE-2/transfer/{req.id}/decline', data={'note': 'Fully booked'})
     db.session.refresh(req)
@@ -144,7 +144,7 @@ def test_admin_force_assign_locks_and_blocks_transfer(client, sample_data):
     lock = AssignmentLock.query.filter_by(issue_id=issue.id).one()
     assert lock.reason == 'Owns checkout'
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev@test.dev')
     page = client.get('/issues/CORE-1').get_data(as_text=True)
     assert 'Locked to assignee' in page and 'Request transfer' not in page
@@ -158,11 +158,11 @@ def test_force_assign_cancels_pending_transfer(client, sample_data):
     login(client, 'dev@test.dev')
     _request(client, 'CORE-2', dev2)
     req = _pending(sample_data['issue2'])
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'admin@test.dev')
     client.post('/issues/CORE-2/force-assign', data={'assignee_id': sample_data['dev'].id})
     # Same assignee: request stays pending but can no longer be accepted while locked.
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev2_t@test.dev')
     res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
     assert b'locked this issue' in res.data
@@ -175,7 +175,7 @@ def test_admin_reassign_cancels_pending_and_unlock_reopens_transfers(client, sam
     login(client, 'dev@test.dev')
     _request(client, 'CORE-2', dev2)
     req = _pending(sample_data['issue2'])
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     login(client, 'admin@test.dev')
     client.post('/issues/CORE-2/force-assign', data={'assignee_id': dev2.id})
@@ -183,7 +183,7 @@ def test_admin_reassign_cancels_pending_and_unlock_reopens_transfers(client, sam
     assert req.status == 'cancelled'  # issue changed hands
     client.post('/issues/CORE-2/unlock')
     assert AssignmentLock.query.count() == 0
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     login(client, 'dev2_t@test.dev')
     _request(client, 'CORE-2', sample_data['dev'], reason='Back to you')
@@ -209,7 +209,7 @@ def test_reporter_cannot_transfer_or_respond(client, sample_data):
     login(client, 'dev@test.dev')
     _request(client, 'CORE-2', dev2)
     req = _pending(sample_data['issue2'])
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
     assert b'Only the developer it was sent to' in res.data
@@ -239,7 +239,7 @@ def test_developer_asks_assignee_and_assignee_accepts(client, sample_data):
     res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
     assert b'Only the developer it was sent to' in res.data
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev@test.dev')
     res = client.post(f'/issues/CORE-2/transfer/{req.id}/accept', follow_redirects=True)
     assert b'handed over to Second Dev' in res.data
@@ -255,7 +255,7 @@ def test_assignee_can_decline_a_handover_request(client, sample_data):
     login(client, 'dev2_t@test.dev')
     _ask(client, 'CORE-2')
     req = _pending(sample_data['issue2'])
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev@test.dev')
     client.post(f'/issues/CORE-2/transfer/{req.id}/decline', data={'note': 'Almost done'})
     db.session.refresh(req)
@@ -280,13 +280,13 @@ def test_handover_request_rules(client, sample_data):
     login(client, 'dev@test.dev')  # the assignee
     assert b'already yours' in _ask(client, 'CORE-2').data
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev2_t@test.dev')
     assert b'Give a reason' in _ask(client, 'CORE-2', reason='  ').data
     assert b'no assignee' in _ask(client, 'CORE-1').data  # unassigned: pick it up instead
     _ask(client, 'CORE-2')
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev3_t@test.dev')
     assert b'already pending' in _ask(client, 'CORE-2').data
     assert dev3.id  # used
@@ -296,7 +296,7 @@ def test_locked_issue_cannot_be_requested(client, sample_data):
     _second_dev(sample_data)
     login(client, 'admin@test.dev')
     client.post('/issues/CORE-2/force-assign', data={'assignee_id': sample_data['dev'].id})
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev2_t@test.dev')
     assert b'cannot be handed over' in _ask(client, 'CORE-2').data
     assert _pending(sample_data['issue2']) is None
@@ -312,7 +312,7 @@ def test_outsider_and_reporter_cannot_request_handover(client, sample_data):
     assert res.status_code == 403 or b'not a developer on this project' in res.data
     assert _pending(sample_data['issue2']) is None
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     _ask(client, 'CORE-2')
     assert _pending(sample_data['issue2']) is None
@@ -323,7 +323,7 @@ def test_handover_cancelled_if_assignee_changes(client, sample_data):
     login(client, 'dev2_t@test.dev')
     _ask(client, 'CORE-2')
     req = _pending(sample_data['issue2'])
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'admin@test.dev')
     client.post('/issues/CORE-2/assign', data={'assignee_id': dev2.id})
     db.session.refresh(req)

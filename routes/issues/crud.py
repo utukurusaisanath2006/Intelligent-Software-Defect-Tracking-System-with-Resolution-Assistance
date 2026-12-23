@@ -7,6 +7,7 @@ from extensions import db
 from models.attachment import Attachment
 from models.issue import Issue
 from models.project import Project, ProjectMembership
+from models.sprint import Sprint
 from models.user import User
 from routes.issues import issues_bp, check_project_access, _issue_or_404, _save_validated_attachment
 from routes.issues.assistance import build_issue_detail_context
@@ -249,10 +250,19 @@ def update_issue(key):
     if current_user.is_reporter:
         data['severity'] = issue.severity
         data['priority'] = issue.priority
-
-    sprint_id = request.form.get('sprint_id', type=int)
-    if sprint_id != issue.sprint_id:
-        issue.sprint_id = sprint_id if sprint_id else None
+        data['root_cause'] = issue.root_cause
+        data['resolution_notes'] = issue.resolution_notes
+    else:
+        sprint_id = request.form.get('sprint_id', type=int)
+        if sprint_id != issue.sprint_id:
+            if sprint_id:
+                sprint = Sprint.query.filter_by(id=sprint_id, project_id=issue.project_id).first()
+                if not sprint:
+                    flash('Selected sprint does not belong to this project.', 'error')
+                    return redirect(url_for('issues.view_issue', key=key))
+                issue.sprint_id = sprint.id
+            else:
+                issue.sprint_id = None
 
     IssueService.update_issue(issue, data, user=current_user)
     flash('Issue details updated successfully.', 'success')

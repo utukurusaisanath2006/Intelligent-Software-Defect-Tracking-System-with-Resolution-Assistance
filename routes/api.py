@@ -94,8 +94,8 @@ def _get_analytics_scope():
 @login_required
 def get_issues():
     """Retrieve paginated issue list in JSON format."""
-    page = request.args.get('page', 1, type=int)
-    per_page = request.args.get('per_page', 20, type=int)
+    page = max(1, request.args.get('page', 1, type=int) or 1)
+    per_page = max(1, min(request.args.get('per_page', 20, type=int) or 20, 100))
 
     filters = {
         'project_id': request.args.get('project_id'),
@@ -425,12 +425,8 @@ def search():
     if not query or len(query) < 2:
         return jsonify({'success': True, 'data': []})
 
-    results = IssueService.search_issues(query_string=query, limit=10)
-    # Filter project access
-    accessible = [
-        issue.to_dict() for issue in results
-        if current_user.has_project_access(issue.project_id)
-    ]
+    results = IssueService.search_issues(query_string=query, limit=10, user=current_user)
+    accessible = [issue.to_dict() for issue in results]
 
     return jsonify({
         'success': True,

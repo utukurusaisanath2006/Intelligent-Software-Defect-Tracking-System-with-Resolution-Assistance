@@ -94,7 +94,7 @@ def test_hints_refuse_other_projects(client, sample_data):
 def test_guide_button_is_loaded_for_reporter_and_developer_only(client, sample_data):
     for email, expected in [('reporter@test.dev', True), ('dev@test.dev', True),
                             ('admin@test.dev', False)]:
-        client.get('/auth/logout')
+        client.post('/auth/logout')
         login(client, email)
         page = client.get('/issues/', follow_redirects=True)
         assert (b'js/guide.js' in page.data) is expected, email

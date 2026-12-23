@@ -1,8 +1,10 @@
 """Email notification service: Twilio SendGrid API when a key is set, otherwise SMTP."""
 
+import collections
 import json
 import smtplib
 import logging
+import time
 import urllib.error
 import urllib.request
 from email.message import EmailMessage
@@ -17,8 +19,11 @@ DEMO_DOMAIN = '@intellitrack.dev'  # seeded demo accounts: not real inboxes, nev
 class EmailService:
     """Dispatches transactional email notifications."""
 
-    # In-memory outbox populated during development / test runs when MAIL_SUPPRESS_SEND is True
-    outbox = []
+    # Bounded in-memory outbox populated only during tests (TESTING=True)
+    outbox = collections.deque(maxlen=100)
+    # Per-user throttle timestamps for security alert emails (max 1 alert per 15 min)
+    _alert_timestamps = {}
+    SECURITY_ALERT_COOLDOWN_SECONDS = 15 * 60
 
     @classmethod
     def send_email(cls, to_email, subject, body_text, body_html=None):
@@ -49,16 +54,17 @@ class EmailService:
         if body_html:
             msg.add_alternative(body_html, subtype='html')
 
-        # Development / test mode: record in outbox without network transmission
+        # Development / test mode: record in bounded outbox only during tests (avoids memory leak in prod)
         if suppress_send:
-            cls.outbox.append({
-                'to': to_email,
-                'from': sender,
-                'subject': subject,
-                'body_text': body_text,
-                'body_html': body_html,
-                'message': msg
-            })
+            if config.get('TESTING'):
+                cls.outbox.append({
+                    'to': to_email,
+                    'from': sender,
+                    'subject': subject,
+                    'body_text': body_text,
+                    'body_html': body_html,
+                    'message': msg
+                })
             logger.info("Email suppressed (dev/test mode): To=%s, Subject='%s'", to_email, subject)
             return True, None
 
@@ -259,10 +265,22 @@ class EmailService:
                         cls.send_email(user.email, subject, text)
 
     @classmethod
-    def send_security_alert(cls, user, event_summary, client_ip=''):
-        """Send an immediate security alert email for suspicious logins or credential/2FA changes."""
+    def send_security_alert(cls, user, event_summary, client_ip='', throttle=False):
+        """Send a security alert email, optionally throttled to 1 per user per 15 minutes."""
         if not user or not getattr(user, 'email', None):
             return False, "No recipient email"
+        if throttle:
+            now = time.monotonic()
+            # Prune stale entries so the dict stays bounded
+            cutoff = now - cls.SECURITY_ALERT_COOLDOWN_SECONDS
+            stale = [uid for uid, ts in cls._alert_timestamps.items() if ts < cutoff]
+            for uid in stale:
+                cls._alert_timestamps.pop(uid, None)
+            last_sent = cls._alert_timestamps.get(user.id)
+            if last_sent is not None and (now - last_sent) < cls.SECURITY_ALERT_COOLDOWN_SECONDS:
+                logger.info("Security alert throttled for user_id=%s", user.id)
+                return True, "Throttled"
+            cls._alert_timestamps[user.id] = now
         subject = f"[IntelliTrack Security Alert] {event_summary}"
         text = (
             f"Hello {user.full_name},\n\n"
