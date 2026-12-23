@@ -38,3 +38,30 @@ def test_open_ticket_has_no_summary_yet(client, sample_data):
     login(client, 'dev@test.dev')
     page = client.get(f'/issues/{issue.issue_key}').get_data(as_text=True)
     assert 'Expected and Actual Result' not in page
+
+
+def test_developer_gets_steps_to_follow_from_similar_fixed_tickets(client, sample_data):
+    issue = sample_data['issue1']
+    solved = Issue(
+        issue_key='CORE-90', title='Database deadlock on checkout transaction',
+        description='SQL deadlock occurs under heavy load during payment commit.',
+        issue_type=Issue.TYPE_BUG, category='database', severity=Issue.SEV_MAJOR,
+        priority=Issue.PRI_HIGH, status=Issue.STATUS_RESOLVED,
+        project_id=issue.project_id, reporter_id=issue.reporter_id,
+        root_cause='Two writers locked the same rows in a different order.',
+        resolution_notes='Locked the rows in one fixed order.',
+    )
+    db.session.add(solved)
+    db.session.commit()
+    login(client, 'dev@test.dev')
+    page = client.get(f'/issues/{issue.issue_key}').get_data(as_text=True)
+    assert 'Steps to Follow' in page
+    assert 'Locked the rows in one fixed order.' in page
+    assert 'CORE-90' in page
+    assert 'standard check' in page
+
+
+def test_reporter_does_not_see_the_developer_steps(client, sample_data):
+    login(client, 'reporter@test.dev')
+    page = client.get(f"/issues/{sample_data['issue1'].issue_key}").get_data(as_text=True)
+    assert 'Steps to Follow' not in page

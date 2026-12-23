@@ -269,8 +269,11 @@ class ResolutionAssistant:
             for r in ranking
         ]
 
+        action_plan = cls.build_action_plan(related_issues, debugging_steps, resolution_hints)
+
         return {
             'classification': classification,
+            'action_plan': action_plan,
             'debugging_steps': debugging_steps,
             'resolution_hints': resolution_hints,
             'related_issues': [
@@ -290,6 +293,34 @@ class ResolutionAssistant:
             'risk': risk,
             'has_suggestions': True,
         }
+
+    @classmethod
+    def build_action_plan(cls, related_issues, debugging_steps, resolution_hints, max_past=3):
+        """Steps a developer can follow, replacing the reporter's steps to reproduce.
+
+        First come the fixes that worked on the most similar solved tickets (found by the
+        trained duplicate ranker), then the standard checks for the ticket's category.
+        Each step says where it came from so the developer can judge it.
+        """
+        plan = []
+        for ri in related_issues:
+            if len([p for p in plan if p['kind'] == 'past']) >= max_past:
+                break
+            if ri.status not in ('resolved', 'closed') or not (ri.resolution_notes or ri.root_cause):
+                continue
+            similarity = getattr(ri, 'similarity', None)
+            text = f"Check for the same cause: {ri.root_cause}." if ri.root_cause else ''
+            if ri.resolution_notes:
+                text = f"{text} It was fixed by: {ri.resolution_notes}".strip()
+            plan.append({
+                'kind': 'past', 'text': text, 'issue_key': ri.issue_key,
+                'match': int(round(similarity * 100)) if similarity is not None else None,
+            })
+        for step in debugging_steps[:5]:
+            plan.append({'kind': 'standard', 'text': step, 'issue_key': None, 'match': None})
+        for hint in resolution_hints[:2]:
+            plan.append({'kind': 'hint', 'text': hint, 'issue_key': None, 'match': None})
+        return plan
 
     @classmethod
     def get_debugging_steps(cls, category):
