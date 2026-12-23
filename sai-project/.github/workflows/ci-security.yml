@@ -1,0 +1,47 @@
+name: CI & Security Checks
+
+on:
+  push:
+    branches: [ main, aathi, Hans, lahari ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies and security scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pip-audit bandit
+
+      - name: Run full test suite (pytest)
+        run: python -m pytest -q
+
+      - name: Dependency vulnerability audit (pip-audit)
+        # Temporary exception: Pillow CVE-2026-137940
+        # Remove this exception after upgrading Pillow to 13.1.0 or later.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+      - name: Static Python security analysis (bandit)
+        run: bandit -r app.py config.py extensions.py models routes services -ll

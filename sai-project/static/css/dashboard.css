@@ -1,0 +1,219 @@
+/* ==========================================
+   INTELLITRACK - REPORTER DASHBOARD LAYOUT
+========================================== */
+
+
+/* ==========================================
+   1. REPORTER ANALYTICS GRID
+========================================== */
+
+.reporter-analytics-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    width: 100%;
+    margin-top: 28px;
+    align-items: stretch;
+}
+
+.reporter-chart-card {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+
+/* ==========================================
+   2. REPORTER CHARTS
+========================================== */
+
+.reporter-chart-card canvas {
+    max-width: 100%;
+}
+
+
+/* ==========================================
+   3. PRIORITY DISTRIBUTION CHART
+========================================== */
+
+.reporter-priority-chart {
+    width: 100%;
+    min-height: 260px;
+    position: relative;
+}
+
+
+/* ==========================================
+   4. RECENT ACTIVITY
+========================================== */
+
+.reporter-activity-section {
+    width: 100%;
+    margin-top: 28px;
+}
+
+
+/* ==========================================
+   5. RECENT ISSUES - FULL WIDTH
+========================================== */
+
+.reporter-recent-issues {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 28px;
+    box-sizing: border-box;
+}
+
+.reporter-recent-issues .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.reporter-recent-issues table {
+    width: 100%;
+    min-width: 750px;
+}
+
+
+/* ==========================================
+   6. RECENT ISSUES SEARCH AND FILTER
+========================================== */
+
+.reporter-recent-issues .reporter-issue-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+
+/* ==========================================
+   7. RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 900px) {
+
+    .reporter-analytics-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .reporter-recent-issues .reporter-issue-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .reporter-analytics-layout {
+        gap: 16px;
+    }
+
+}
+
+/* ==========================================
+   REPORTER ANALYTICS - EQUAL ALIGNMENT
+========================================== */
+
+.reporter-analytics-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    width: 100%;
+    margin-top: 28px;
+    align-items: stretch;
+}
+
+/* Equal chart card heights */
+
+.reporter-chart-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 380px;
+    height: 100%;
+    margin: 0;
+    padding: 22px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Consistent chart positioning */
+
+.reporter-chart-card > div[style*="height"] {
+    height: 280px !important;
+    min-height: 280px;
+    width: 100%;
+    position: relative;
+    margin-top: 15px;
+}
+
+.reporter-chart-card canvas {
+    max-width: 100%;
+}
+
+/* Priority chart */
+
+.reporter-priority-chart {
+    width: 100%;
+    height: 280px;
+    min-height: 280px;
+    position: relative;
+    margin-top: 15px;
+}
+
+/* Recent Activity */
+
+.reporter-activity-section {
+    width: 100%;
+    margin-top: 28px;
+}
+
+/* Recent Issues */
+
+.reporter-recent-issues {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 28px;
+}
+
+.reporter-recent-issues .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.reporter-recent-issues table {
+    width: 100%;
+    min-width: 750px;
+}
+
+/* Search and filters */
+
+.reporter-recent-issues .reporter-issue-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .reporter-analytics-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .reporter-chart-card {
+        min-height: auto;
+    }
+
+    .reporter-recent-issues .reporter-issue-filters {
+        grid-template-columns: 1fr;
+    }
+}

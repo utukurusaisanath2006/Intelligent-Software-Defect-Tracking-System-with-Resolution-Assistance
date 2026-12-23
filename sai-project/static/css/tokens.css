@@ -1,0 +1,237 @@
+/* IntelliTrack Dual-Theme Design System — Vibrant Pine Light & Pine Dark */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces — soft off-white sage-mist canvas so white & tinted cards pop */
+  --bg-canvas: #F3F6F4;
+  --bg-sidebar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EDF2EF;
+  --border-color: #D7E1DC;
+
+  /* Typography */
+  --text-primary: #10201A;       /* Deep pine-ink */
+  --text-secondary: #485A52;
+  --text-muted: #6C7D75;
+
+  /* Primary Brand Accent — Pine Green (Zero Purple/Indigo) */
+  --accent-primary: #0F6A4A;     /* Active nav pill, primary CTA ("+ Log Defect", "Apply Fix") */
+  --accent-hover: #0B5239;
+  --accent-soft: #E3F3EC;        /* AI panel tint & soft badges */
+  --accent-border: #A7D4BF;
+  --accent-fg: #FFFFFF;
+
+  /* Colorful KPI & Status Card Tints (Pastel washes with crisp borders) */
+  --kpi-blue-bg: #EEF5FF;
+  --kpi-blue-border: #BFDBFE;
+  --kpi-blue-accent: #1D4ED8;
+
+  --kpi-red-bg: #FEF2F2;
+  --kpi-red-border: #FECACA;
+  --kpi-red-accent: #DC2626;
+
+  --kpi-amber-bg: #FFFBEB;
+  --kpi-amber-border: #FDE68A;
+  --kpi-amber-accent: #D97706;
+
+  --kpi-green-bg: #ECFDF5;
+  --kpi-green-border: #A7F3D0;
+  --kpi-green-accent: #0F766E;
+
+  /* Derived Surface & Interaction Tokens */
+  --bg-elevated: var(--bg-subtle);
+  --bg-active: var(--accent-soft);
+  --border-hairline: var(--border-color);
+  --border-strong: var(--accent-border);
+  --accent-liquid: var(--accent-hover);
+
+  /* Specular Glare & Frosted Glass */
+  --tilt-glare: rgba(15, 106, 74, 0.10);
+  --glare-color: var(--tilt-glare);
+  --glare-rim: var(--accent-border);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --backdrop-scrim: rgba(16, 32, 26, 0.35);
+  --shimmer-base: #E5ECE8;
+  --shimmer-highlight: #F3F7F5;
+
+  /* Sidebar Surface */
+  --sidebar-bg: var(--bg-sidebar);
+  --sidebar-bg-dark: var(--bg-subtle);
+  --sidebar-bg-active: var(--accent-soft);
+  --sidebar-border: var(--border-color);
+  --sidebar-text: var(--text-secondary);
+  --sidebar-text-active: var(--accent-primary);
+
+  /* Semantic Status Palette (Aligned with KPI hues) */
+  --status-open: var(--kpi-blue-accent);
+  --status-open-soft: var(--kpi-blue-bg);
+  --status-progress: var(--accent-primary);
+  --status-progress-soft: var(--accent-soft);
+  --status-resolved: var(--kpi-green-accent);
+  --status-resolved-soft: var(--kpi-green-bg);
+  --status-closed: #52635B;
+  --status-closed-soft: #E9EFEC;
+  --status-critical: var(--kpi-red-accent);
+  --status-critical-soft: var(--kpi-red-bg);
+  --status-warning: var(--kpi-amber-accent);
+  --status-warning-soft: var(--kpi-amber-bg);
+
+  /* Legacy Token Aliases (Preserves compatibility across all templates & CSS) */
+  --paper: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-muted: var(--bg-subtle);
+  --surface-pearl: var(--bg-canvas);
+  --surface-teal: var(--bg-sidebar);
+  --surface-teal-dark: var(--bg-subtle);
+  --surface-teal-light: var(--accent-soft);
+  --ink: var(--text-primary);
+  --ink-body: var(--text-primary);
+  --ink-muted: var(--text-secondary);
+  --ink-faint: var(--text-muted);
+  --ink-on-teal: var(--text-primary);
+  --ink-on-lime: var(--accent-fg);
+  --line: var(--border-color);
+  --line-strong: var(--accent-border);
+  --line-teal: var(--border-color);
+  --line-lime: var(--accent-primary);
+  --accent: var(--accent-primary);
+  --neon-lime: var(--accent-primary);
+  --neon-lime-hover: var(--accent-hover);
+  --neon-lime-soft: var(--accent-soft);
+  --neon-lime-line: var(--accent-border);
+  --color-primary: var(--accent-primary);
+  --color-accent: var(--accent-primary);
+
+  /* Typography */
+  --font-body: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+
+  /* Spacing Scale */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+
+  /* Layout Dimensions */
+  --sidebar-width: 248px;
+  --topbar-height: 62px;
+
+  /* Rounded Minimalist Geometry */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-card: 14px;
+  --radius-pill: 9999px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(16, 32, 26, 0.05), 0 1px 1px rgba(16, 32, 26, 0.02);
+  --shadow-md: 0 8px 24px rgba(16, 32, 26, 0.08), 0 2px 6px rgba(16, 32, 26, 0.04);
+  --shadow-lg: 0 20px 48px rgba(16, 32, 26, 0.14), 0 4px 12px rgba(16, 32, 26, 0.06);
+
+  /* Motion */
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-normal: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-topbar: 30;
+  --z-sidebar: 40;
+  --z-dropdown: 60;
+  --z-drawer: 85;
+  --z-modal: 100;
+  --z-palette: 110;
+  --z-toast: 120;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Pine Dark theme — aligned hue family */
+  --bg-canvas: #0B1210;
+  --bg-sidebar: #0F1815;
+  --bg-surface: #131F1B;
+  --bg-subtle: #1A2A24;
+  --border-color: rgba(214, 232, 224, 0.12);
+
+  --text-primary: #ECF3F0;
+  --text-secondary: #9DB2A9;
+  --text-muted: #6D8279;
+
+  --accent-primary: #1F9D6F;
+  --accent-hover: #28B882;
+  --accent-soft: rgba(31, 157, 111, 0.14);
+  --accent-border: rgba(31, 157, 111, 0.35);
+  --accent-fg: #052E16;
+
+  /* Matching low-opacity translucent washes for dark mode KPIs */
+  --kpi-blue-bg: rgba(59, 130, 246, 0.10);
+  --kpi-blue-border: rgba(59, 130, 246, 0.28);
+  --kpi-blue-accent: #60A5FA;
+
+  --kpi-red-bg: rgba(239, 68, 68, 0.10);
+  --kpi-red-border: rgba(239, 68, 68, 0.28);
+  --kpi-red-accent: #F87171;
+
+  --kpi-amber-bg: rgba(245, 158, 11, 0.10);
+  --kpi-amber-border: rgba(245, 158, 11, 0.28);
+  --kpi-amber-accent: #FBBF24;
+
+  --kpi-green-bg: rgba(16, 185, 129, 0.10);
+  --kpi-green-border: rgba(16, 185, 129, 0.28);
+  --kpi-green-accent: #34D399;
+
+  /* Derived Surface & Interaction Tokens */
+  --bg-elevated: var(--bg-subtle);
+  --bg-active: rgba(31, 157, 111, 0.18);
+  --border-hairline: var(--border-color);
+  --border-strong: var(--accent-border);
+  --accent-liquid: var(--accent-hover);
+
+  /* Specular Glare & Frosted Glass */
+  --tilt-glare: rgba(40, 184, 130, 0.14);
+  --glare-color: var(--tilt-glare);
+  --glare-rim: var(--accent-border);
+  --glass-bg: rgba(19, 31, 27, 0.86);
+  --backdrop-scrim: rgba(0, 0, 0, 0.62);
+  --shimmer-base: #172621;
+  --shimmer-highlight: #22372F;
+
+  /* Sidebar Surface */
+  --sidebar-bg: var(--bg-sidebar);
+  --sidebar-bg-dark: var(--bg-subtle);
+  --sidebar-bg-active: var(--accent-soft);
+  --sidebar-border: var(--border-color);
+  --sidebar-text: var(--text-secondary);
+  --sidebar-text-active: var(--accent-hover);
+
+  /* Semantic Status Palette (Dark Mode Legible) */
+  --status-open: var(--kpi-blue-accent);
+  --status-open-soft: var(--kpi-blue-bg);
+  --status-progress: var(--accent-hover);
+  --status-progress-soft: var(--accent-soft);
+  --status-resolved: var(--kpi-green-accent);
+  --status-resolved-soft: var(--kpi-green-bg);
+  --status-closed: #94A3B8;
+  --status-closed-soft: rgba(148, 163, 184, 0.14);
+  --status-critical: var(--kpi-red-accent);
+  --status-critical-soft: var(--kpi-red-bg);
+  --status-warning: var(--kpi-amber-accent);
+  --status-warning-soft: var(--kpi-amber-bg);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.65);
+}

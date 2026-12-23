@@ -1,0 +1,179 @@
+/* ==========================================================================
+   IntelliTrack Specular Rim Glare & 3D Tilt Interaction Layer
+   Alabaster Sage (Light) & Pine Obsidian (Dark) — GPU-accelerated,
+   zero AI-purple accents, respects prefers-reduced-motion.
+   ========================================================================== */
+
+/* ---------- 3D Tilt Cards with Specular Glare ---------- */
+
+.tilt-card,
+.stat-card[data-tilt] {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateZ(0);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-normal);
+}
+
+.tilt-card.is-tilting,
+.stat-card[data-tilt].is-tilting {
+  transition: transform 60ms linear,
+              border-color var(--transition-fast),
+              box-shadow var(--transition-normal);
+}
+
+/* Cursor-tracking radial specular sheen */
+.tilt-card::after,
+.stat-card[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    var(--tilt-glare),
+    transparent 70%
+  );
+  transition: opacity 220ms ease;
+  z-index: 1;
+}
+
+.tilt-card:hover::after,
+.stat-card[data-tilt]:hover::after {
+  opacity: 1;
+}
+
+/* Pause 3D tilt while an input inside the card is focused so typing never wobbles */
+.tilt-card:focus-within,
+.stat-card[data-tilt]:focus-within {
+  transform: none !important;
+}
+
+.tilt-card:focus-within::after,
+.stat-card[data-tilt]:focus-within::after {
+  opacity: 0;
+}
+
+.tilt-card:hover,
+.stat-card[data-tilt]:hover {
+  border-color: var(--glare-rim);
+  box-shadow: var(--shadow-md);
+  translate: 0 -5px;
+  scale: 1.02;
+  z-index: 5;
+}
+
+.tilt-card > *,
+.stat-card[data-tilt] > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Keep dense data tables, code blocks, and stack traces flat for readability */
+.table-responsive,
+.table,
+.code-block,
+pre,
+code {
+  transform: none !important;
+}
+
+/* ---------- Sidebar & Topbar Restrained Accents ---------- */
+
+.sidebar-logo svg {
+  color: var(--accent-primary);
+  transition: transform var(--transition-normal), color var(--transition-fast);
+}
+
+.sidebar-logo:hover svg {
+  transform: scale(1.06);
+}
+
+.nav-item {
+  position: relative;
+  transition: background-color var(--transition-fast),
+              color var(--transition-fast),
+              border-color var(--transition-fast);
+}
+
+.nav-item.active {
+  background-color: var(--accent-primary);
+  color: var(--accent-fg);
+}
+
+.nav-item.active svg {
+  color: var(--accent-fg);
+}
+
+/* ---------- Inputs & Focus Rings ---------- */
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus,
+.search-input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Topbar Controls ---------- */
+
+.topbar-icon-btn,
+.topbar-user-btn,
+.theme-toggle-pill,
+.cmd-trigger-pill {
+  transition: background-color var(--transition-fast),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-fast),
+              transform var(--transition-fast);
+}
+
+.topbar-icon-btn:hover,
+.topbar-user-btn:hover,
+.theme-toggle-pill:hover,
+.cmd-trigger-pill:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-elevated);
+}
+
+/* ---------- Accessibility: Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-card,
+  .stat-card[data-tilt],
+  .tilt-card.is-tilting,
+  .stat-card[data-tilt].is-tilting {
+    transform: none !important;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast) !important;
+  }
+
+  .tilt-card::after,
+  .stat-card[data-tilt]::after {
+    display: none;
+  }
+
+  .btn-liquid::before {
+    transition: none !important;
+  }
+}
+
+/* Reporter Issue Priority Distribution */
+
+.reporter-priority-chart {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  padding: 15px;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.04);
+}

@@ -1,0 +1,185 @@
+{% extends "base_unauth.html" %}
+{% block title %}Sign In — IntelliTrack{% endblock %}
+
+{% block content %}
+<div class="it-login-card">
+
+    <!-- LEFT ILLUSTRATION PANEL -->
+    <section class="it-login-visual">
+
+        <div class="it-visual-art">
+
+            <!-- Laptop -->
+            <div class="it-browser">
+                <div class="it-browser-bar">
+                    <span></span><span></span><span></span>
+                </div>
+
+                <div class="it-browser-screen">
+                    <div class="it-bug-logo">
+                        <svg viewBox="0 0 64 64" fill="none"
+                             stroke="currentColor" stroke-width="3"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M32 18V9 M23 20L15 12 M41 20L49 12"/>
+                            <rect x="18" y="19" width="28" height="31" rx="12"/>
+                            <path d="M18 29H46 M18 40H46 M32 19V50"/>
+                            <path d="M18 29L8 25 M18 40L8 44 M46 29L56 25 M46 40L56 44"/>
+                            <path d="M24 50L20 57 M40 50L44 57"/>
+                        </svg>
+                    </div>
+                    <h3>IntelliTrack</h3>
+                    <p>Defect Tracking &amp; Resolution</p>
+                </div>
+            </div>
+
+            <!-- Security Shield -->
+            <div class="it-shield">
+                <svg viewBox="0 0 64 64" fill="none"
+                     stroke="currentColor" stroke-width="3"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M32 5L54 14V30C54 44 45 54 32 60C19 54 10 44 10 30V14L32 5Z"/>
+                    <rect x="23" y="29" width="18" height="15" rx="3"/>
+                    <path d="M27 29V24A5 5 0 0 1 37 24V29"/>
+                    <circle cx="32" cy="36" r="2"/>
+                </svg>
+            </div>
+
+            <!-- Code Icon -->
+            <div class="it-code-icon">&lt;/&gt;</div>
+
+            <!-- Decorative Plant -->
+            <div class="it-plant">
+                <span></span>
+                <span></span>
+                <span></span>
+                <div></div>
+            </div>
+
+        </div>
+
+        <div class="it-visual-caption">
+            <h2>Track Smarter. Resolve Better.</h2>
+            <p>A simple and efficient way to manage software defects.</p>
+        </div>
+
+    </section>
+
+    <!-- RIGHT LOGIN PANEL -->
+    <section class="it-login-form-panel">
+
+        <div class="it-login-form-inner">
+
+            <div class="it-login-heading">
+                <span>WELCOME BACK</span>
+                <h1>Sign in to your account</h1>
+                <p>Enter your credentials to access IntelliTrack.</p>
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('auth.login') }}"
+                  class="it-login-form">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <div class="it-login-field">
+                    <label for="email">Email or Username</label>
+                    <input type="text"
+                           id="email"
+                           name="email"
+                           placeholder="Enter your email or username"
+                           autocomplete="username"
+                           required autofocus>
+                </div>
+
+                <div class="it-login-field">
+                    <label for="password">Password</label>
+
+                    <div class="it-password-wrap">
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required>
+
+                        <button type="button"
+                                id="itPasswordToggle"
+                                aria-label="Show password">
+                            ◉
+                        </button>
+                    </div>
+                </div>
+
+                <div class="it-login-options">
+                    <label>
+                        <input type="checkbox" name="remember">
+                        Remember me
+                    </label>
+
+                    <a href="{{ url_for('auth.forgot_password') }}">
+                        Forgot password?
+                    </a>
+                </div>
+
+                <button type="submit" class="it-login-submit">
+                    Sign In <span>→</span>
+                </button>
+
+            </form>
+
+            {% if unverified_email %}
+            <form method="POST"
+                  action="{{ url_for('auth.resend_verification') }}"
+                  class="it-resend-form">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden" name="email"
+                       value="{{ unverified_email }}">
+
+                <button type="submit">
+                    Resend Verification Email
+                </button>
+            </form>
+            {% endif %}
+
+            <div class="it-login-register">
+                Don't have an account?
+                <a href="{{ url_for('auth.register') }}">
+                    Create an account
+                </a>
+            </div>
+
+            <div class="it-login-security">
+                <span>♧</span>
+                Secure access to your IntelliTrack workspace
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script nonce="{{ csp_nonce }}">
+document.addEventListener('DOMContentLoaded', function () {
+    const password = document.getElementById('password');
+    const toggle = document.getElementById('itPasswordToggle');
+
+    if (password && toggle) {
+        toggle.addEventListener('click', function () {
+            const visible = password.type === 'password';
+
+            password.type = visible ? 'text' : 'password';
+
+            toggle.setAttribute(
+                'aria-label',
+                visible ? 'Hide password' : 'Show password'
+            );
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} — IntelliTrack{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('projects.list_projects') }}" class="breadcrumb-item">Projects</a>
+<span class="breadcrumb-sep">/</span>
+<span class="breadcrumb-item">{{ project.name }}</span>
+{% endblock %}
+{% block page_title %}{{ project.name }}{% endblock %}
+{% block page_subtitle %}<span class="mono text-muted">{{ project.key }}</span> — {{ project.description|truncate(100) }}{% endblock %}
+{% block content %}
+<div class="metrics-grid">
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.total_issues }}</div><div class="stat-label">Total Issues</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.open_issues }}</div><div class="stat-label">Open</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.critical_issues }}</div><div class="stat-label">Critical</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ stats.resolved_issues }}</div><div class="stat-label">Resolved</div></div>
+</div>
+
+<div class="content-section">
+    <h2 class="section-title">Recent Issues</h2>
+    {% if issues %}
+    <div class="table-responsive">
+        <table class="table table-hover table-compact">
+            <thead><tr><th>Key</th><th>Title</th><th>Severity</th><th>Status</th><th>Assignee</th></tr></thead>
+            <tbody>
+                {% for issue in issues %}
+                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}">
+                    <td><span class="mono">{{ issue.issue_key }}</span></td>
+                    <td>{{ issue.title|truncate(60) }}</td>
+                    <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
+                    <td><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></td>
+                    <td>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><p>No issues in this project yet.</p></div>
+    {% endif %}
+</div>
+
+{% if sprints %}
+<div class="content-section">
+    <h2 class="section-title">Sprints</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Sprint</th><th>Status</th><th>Issues</th><th>Completion</th></tr></thead>
+            <tbody>
+                {% for sprint in sprints %}
+                <tr class="cursor-pointer" data-href="{{ url_for('sprints.view_sprint', sprint_id=sprint.id) }}">
+                    <td>{{ sprint.name }}</td>
+                    <td><span class="badge badge-{{ sprint.status }}">{{ sprint.status|title }}</span></td>
+                    <td>{{ sprint.total_issues }}</td>
+                    <td>{{ sprint.completion_rate }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="content-section">
+    <h2 class="section-title">Project Members ({{ members|length }})</h2>
+    {% if current_user.is_admin and available_users %}
+    <div class="filter-bar mb-12">
+        <form method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}" class="filter-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add">
+            <div class="filter-group min-w-260">
+                <select name="user_id" class="form-select form-select-sm" required>
+                    <option value="">Select user to add...</option>
+                    {% for u in available_users %}
+                    <option value="{{ u.id }}">{{ u.full_name }} — {{ u.role|title }} ({{ u.email }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Add Member</button>
+        </form>
+    </div>
+    {% endif %}
+    {% if members %}
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th>{% if current_user.is_admin %}<th>Action</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for m in members %}
+                <tr>
+                    <td><strong>{{ m.full_name }}</strong></td>
+                    <td class="text-muted">{{ m.email }}</td>
+                    <td><span class="badge badge-role badge-{{ m.role }}">{{ m.role|title }}</span></td>
+                    {% if current_user.is_admin %}
+                    <td>
+                        <form class="is-inline" method="POST" action="{{ url_for('admin.manage_project_members', project_id=project.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="remove">
+                            <input type="hidden" name="user_id" value="{{ m.id }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><p>No members assigned to this project.</p></div>
+    {% endif %}
+</div>
+{% endblock %}

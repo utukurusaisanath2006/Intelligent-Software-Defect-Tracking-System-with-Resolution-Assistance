@@ -1,0 +1,492 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.issue_key }} — IntelliTrack{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('issues.list_issues') }}" class="breadcrumb-item">Issues</a>
+<span class="breadcrumb-sep">/</span>
+<span class="breadcrumb-item">{{ issue.issue_key }}</span>
+{% endblock %}
+{% block page_title %}
+<div class="issue-header-title">
+    <span class="mono issue-key-lg">{{ issue.issue_key }}</span>
+    <span>{{ issue.title }}</span>
+</div>
+{% endblock %}
+{% block page_subtitle %}
+<div class="issue-meta-badges">
+    <span class="badge badge-type">{{ issue.type_display }}</span>
+    <span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span>
+    <span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span>
+    <span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span>
+    {% set sla = issue.sla_status %}
+    {% if sla.state == 'breached' %}
+    <span class="badge badge-critical" title="Target: {{ sla.target_hours }}h">{{ sla.label }}</span>
+    {% elif sla.state == 'due_soon' %}
+    <span class="badge badge-major" title="Target: {{ sla.target_hours }}h">{{ sla.label }}</span>
+    {% elif sla.state == 'on_track' %}
+    <span class="badge badge-minor" title="Target: {{ sla.target_hours }}h">SLA: {{ sla.label }}</span>
+    {% endif %}
+    {% if assignment_lock %}<span class="badge badge-critical" title="Force-assigned by {{ assignment_lock.locked_by.full_name }}">Locked to assignee</span>{% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="issue-detail-layout">
+    <div class="issue-main">
+        {% if suggestions and suggestions.risk and not current_user.is_reporter %}
+        {% set risk = suggestions.risk %}
+        <!-- ML Risk Analysis -->
+        <div class="card risk-card" id="risk-card" data-level="{{ risk.level }}" data-score="{{ risk.score }}">
+            <div class="card-header risk-header">
+                <h3>ML Risk Analysis</h3>
+                <button type="button" class="btn btn-secondary btn-sm" id="riskReplay">Replay analysis</button>
+            </div>
+            <div class="card-body">
+                <div class="risk-layout">
+                    <ol class="risk-steps">
+                        <li class="risk-step" data-running="Reading the report…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Report analysed</span><span class="risk-step-status">{{ risk.words }} words</span></div>
+                        </li>
+                        <li class="risk-step" data-running="Scoring with the severity model…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Severity model</span><span class="risk-step-status">{{ 'text classifier' if risk.probabilities else 'unavailable' }}</span></div>
+                            {% if risk.probabilities %}
+                            <div class="risk-step-detail">
+                                {% for p in risk.probabilities %}
+                                <div class="risk-bar">
+                                    <span class="risk-bar-label">{{ p.severity|title }}</span>
+                                    <div class="risk-bar-track"><div class="risk-bar-fill sev-{{ p.severity }}" data-bar-width="{{ (p.probability * 100)|round(1) }}"></div></div>
+                                    <span class="risk-bar-value mono">{{ (p.probability * 100)|round|int }}%</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                        <li class="risk-step" data-running="Checking escalation rules…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Escalation rules</span><span class="risk-step-status">{{ risk.critical_hits|length }} critical indicator{{ '' if risk.critical_hits|length == 1 else 's' }}</span></div>
+                            {% if risk.critical_hits %}
+                            <div class="risk-step-detail risk-chips">
+                                {% for kw in risk.critical_hits %}<span class="risk-chip">{{ kw }}</span>{% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                        <li class="risk-step" data-running="Comparing with other tickets…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Compared with {{ risk.compared }} ticket{{ '' if risk.compared == 1 else 's' }}</span><span class="risk-step-status">{{ risk.duplicates }} likely duplicate{{ '' if risk.duplicates == 1 else 's' }}</span></div>
+                            {% if risk.nearest %}
+                            <div class="risk-step-detail">
+                                {% for n in risk.nearest %}
+                                <div class="risk-row">
+                                    <a href="{{ url_for('issues.view_issue', key=n.key) }}" class="mono">{{ n.key }}</a>
+                                    <span class="risk-row-title">{{ n.title|truncate(42) }}</span>
+                                    <span class="badge badge-severity badge-{{ n.severity }}">{{ n.severity|title }}</span>
+                                    <span class="mono {{ 'risk-dup' if n.duplicate else 'text-muted' }}" title="TF-IDF cosine similarity">{{ '%.2f'|format(n.similarity) }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                        <li class="risk-step" data-running="Checking team workload…">
+                            <div class="risk-step-head"><span class="risk-dot"></span><span class="risk-step-title">Team workload</span><span class="risk-step-status">{{ risk.team|length }} developer{{ '' if risk.team|length == 1 else 's' }} compared</span></div>
+                            {% if risk.team %}
+                            {% set max_load = (risk.team|map(attribute='load')|max) or 1 %}
+                            <div class="risk-step-detail">
+                                {% for t in risk.team %}
+                                <div class="risk-bar{{ ' risk-bar-owner' if t.assigned }}">
+                                    <span class="risk-bar-label">{{ t.name }}{% if t.assigned %} ★{% endif %}</span>
+                                    <div class="risk-bar-track"><div class="risk-bar-fill risk-load" data-bar-width="{{ ((t.load / max_load) * 100)|round(1) if max_load else 0 }}"></div></div>
+                                    <span class="risk-bar-value mono" title="weighted workload / open issues">{{ '%g'|format(t.load) }} · {{ t.open_count }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </li>
+                    </ol>
+                    <div class="risk-verdict risk-{{ risk.level }}">
+                        <div class="risk-gauge" data-risk-score="{{ risk.score }}">
+                            <div class="risk-gauge-inner"><span class="risk-score mono" data-target="{{ risk.score }}">{{ risk.score }}</span><span class="risk-score-of">/100</span></div>
+                        </div>
+                        <div class="risk-label">{{ risk.label }}</div>
+                        <div class="risk-badges">
+                            <span class="badge badge-severity badge-{{ risk.severity }}">{{ risk.severity|title }}</span>
+                            <span class="badge badge-priority badge-{{ risk.priority }}">{{ risk.priority|title }}</span>
+                        </div>
+                        <ul class="risk-factors">
+                            {% for f in risk.factors %}<li>{{ f }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% include 'components/similarity_index.html' %}
+
+        <!-- Description -->
+        <div class="card">
+            <div class="card-header"><h3>Description</h3></div>
+            <div class="card-body">
+                {% if issue.description %}
+                <div class="issue-description">{{ issue.description|nl2br }}</div>
+                {% else %}
+                <p class="text-muted">No description provided.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Reproduction Details -->
+        {% if issue.steps_to_reproduce or issue.expected_result or issue.actual_result %}
+        <div class="card">
+            <div class="card-header"><h3>Reproduction Details</h3></div>
+            <div class="card-body">
+                {% if issue.steps_to_reproduce %}
+                <div class="detail-section"><h4>Steps to Reproduce</h4><pre class="detail-pre">{{ issue.steps_to_reproduce }}</pre></div>
+                {% endif %}
+                {% if issue.expected_result %}
+                <div class="detail-section"><h4>Expected Result</h4><p>{{ issue.expected_result }}</p></div>
+                {% endif %}
+                {% if issue.actual_result %}
+                <div class="detail-section"><h4>Actual Result</h4><p>{{ issue.actual_result }}</p></div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Expected and actual result, built from the fix once the ticket is resolved -->
+        {% if issue.status in ('resolved', 'closed') and (issue.resolution_notes or issue.root_cause) %}
+        <div class="card">
+            <div class="card-header"><h3>Expected and Actual Result</h3></div>
+            <div class="card-body">
+                <p class="text-muted">Built automatically from the resolution notes and root cause.</p>
+                <div class="detail-section"><h4>Actual result (as reported)</h4><p>{{ issue.actual_result or issue.title }}</p></div>
+                {% if issue.root_cause %}<div class="detail-section"><h4>Cause</h4><p>{{ issue.root_cause }}</p></div>{% endif %}
+                {% if issue.resolution_notes %}<div class="detail-section"><h4>Expected result (after the fix)</h4><p>{{ issue.resolution_notes }}</p></div>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Root Cause & Resolution -->
+        {% if issue.root_cause or issue.resolution_notes or current_user.is_admin or current_user.id == issue.assignee_id %}
+        <div class="card">
+            <div class="card-header"><h3>Investigation &amp; Resolution</h3></div>
+            <div class="card-body">
+                {% if current_user.is_admin or current_user.id == issue.assignee_id %}
+                <form method="POST" action="{{ url_for('issues.update_issue', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label class="form-label">Root Cause</label>
+                        <textarea name="root_cause" class="form-textarea" rows="3" placeholder="Document root cause findings...">{{ issue.root_cause or '' }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Resolution Notes</label>
+                        <textarea name="resolution_notes" class="form-textarea" rows="3" placeholder="Document fix details and verification notes...">{{ issue.resolution_notes or '' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm">Save Investigation Notes</button>
+                </form>
+                {% else %}
+                {% if issue.root_cause %}<div class="detail-section"><h4>Root Cause</h4><p>{{ issue.root_cause }}</p></div>{% endif %}
+                {% if issue.resolution_notes %}<div class="detail-section"><h4>Resolution Notes</h4><p>{{ issue.resolution_notes }}</p></div>{% endif %}
+                {% if not issue.root_cause and not issue.resolution_notes %}<p class="text-muted">No investigation notes yet.</p>{% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- QA Verification Panel -->
+{% if issue.status == 'qa_verification' %}
+<div class="card qa-verification-card">
+
+    <div class="card-header">
+        <div>
+            <h3>QA Verification</h3>
+            <p class="text-muted">
+                Review the developer's fix before accepting it.
+            </p>
+        </div>
+
+        <span class="badge badge-qa-verification">
+            Awaiting Verification
+        </span>
+    </div>
+
+    <div class="card-body">
+
+        <div class="qa-verification-summary">
+            <div class="qa-verification-icon">✓</div>
+
+            <div>
+                <strong>Fix submitted for testing</strong>
+                <p class="text-muted">
+                    Review the resolution notes, reproduce the original issue,
+                    and confirm whether the fix works as expected.
+                </p>
+            </div>
+        </div>
+
+        {% if issue.resolution_notes %}
+        <div class="qa-resolution-notes">
+            <h4>Developer Resolution Notes</h4>
+            <p>{{ issue.resolution_notes }}</p>
+        </div>
+        {% else %}
+        <p class="text-muted">
+            The developer has not added resolution notes yet.
+        </p>
+        {% endif %}
+
+        {% if current_user.is_reporter or current_user.is_admin %}
+
+        <div class="qa-verification-actions">
+            <p><strong>Verification decision</strong></p>
+
+            <div class="qa-action-buttons">
+
+                <!-- Approve Fix -->
+                <form method="POST"
+                      action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="target_status"
+                           value="resolved">
+
+                    <input type="hidden"
+                           name="notes"
+                           value="QA verification passed">
+
+                    <button type="submit" class="btn btn-primary">
+                        ✓ Approve Fix
+                    </button>
+                </form>
+
+                <!-- Request Changes -->
+                <form method="POST"
+                      action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="target_status"
+                           value="in_progress">
+
+                    <input type="hidden"
+                           name="notes"
+                           value="QA verification failed. Changes requested.">
+
+                    <button type="submit" class="btn btn-secondary">
+                        Request Changes
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        {% else %}
+
+        <p class="text-muted">
+            Waiting for the reporter or administrator to complete QA verification.
+        </p>
+
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
+
+{% include 'components/issue_timeline.html' %}
+    </div>
+
+    <!-- Issue Sidebar -->
+    <div class="issue-sidebar">
+        <!-- Workflow Actions -->
+        {% if available_transitions %}
+        <div class="card">
+            <div class="card-header"><h3>Workflow Transitions</h3></div>
+            <div class="card-body">
+                {% for transition in available_transitions %}
+                <form class="mb-8" method="POST" action="{{ url_for('issues.transition_issue', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="target_status" value="{{ transition }}">
+                    <button type="submit" class="btn btn-sm btn-block btn-secondary">
+                        Move to {{ transition|replace('_',' ')|title }}
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% include 'components/assignment_transfer_modal.html' %}
+
+        <!-- Issue Details -->
+        <div class="card">
+            <div class="card-header"><h3>Metadata</h3></div>
+            <div class="card-body issue-details-list">
+                <div class="detail-row"><span class="detail-label">Status</span><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></div>
+                <div class="detail-row">
+                    <span class="detail-label">Assignee</span>
+                    <span>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</span>
+                </div>
+                {% if current_user.is_admin %}
+                <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" class="detail-row-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="assignee_id" class="form-select form-select-sm" data-auto-submit="1">
+                        <option value="">Unassigned</option>
+                        {% for u in assignable_users %}<option value="{{ u.id }}" {{ 'selected' if issue.assignee_id == u.id }}>{{ u.full_name }}</option>{% endfor %}
+                    </select>
+                </form>
+                {% elif current_user.is_developer and not issue.assignee_id %}
+                <form method="POST" action="{{ url_for('issues.assign_issue', key=issue.issue_key) }}" class="detail-row-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="assignee_id" value="{{ current_user.id }}">
+                    <button type="submit" class="btn btn-secondary btn-sm btn-block">Assign to me</button>
+                </form>
+                {% endif %}
+                <div class="detail-row"><span class="detail-label">Reporter</span><span>{{ issue.reporter.full_name if issue.reporter else '—' }}</span></div>
+                <div class="detail-row"><span class="detail-label">Project</span><a href="{{ url_for('projects.view_project', project_id=issue.project_id) }}">{{ issue.project.name }}</a></div>
+                <div class="detail-row"><span class="detail-label">Component</span><span>{{ issue.component or '—' }}</span></div>
+                <div class="detail-row"><span class="detail-label">Environment</span><span>{{ issue.environment or '—' }}</span></div>
+                <div class="detail-row"><span class="detail-label">Category</span><span>{{ issue.category_display }}</span></div>
+                {% if issue.sprint %}
+                <div class="detail-row"><span class="detail-label">Sprint</span><a href="{{ url_for('sprints.view_sprint', sprint_id=issue.sprint.id) }}">{{ issue.sprint.name }}</a></div>
+                {% endif %}
+                <div class="detail-row">
+                    <span class="detail-label">Release</span>
+                    {% if issue.release %}
+                    <a href="{{ url_for('releases.view_release', release_id=issue.release.id) }}">{{ issue.release.name }} ({{ issue.release.version or 'Milestone' }})</a>
+                    {% else %}
+                    <span class="text-muted">None</span>
+                    {% endif %}
+                </div>
+                {% if (current_user.is_admin or current_user.is_developer) and releases %}
+                <form method="POST" action="{{ url_for('issues.assign_release', key=issue.issue_key) }}" class="detail-row-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="release_id" class="form-select form-select-sm" data-auto-submit="1">
+                        <option value="">No Release Assigned</option>
+                        {% for r in releases %}
+                        <option value="{{ r.id }}" {{ 'selected' if issue.release_id == r.id }}>{{ r.name }} ({{ r.version or r.status|title }})</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% endif %}
+                <div class="detail-divider"></div>
+                <div class="detail-row"><span class="detail-label">Created</span><span class="text-muted mono">{{ issue.created_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
+                <div class="detail-row"><span class="detail-label">Updated</span><span class="text-muted mono">{{ issue.updated_at.strftime('%Y-%m-%d %H:%M') if issue.updated_at else '—' }}</span></div>
+                {% if issue.resolved_at %}
+                <div class="detail-row"><span class="detail-label">Resolved</span><span class="text-muted mono">{{ issue.resolved_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
+                {% endif %}
+                {% if current_user.is_admin %}
+                <div class="detail-divider"></div>
+                <form method="POST" action="{{ url_for('issues.soft_delete_issue', key=issue.issue_key) }}" data-confirm="Move {{ issue.issue_key }} to the admin trash? It can be restored later.">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger btn-sm btn-block">Move to Trash</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>Labels</h3></div>
+            <div class="card-body">
+                <div class="issue-label-list">
+                    {% for label in issue.labels %}
+                    <span class="badge issue-label-chip" data-label-color="{{ label.color }}">{{ label.name }}</span>
+                    <form class="is-inline" method="POST" action="{{ url_for('issues.remove_issue_label', key=issue.issue_key, label_id=label.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm" aria-label="Remove {{ label.name }} label">×</button>
+                    </form>
+                    {% else %}
+                    <p class="text-muted">No labels yet.</p>
+                    {% endfor %}
+                </div>
+                <form class="mt-8" method="POST" action="{{ url_for('issues.add_issue_label', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="form-label" for="issue-label-name">Add or reuse a project label</label>
+                    <input id="issue-label-name" name="name" class="form-input form-input-sm" maxlength="50" required>
+                    <label class="form-label mt-6" for="issue-label-color">Color for a new label</label>
+                    <input id="issue-label-color" name="color" type="color" value="#6B7280" class="form-input form-input-sm">
+                    <button type="submit" class="btn btn-sm btn-secondary mt-6">Add Label</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>Issue Links</h3></div>
+            <div class="card-body">
+                {% if issue_links or incoming_issue_links %}
+                <ul class="issue-link-list">
+                    {% for link in issue_links %}
+                    <li>
+                        <span class="text-muted">{{ link.link_type|title }}</span>
+                        <a href="{{ url_for('issues.view_issue', key=link.linked_issue.issue_key) }}" class="mono">{{ link.linked_issue.issue_key }}</a>
+                        <span>{{ link.linked_issue.title|truncate(35) }}</span>
+                        <form class="is-inline" method="POST" action="{{ url_for('issues.remove_issue_link', key=issue.issue_key, link_id=link.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm" aria-label="Remove issue link">×</button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                    {% for link in incoming_issue_links %}
+                    <li>
+                        <span class="text-muted">{{ link.link_type|title }} from</span>
+                        <a href="{{ url_for('issues.view_issue', key=link.issue.issue_key) }}" class="mono">{{ link.issue.issue_key }}</a>
+                        <span>{{ link.issue.title|truncate(35) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted">No related issues yet.</p>
+                {% endif %}
+                <form class="mt-8" method="POST" action="{{ url_for('issues.add_issue_link', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="form-label" for="linked-issue-key">Link issue in this project</label>
+                    <input id="linked-issue-key" name="linked_issue_key" class="form-input form-input-sm" placeholder="PROJ-123" required>
+                    <select name="link_type" class="form-select form-select-sm mt-6">
+                        <option value="related">Related to</option>
+                        <option value="duplicate">Duplicate of</option>
+                        <option value="blocks">Blocks</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-secondary mt-6">Add Link</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>Following</h3></div>
+            <div class="card-body">
+                <p class="text-muted">{{ watchers|length }} follower{{ '' if watchers|length == 1 else 's' }}</p>
+                <form method="POST" action="{{ url_for('issues.toggle_issue_watch', key=issue.issue_key) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="{{ 'unwatch' if is_watching else 'watch' }}">
+                    <button type="submit" class="btn btn-sm btn-secondary">{{ 'Unfollow Issue' if is_watching else 'Follow Issue' }}</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Attachments -->
+        <div class="card">
+            <div class="card-header"><h3>Attachments</h3></div>
+            <div class="card-body">
+                {% for att in issue.attachments.all() %}
+                <div class="attachment-item">
+                    <a href="{{ url_for('issues.download_attachment', key=issue.issue_key, attachment_id=att.id) }}">{{ att.original_filename }}</a>
+                    <small class="text-muted">({{ (att.file_size / 1024)|round(1) }} KB)</small>
+                </div>
+                {% else %}
+                <p class="text-muted">No attachments uploaded.</p>
+                {% endfor %}
+                <form class="mt-8" method="POST" action="{{ url_for('issues.upload_attachment', key=issue.issue_key) }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="file" name="file" class="form-input form-input-sm">
+                    <button type="submit" class="btn btn-sm btn-secondary mt-6">Upload File</button>
+                </form>
+            </div>
+        </div>
+
+        {% include 'components/resolution_panel.html' %}
+    </div>
+</div>
+{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/risk.css') }}">{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/issues.js') }}"></script><script src="{{ url_for('static', filename='js/risk.js') }}"></script><script src="{{ url_for('static', filename='js/issue_features.js') }}"></script>{% endblock %}

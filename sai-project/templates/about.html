@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About Us | IntelliTrack</title>
+    <meta name="description" content="Learn how IntelliTrack streamlines defect reporting, triage, resolution, and verification.">
+    <meta property="og:title" content="About Us — IntelliTrack">
+    <meta property="og:description" content="Built for developers and quality teams — report, assign, resolve, and verify defects in one unified workspace.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <script nonce="{{ csp_nonce }}">
+    (function () {
+      try {
+        var saved = localStorage.getItem('intellitrack-theme');
+        var theme = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}?v=9">
+</head>
+
+<body class="about-page">
+
+    <!-- NAVIGATION BAR -->
+    <header class="about-navbar">
+
+        <a href="{{ url_for('dashboard.root') }}" class="about-logo">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="#0F6A4A"/>
+                <circle cx="16" cy="16" r="8.5" stroke="#ECF3F0" stroke-width="2.2"/>
+                <path d="M16 11.2V16.2L19.4 18.2" stroke="#ECF3F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="22.8" cy="9.2" r="2.6" fill="#4ADE80"/>
+            </svg>
+            <span>Intelli<span>Track</span></span>
+        </a>
+
+        <nav class="about-nav-links">
+            <a href="{{ url_for('dashboard.root') }}">Home</a>
+            <a href="{{ url_for('dashboard.about') }}" class="active">About Us</a>
+
+            <button type="button" class="theme-toggle-pill" id="theme-toggle" aria-label="Toggle color theme">
+                <span class="theme-icon-sun" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </span>
+                <span class="theme-icon-moon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </span>
+                <span id="themeToggleLabel">Theme</span>
+            </button>
+
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary login-button">
+                <span class="login-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <span>Login</span>
+            </a>
+        </nav>
+
+    </header>
+
+    <!-- ABOUT HERO SECTION -->
+    <main class="about-main">
+
+        <section class="about-hero">
+            <h1>
+                Built for <span>Developers.</span>
+                <br>
+                Built for <span>Quality.</span>
+            </h1>
+
+            <p>
+                IntelliTrack is a simple and intelligent defect tracking
+                system that helps teams report, track and resolve
+                software issues efficiently, with better collaboration
+                and clarity.
+            </p>
+        </section>
+
+        <!-- HOW IT WORKS SECTION -->
+        <section class="how-it-works">
+
+            <div class="how-heading">
+                <span></span>
+                <h2>How It Works</h2>
+                <span></span>
+            </div>
+
+            <p class="how-subtitle">
+                A simple and effective flow to manage software
+                issues from report to resolution.
+            </p>
+
+            <div class="workflow-container">
+
+                <div class="workflow-card workflow-blue tilt-card" data-tilt>
+                    <div class="workflow-icon">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M15 9h34v46H15z"/>
+                            <path d="M23 20h18M23 29h12M23 38h8"/>
+                            <path d="M39 43l13-13 6 6-13 13-8 2z"/>
+                        </svg>
+                    </div>
+                    <h3>Report an Issue</h3>
+                    <p>Submit bugs with clear details and context.</p>
+                </div>
+
+                <span class="workflow-arrow" aria-hidden="true">→</span>
+
+                <div class="workflow-card workflow-amber tilt-card" data-tilt>
+                    <div class="workflow-icon">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="32" cy="18" r="9"/>
+                            <circle cx="12" cy="29" r="6"/>
+                            <circle cx="52" cy="29" r="6"/>
+                            <path d="M13 53c0-11 8-18 19-18s19 7 19 18"/>
+                            <path d="M3 49c0-7 4-12 10-13M61 49c0-7-4-12-10-13"/>
+                        </svg>
+                    </div>
+                    <h3>Track &amp; Assign</h3>
+                    <p>Organize issues and assign them to the right developers.</p>
+                </div>
+
+                <span class="workflow-arrow" aria-hidden="true">→</span>
+
+                <div class="workflow-card workflow-pine tilt-card" data-tilt>
+                    <div class="workflow-icon">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 13L7 32l15 19"/>
+                            <path d="M42 13l15 19-15 19"/>
+                            <path d="M36 9L28 55"/>
+                        </svg>
+                    </div>
+                    <h3>Resolve &amp; Collaborate</h3>
+                    <p>Developers investigate, update and resolve issues with team inputs.</p>
+                </div>
+
+                <span class="workflow-arrow" aria-hidden="true">→</span>
+
+                <div class="workflow-card workflow-green tilt-card" data-tilt>
+                    <div class="workflow-icon">
+                        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="32" cy="32" r="25"/>
+                            <path d="M19 32l9 9 18-19"/>
+                        </svg>
+                    </div>
+                    <h3>Verify &amp; Close</h3>
+                    <p>Reporters verify fixes and close issues once resolved.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- MINIMAL PUBLIC FOOTER -->
+    <footer class="public-footer">
+        <div class="public-footer-inner">
+            <a href="{{ url_for('dashboard.root') }}" class="public-footer-brand">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#0F6A4A"/>
+                    <circle cx="16" cy="16" r="8.5" stroke="#ECF3F0" stroke-width="2.2"/>
+                    <path d="M16 11.2V16.2L19.4 18.2" stroke="#ECF3F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="22.8" cy="9.2" r="2.6" fill="#4ADE80"/>
+                </svg>
+                <span>IntelliTrack</span>
+            </a>
+            <div class="public-footer-links">
+                <a href="{{ url_for('dashboard.root') }}">Home</a>
+                <a href="{{ url_for('dashboard.about') }}">About Us</a>
+                <a href="{{ url_for('auth.login') }}">Login</a>
+            </div>
+            <span class="public-footer-copy">Intelligent Software Defect Tracking System</span>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=9"></script>
+
+</body>
+</html>

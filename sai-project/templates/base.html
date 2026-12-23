@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}IntelliTrack{% endblock %}</title>
+    <meta name="description" content="IntelliTrack — Intelligent software defect tracking system with sprint planning, analytics, and ML-assisted resolution.">
+    <meta property="og:title" content="IntelliTrack — Intelligent Defect Tracking">
+    <meta property="og:description" content="Report, track, triage, and resolve software defects with ML-assisted resolution and dual-theme workflows.">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <script nonce="{{ csp_nonce }}">
+    (function () {
+      try {
+        var saved = localStorage.getItem('intellitrack-theme');
+        var theme = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/glow.css') }}?v=9">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/guide.css') }}?v=5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}?v=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="{{ url_for('dashboard.index') }}" class="sidebar-logo">
+                <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#0F6A4A"/>
+                    <circle cx="16" cy="16" r="8.5" stroke="#ECF3F0" stroke-width="2.2"/>
+                    <path d="M16 11.2V16.2L19.4 18.2" stroke="#ECF3F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="22.8" cy="9.2" r="2.6" fill="#4ADE80"/>
+                </svg>
+                <span>IntelliTrack</span>
+            </a>
+        </div>
+        <nav class="sidebar-nav">
+            {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.overview') }}" class="nav-item {% if request.endpoint == 'admin.overview' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <span>Overview</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues') }}" class="nav-item {% if request.blueprint == 'issues' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>All Issues</span>
+            </a>
+            <a href="{{ url_for('projects.list_projects') }}" class="nav-item {% if request.blueprint == 'projects' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Projects</span>
+            </a>
+            <a href="{{ url_for('admin.users') }}" class="nav-item {% if request.endpoint and 'user' in request.endpoint %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Users &amp; Roles</span>
+            </a>
+            <a href="{{ url_for('sprints.list_sprints') }}" class="nav-item {% if request.blueprint == 'sprints' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>Sprint Planning</span>
+            </a>
+            <a href="{{ url_for('releases.list_releases') }}" class="nav-item {% if request.blueprint == 'releases' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Releases</span>
+            </a>
+            <a href="{{ url_for('admin.analytics') }}" class="nav-item {% if request.endpoint == 'admin.analytics' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>Analytics &amp; Reports</span>
+            </a>
+            <a href="{{ url_for('admin.activity_log') }}" class="nav-item {% if request.endpoint == 'admin.activity_log' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="12 8 12 12 14 14"/><circle cx="12" cy="12" r="10"/></svg>
+                <span>Activity Log</span>
+            </a>
+            <a href="{{ url_for('admin.settings') }}" class="nav-item {% if request.endpoint == 'admin.settings' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>System Settings</span>
+            </a>
+            {% elif current_user.is_developer %}
+            <a href="{{ url_for('developer.dashboard') }}" class="nav-item {% if request.endpoint in ['developer.dashboard', 'dashboard.index'] %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', assignee_id=current_user.id) }}" class="nav-item {% if request.endpoint == 'issues.list_issues' and request.args.get('assignee_id')|string == current_user.id|string and not request.args.get('status') %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                <span>My Work Queue</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', status='in_progress', assignee_id=current_user.id) }}" class="nav-item {% if request.args.get('status') == 'in_progress' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>In Progress</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', status='qa_verification', assignee_id=current_user.id) }}" class="nav-item {% if request.args.get('status') == 'qa_verification' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Awaiting Verification</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues') }}" class="nav-item {% if request.endpoint == 'issues.list_issues' and not request.args.get('assignee_id') and not request.args.get('severity') %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>All Issues</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', severity='critical') }}" class="nav-item {% if request.args.get('severity') == 'critical' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Critical Issues</span>
+            </a>
+            <a href="{{ url_for('projects.list_projects') }}" class="nav-item {% if request.blueprint == 'projects' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Projects</span>
+            </a>
+            <a href="{{ url_for('sprints.list_sprints') }}" class="nav-item {% if request.blueprint == 'sprints' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>Sprints</span>
+            </a>
+            <a href="{{ url_for('releases.list_releases') }}" class="nav-item {% if request.blueprint == 'releases' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <span>Releases</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('issues.create_issue') }}" class="nav-item {% if request.endpoint == 'issues.create_issue' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Report Issue</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues') }}" class="nav-item {% if request.endpoint == 'issues.list_issues' and not request.args.get('reporter_id') %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>All Issues</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', reporter_id=current_user.id) }}" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>My Reported Issues</span>
+            </a>
+            <a href="{{ url_for('issues.list_issues', status='qa_verification', reporter_id=current_user.id) }}" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Awaiting Verification</span>
+            </a>
+            <a href="{{ url_for('projects.list_projects') }}" class="nav-item {% if request.blueprint == 'projects' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Projects</span>
+            </a>
+            {% endif %}
+
+            <div class="nav-divider"></div>
+            <a href="#" class="nav-item" id="notifications-nav-link">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Notifications{% if unread_notifications_count > 0 %} <span class="nav-badge">{{ unread_notifications_count }}</span>{% endif %}</span>
+            </a>
+            <a href="{{ url_for('profile.view_profile') }}" class="nav-item {% if request.blueprint == 'profile' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('profile.view_profile') }}" class="sidebar-user" title="Open Profile">
+                <div class="avatar avatar-sm">{{ current_user.initials }}</div>
+                <div class="sidebar-user-info">
+                    <span class="sidebar-user-name">{{ current_user.full_name }}</span>
+                    <span class="badge badge-role badge-{{ current_user.role }}">{{ current_user.role|title }}</span>
+                </div>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Mobile Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <button class="topbar-menu-btn" id="sidebarToggle" aria-label="Toggle navigation">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+
+            <div class="welcome-greeting">
+                <span>Welcome back, {{ current_user.full_name }}!</span>
+                <span class="welcome-wave">👋</span>
+            </div>
+
+            <div class="topbar-right">
+                <button type="button" class="cmd-trigger-pill" id="cmdPaletteTrigger" aria-label="Open command palette">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <span>Command</span>
+                    <kbd class="cmd-kbd">⌘K</kbd>
+                </button>
+
+                <button type="button" class="theme-toggle-pill" id="theme-toggle" aria-label="Toggle color theme">
+                    <span class="theme-icon-sun" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    </span>
+                    <span class="theme-icon-moon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </span>
+                    <span id="themeToggleLabel">Theme</span>
+                </button>
+
+                <div class="search-wrapper">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" class="search-input" id="globalSearch" placeholder="Search issues... ( / )" autocomplete="off">
+                    <div class="search-results" id="searchResults"></div>
+                </div>
+
+                <div class="topbar-notifications" id="notificationsContainer">
+                    <button class="topbar-icon-btn" id="notificationsToggle" aria-label="Notifications">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        {% if unread_notifications_count > 0 %}
+                        <span class="notification-badge">{{ unread_notifications_count }}</span>
+                        {% endif %}
+                    </button>
+                    <div class="notification-panel" id="notificationPanel">
+                        <div class="notification-panel-header">
+                            <span>Notifications</span>
+                            <button class="btn btn-sm" id="markAllRead">Mark all read</button>
+                        </div>
+                        <div class="notification-panel-body" id="notificationList">
+                            <div class="empty-state-sm">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="topbar-user-menu">
+                    <div class="topbar-user-group">
+                        <a href="{{ url_for('profile.view_profile') }}" class="topbar-user-btn" title="Open Profile">
+                            <div class="avatar avatar-sm">{{ current_user.initials }}</div>
+                            <span class="topbar-user-name">{{ current_user.full_name }}</span>
+                        </a>
+                        <button class="topbar-icon-btn topbar-caret-btn" id="userMenuToggle" aria-label="Account menu">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                    </div>
+                    <div class="dropdown-menu" id="userDropdown">
+                        <a href="{{ url_for('profile.view_profile') }}" class="dropdown-header flex-col-header">
+                            <strong>{{ current_user.full_name }}</strong>
+                            <small>{{ current_user.email }}</small>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('profile.view_profile') }}" class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            Profile
+                        </a>
+                        <a href="{{ url_for('auth.setup_2fa') }}" class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            2FA Security
+                        </a>
+                        <form method="POST" action="{{ url_for('auth.logout_all') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="dropdown-item dropdown-item-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                                Log Out All Devices
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('auth.logout') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="dropdown-item dropdown-item-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                Log Out
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="content">
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="toast toast-{{ category }}">
+                    <span>{{ message }}</span>
+                    <button class="toast-close" aria-label="Dismiss">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <div class="page-header">
+                <div class="page-header-left">
+                    <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                    {% block page_subtitle %}{% endblock %}
+                </div>
+                <div class="page-header-actions">
+                    {% block page_actions %}{% endblock %}
+                </div>
+            </div>
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Command Palette (Cmd/Ctrl + K) -->
+    <div class="cmd-palette-backdrop" id="cmdPaletteBackdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+        <div class="cmd-palette" id="cmdPalette">
+            <div class="cmd-palette-input-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" class="cmd-palette-input" id="cmdPaletteInput" placeholder="Jump to defect key, filter queue, or toggle theme..." autocomplete="off">
+            </div>
+            <div class="cmd-palette-list" id="cmdPaletteList"></div>
+            <div class="cmd-palette-footer">
+                <span>↑↓ Navigate &middot; Enter Select &middot; Esc Close</span>
+                <span class="mono">IntelliTrack</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 480px Slide-Over Issue Quick-Preview Drawer -->
+    <div class="issue-drawer-backdrop" id="issueDrawerBackdrop"></div>
+    <aside class="issue-drawer" id="issueDrawer" aria-hidden="true" aria-label="Issue Quick Preview">
+        <div class="issue-drawer-header">
+            <div class="flex-center gap-8">
+                <span class="mono fw-600 text-accent" id="issueDrawerKey">—</span>
+                <span class="badge badge-status" id="issueDrawerStatus"></span>
+            </div>
+            <button type="button" class="modal-close" id="issueDrawerClose" aria-label="Close drawer">&times;</button>
+        </div>
+        <div class="issue-drawer-body" id="issueDrawerBody">
+            <div class="skeleton-line w-85"></div>
+            <div class="skeleton-line w-60"></div>
+            <div class="skeleton-line w-40"></div>
+        </div>
+        <div class="issue-drawer-footer">
+            <span class="text-xs text-muted">Quick Preview</span>
+            <a href="#" class="btn btn-primary btn-sm" id="issueDrawerFullLink">Open Full Issue</a>
+        </div>
+    </aside>
+
+    <!-- Toast Container for JS-triggered notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=9"></script>
+    {% block extra_scripts %}{% endblock %}
+    {% if current_user.is_reporter or current_user.is_developer %}
+    <script src="{{ url_for('static', filename='js/guide.js') }}?v=2" data-role="{{ current_user.role }}" data-user="{{ current_user.id }}"></script>
+    {% endif %}
+</body>
+</html>

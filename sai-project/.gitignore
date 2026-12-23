@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+instance/*.db
+static/uploads/*
+!static/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep
+.pytest_cache/
+ml_artifacts/*.joblib
+
+# Protect local database
+instance/*.db
+instance/*.db-shm
+instance/*.db-wal
+
+# Protect database backups
+instance/_backup.db
+instance/_before_recovery.db

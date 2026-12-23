@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Issue Trash — IntelliTrack{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('issues.list_issues') }}" class="breadcrumb-item">Issues</a>
+<span class="breadcrumb-sep">/</span>
+<span class="breadcrumb-item">Trash</span>
+{% endblock %}
+{% block page_title %}Issue Trash{% endblock %}
+{% block page_actions %}<a href="{{ url_for('issues.list_issues') }}" class="btn btn-secondary">Back to Issues</a>{% endblock %}
+
+{% block content %}
+{% if issues %}
+<div class="table-responsive">
+    <table class="table table-hover table-compact">
+        <thead>
+            <tr><th>Key</th><th>Title</th><th>Project</th><th>Deleted</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+            {% for issue in issues %}
+            <tr>
+                <td><span class="mono">{{ issue.issue_key }}</span></td>
+                <td>{{ issue.title|truncate(70) }}</td>
+                <td>{{ issue.project.name }}</td>
+                <td class="text-muted">{{ issue.deleted_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <form method="POST" action="{{ url_for('issues.restore_issue', key=issue.issue_key) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-secondary">Restore</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="pagination-wrapper">
+    <span class="text-muted">{{ pagination.total }} deleted issue{{ '' if pagination.total == 1 else 's' }}</span>
+    {% include 'components/pagination.html' %}
+</div>
+{% else %}
+<div class="empty-state">
+    <h3 class="empty-state-title">Trash is empty</h3>
+    <p class="empty-state-desc">Issues moved here can be restored by an administrator.</p>
+</div>
+{% endif %}
+{% endblock %}
