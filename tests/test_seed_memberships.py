@@ -14,7 +14,7 @@ def test_seed_adds_team_to_projects_that_already_exist(app):
         seed_database()
         seed_database()  # running it again must not duplicate memberships
 
-        for username in ['saisanath', 'hanvith', 'aathilakshmi', 'deepanshu', 'lahari', 'aakash']:
+        for username in ['saisanath', 'hanvith.admin', 'hanvith', 'aathilakshmi', 'deepanshu', 'lahari']:
             user = User.query.filter_by(username=username).first()
             for key in ['ECOM', 'MOBI', 'APIG']:
                 project = Project.query.filter_by(key=key).first()

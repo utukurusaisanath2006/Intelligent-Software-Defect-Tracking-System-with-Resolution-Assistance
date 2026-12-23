@@ -41,7 +41,8 @@ def _resolve_password_hash(hash_env_keys, pwd_env_keys, fallback_hash):
 # account instead of leaving two logins for one person.
 LEGACY_ACCOUNT_EMAILS = {
     'admin@intellitrack.dev': 'deepanshu@intellitrack.dev',
-    'akash@intellitrack.dev': 'aakash@intellitrack.dev',
+    'akash@intellitrack.dev': 'lahari@intellitrack.dev',
+    'aakash@intellitrack.dev': 'lahari@intellitrack.dev',
     'laxmiji@intellitrack.dev': 'aathilakshmi@intellitrack.dev',
     'lahari@intellitrack.user': 'lahari@intellitrack.dev',
 }
@@ -116,7 +117,7 @@ def merge_legacy_accounts():
 def reassign_issues_held_by_non_developers(developers):
     """Give issues assigned to a reporter or admin to the least-loaded developer.
 
-    Merging a legacy developer account into a reporter account (Akash -> Aakash) would
+    Merging a legacy developer account into a reporter account (Akash -> Lahari) would
     otherwise leave a reporter holding developer work.
     """
     held = (Issue.query.join(User, Issue.assignee_id == User.id)
@@ -157,9 +158,17 @@ def seed_database(force_reset=False):
         {
             'username': 'saisanath',
             'email': 'saisanath@intellitrack.dev',
-            'password_hash': admin_hash,
+            'password_hash': reporter_hash,
             'first_name': 'Saisanath',
             'last_name': '',
+            'role': User.ROLE_REPORTER,
+        },
+        {
+            'username': 'hanvith.admin',
+            'email': 'hanvith.admin@intellitrack.dev',
+            'password_hash': admin_hash,
+            'first_name': 'Hanvith',
+            'last_name': 'Varma',
             'role': User.ROLE_ADMIN,
         },
         {
@@ -192,14 +201,6 @@ def seed_database(force_reset=False):
             'password_hash': reporter_hash,
             'first_name': 'Lahari',
             'last_name': 'Bhairi',
-            'role': User.ROLE_REPORTER,
-        },
-        {
-            'username': 'aakash',
-            'email': 'aakash@intellitrack.dev',
-            'password_hash': reporter_hash,
-            'first_name': 'Aakash',
-            'last_name': '',
             'role': User.ROLE_REPORTER,
         },
     ]
@@ -244,12 +245,12 @@ def seed_database(force_reset=False):
     if force_reset:
         reassign_issues_held_by_non_developers([users['hanvith'], users['aathilakshmi'], users['deepanshu']])
 
-    admin_user = users['saisanath']
+    admin_user = users['hanvith.admin']
     dev1 = users['hanvith']
     dev2 = users['aathilakshmi']
     dev3 = users['deepanshu']
     reporter = users['lahari']
-    reporter2 = users['aakash']
+    reporter2 = users['saisanath']
 
     # 2. Create Projects
     projects_data = [
@@ -425,7 +426,7 @@ def seed_database(force_reset=False):
                 'actual': 'Notifications fail once and are permanently dropped.',
                 'root_cause': 'No persistent retry queue implemented in worker dispatch.',
                 'res_notes': 'Introduced database backed retry attempts with backoff intervals.',
-                'reporter': admin_user,
+                'reporter': reporter2,
                 'assignee': dev2,
                 'sprint': sprint1,
                 'created_delta': 6,
@@ -558,7 +559,7 @@ def seed_database(force_reset=False):
                 'actual': 'Requests hang for 15s before socket timeout drops connections.',
                 'root_cause': 'Socket read timeout default set to 15000ms instead of 800ms with retry.',
                 'res_notes': 'Configured dynamic health check probe and reduced socket timeout to 500ms.',
-                'reporter': admin_user,
+                'reporter': reporter2,
                 'assignee': dev1,
                 'sprint': None,
                 'created_delta': 9,
@@ -603,7 +604,7 @@ def seed_database(force_reset=False):
                 'actual': 'Plaintext bearer tokens visible in redis commands.',
                 'root_cause': 'Cache key constructed as f"token:{raw_token}".',
                 'res_notes': 'Updated key generation to f"token:{hashlib.sha256(raw_token.encode()).hexdigest()}".',
-                'reporter': admin_user,
+                'reporter': reporter2,
                 'assignee': dev1,
                 'sprint': None,
                 'created_delta': 15,
