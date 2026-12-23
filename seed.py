@@ -210,6 +210,11 @@ def seed_database(force_reset=False):
     for udata in users_data:
         existing = User.query.filter_by(email=udata['email']).first()
         if not existing:
+            # A team account that moved to a real address keeps its username; find it there.
+            existing = User.query.filter_by(username=udata['username']).first()
+            if existing is not None and existing.is_deleted:
+                existing = None
+        if not existing:
             user = User(
                 username=udata['username'],
                 email=udata['email'],
