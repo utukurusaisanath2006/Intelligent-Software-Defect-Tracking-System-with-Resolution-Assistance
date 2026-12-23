@@ -11,6 +11,7 @@ from flask import current_app
 logger = logging.getLogger(__name__)
 
 SENDGRID_URL = 'https://api.sendgrid.com/v3/mail/send'
+DEMO_DOMAIN = '@intellitrack.dev'  # seeded demo accounts: not real inboxes, never emailed for real
 
 
 class EmailService:
@@ -59,6 +60,10 @@ class EmailService:
                 'message': msg
             })
             logger.info("Email suppressed (dev/test mode): To=%s, Subject='%s'", to_email, subject)
+            return True, None
+
+        if to_email.lower().endswith(DEMO_DOMAIN):
+            logger.info('Demo address %s skipped: not a real inbox', to_email)
             return True, None
 
         # Twilio SendGrid (HTTPS API) takes over whenever an API key is configured
@@ -144,6 +149,29 @@ class EmailService:
             f"---\nIntelliTrack Defect Tracking System"
         )
         return cls.send_email(assignee.email, subject, text)
+
+    @classmethod
+    def send_ticket_raised(cls, issue, reporter, assignee, recipient):
+        """Tell an admin a ticket was raised and who it was assigned to."""
+        if not recipient or not recipient.email:
+            return False, "No recipient email"
+        if not getattr(recipient, 'email_notifications_enabled', True):
+            return True, "User preference disabled"
+
+        who = assignee.full_name if assignee else 'nobody yet'
+        subject = f"[IntelliTrack] New ticket {issue.issue_key}: {issue.title[:50]}"
+        text = (
+            f"Hello {recipient.first_name or recipient.username},\n\n"
+            f"{reporter.full_name} raised a new ticket:\n\n"
+            f"Key: {issue.issue_key}\n"
+            f"Title: {issue.title}\n"
+            f"Severity: {issue.severity.title()}\n"
+            f"Priority: {issue.priority.title()}\n"
+            f"Assigned to: {who}\n\n"
+            f"Description:\n{issue.description or 'No description provided.'}\n\n"
+            f"---\nIntelliTrack Defect Tracking System"
+        )
+        return cls.send_email(recipient.email, subject, text)
 
     @classmethod
     def send_status_change(cls, issue, old_status, new_status, actor, recipient):

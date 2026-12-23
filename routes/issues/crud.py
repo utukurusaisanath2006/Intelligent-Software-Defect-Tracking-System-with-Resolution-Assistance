@@ -173,6 +173,9 @@ def create_issue():
             )
 
 
+        from services.notification_service import NotificationService
+        NotificationService.email_admins_ticket_raised(issue, current_user)
+
         file = request.files.get('attachment')
         if file and file.filename:
             attachment, upload_err = _save_validated_attachment(issue, file)

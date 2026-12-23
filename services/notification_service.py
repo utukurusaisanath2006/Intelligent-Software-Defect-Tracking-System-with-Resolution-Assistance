@@ -99,6 +99,17 @@ class NotificationService:
         db.session.commit()
 
     @classmethod
+    def email_admins_ticket_raised(cls, issue, reporter):
+        """Email every active admin that a ticket was raised and who it went to."""
+        try:
+            from services.email_service import EmailService
+            admins = User.query.filter_by(role=User.ROLE_ADMIN, is_active=True).all()
+            for admin in admins:
+                EmailService.send_ticket_raised(issue, reporter, issue.assignee, admin)
+        except Exception:
+            pass  # email must never break ticket creation
+
+    @classmethod
     def notify_issue_assigned(cls, issue, assignee, actor):
         """Notify assignee when assigned to an issue."""
         if assignee.id != actor.id and getattr(assignee, 'notify_assigned', True):
