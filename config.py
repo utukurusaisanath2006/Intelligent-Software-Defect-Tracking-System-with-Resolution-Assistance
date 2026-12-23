@@ -88,6 +88,8 @@ class Config:
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD', None)
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER', 'noreply@intellitrack.dev')
     MAIL_SUPPRESS_SEND = os.environ.get('MAIL_SUPPRESS_SEND', 'true').lower() in ('true', '1', 'yes')
+    # Twilio SendGrid: when set (and MAIL_SUPPRESS_SEND is false) email goes through its API instead of SMTP
+    SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY') or None
 
     @classmethod
     def init_app(cls, app):
@@ -112,6 +114,7 @@ class TestingConfig(Config):
     REQUIRE_EMAIL_VERIFICATION = False
     SERVER_NAME = 'localhost'
     MAIL_SUPPRESS_SEND = True
+    SENDGRID_API_KEY = None  # tests must never use a real key from .env
 
 
 class ProductionConfig(Config):

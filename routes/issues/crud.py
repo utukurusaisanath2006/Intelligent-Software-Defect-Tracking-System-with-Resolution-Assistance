@@ -130,7 +130,6 @@ def create_issue():
             'priority': priority,
             'component': request.form.get('component', '').strip(),
             'environment': request.form.get('environment', '').strip(),
-            'steps_to_reproduce': request.form.get('steps_to_reproduce', '').strip(),
             'expected_result': request.form.get('expected_result', '').strip(),
             'actual_result': request.form.get('actual_result', '').strip(),
         }

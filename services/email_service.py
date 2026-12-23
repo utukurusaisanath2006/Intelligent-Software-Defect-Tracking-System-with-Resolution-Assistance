@@ -1,11 +1,16 @@
-"""Email notification service using SMTP and standard library email tooling."""
+"""Email notification service: Twilio SendGrid API when a key is set, otherwise SMTP."""
 
+import json
 import smtplib
 import logging
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from flask import current_app
 
 logger = logging.getLogger(__name__)
+
+SENDGRID_URL = 'https://api.sendgrid.com/v3/mail/send'
 
 
 class EmailService:
@@ -56,6 +61,11 @@ class EmailService:
             logger.info("Email suppressed (dev/test mode): To=%s, Subject='%s'", to_email, subject)
             return True, None
 
+        # Twilio SendGrid (HTTPS API) takes over whenever an API key is configured
+        api_key = config.get('SENDGRID_API_KEY')
+        if api_key:
+            return cls._send_via_sendgrid(api_key, sender, to_email, subject, body_text, body_html)
+
         # Network transmission via SMTP
         try:
             logger.info("Connecting to SMTP server %s:%s for recipient %s", server_host, server_port, to_email)
@@ -77,6 +87,39 @@ class EmailService:
         except Exception as e:
             # Handle failure gracefully so caller is never blocked or crashed
             logger.error("Failed to send email to %s: %s", to_email, str(e))
+            return False, str(e)
+
+    @staticmethod
+    def _send_via_sendgrid(api_key, sender, to_email, subject, body_text, body_html=None):
+        """Send one email through the SendGrid v3 API. Returns (success, error_message)."""
+        content = [{'type': 'text/plain', 'value': body_text}]
+        if body_html:
+            content.append({'type': 'text/html', 'value': body_html})
+        payload = {
+            'personalizations': [{'to': [{'email': to_email}]}],
+            'from': {'email': sender},
+            'subject': subject,
+            'content': content,
+        }
+        request = urllib.request.Request(
+            SENDGRID_URL,
+            data=json.dumps(payload).encode('utf-8'),
+            headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+            method='POST',
+        )
+        try:
+            # The URL is a fixed https constant, so the urlopen scheme warning does not apply.
+            with urllib.request.urlopen(request, timeout=10) as response:  # nosec B310
+                if 200 <= response.status < 300:
+                    logger.info("Email sent via SendGrid to %s: '%s'", to_email, subject)
+                    return True, None
+                return False, f'SendGrid returned HTTP {response.status}'
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode('utf-8', 'replace')[:300]  # SendGrid explains the refusal here
+            logger.error('SendGrid send to %s failed: HTTP %s %s', to_email, e.code, detail)
+            return False, f'HTTP {e.code}: {detail}'
+        except Exception as e:
+            logger.error('SendGrid send to %s failed: %s', to_email, e)
             return False, str(e)
 
     @classmethod

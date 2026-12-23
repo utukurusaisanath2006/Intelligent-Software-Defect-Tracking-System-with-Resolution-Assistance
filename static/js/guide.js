@@ -49,7 +49,6 @@
         field('title', 'Name the problem', 'One short line: what is broken, and where.',
           { valid: filled('#title', 5), live: similarTickets }),
         field('description', 'Describe it', 'What happened, and what were you trying to do?', { live: similarTickets }),
-        field('steps_to_reproduce', 'Steps to reproduce', 'Number them. A developer who can repeat it can fix it.'),
         field('expected_result', 'Expected result', 'What should have happened?'),
         field('actual_result', 'Actual result', 'What happened instead? Include any error message.'),
         field('attachment', 'Attach a screenshot or log', 'Optional, but it often saves a round of questions.', { optional: true }),
