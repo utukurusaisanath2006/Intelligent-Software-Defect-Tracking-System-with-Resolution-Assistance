@@ -130,9 +130,6 @@ def create_issue():
             'priority': priority,
             'component': request.form.get('component', '').strip(),
             'environment': request.form.get('environment', '').strip(),
-            'steps_to_reproduce': request.form.get('steps_to_reproduce', '').strip(),
-            'expected_result': request.form.get('expected_result', '').strip(),
-            'actual_result': request.form.get('actual_result', '').strip(),
         }
 
         issue = IssueService.create_issue(data, reporter=current_user, project=project)
@@ -173,6 +170,9 @@ def create_issue():
                 issue, actor=current_user
             )
 
+
+        from services.notification_service import NotificationService
+        NotificationService.email_admins_ticket_raised(issue, current_user)
 
         file = request.files.get('attachment')
         if file and file.filename:

@@ -245,6 +245,10 @@ The following predefined accounts are seeded into the IntelliTrack database for 
 Passwords are stored only as scrypt hashes; override them with `SEED_ADMIN_PASSWORD`, `SEED_DEV_PASSWORD` and `SEED_REPORTER_PASSWORD`.
 
 
+### Email
+
+Emails are suppressed by default (`MAIL_SUPPRESS_SEND=true`). To send real email, set `MAIL_SUPPRESS_SEND=false` and either `SENDGRID_API_KEY` (Twilio SendGrid API; `MAIL_DEFAULT_SENDER` must be a sender verified in SendGrid) or the `MAIL_SERVER` SMTP settings. Keep keys in the environment, never in Git.
+
 ### Demo
 
 1. Sign in as Lahari and report *"Payment page crashes and customers cannot complete checkout"* in E-Commerce Platform. No severity or priority is asked for.

@@ -115,9 +115,9 @@ class IssueService:
 
         # Project access filter
         if user and not user.is_admin:
-            accessible_projects = db.session.query(ProjectMembership.project_id).filter_by(
-                user_id=user.id
-            ).subquery()
+            accessible_projects = db.select(ProjectMembership.project_id).where(
+                ProjectMembership.user_id == user.id
+            )
             query = query.filter(Issue.project_id.in_(accessible_projects))
 
         if filters:

@@ -107,3 +107,20 @@ def test_seed_does_not_overwrite_existing_users(app):
         assert refreshed.password_hash == 'custom-user-hash'
         assert refreshed.first_name == 'CustomFirst'
         assert refreshed.is_active is False
+
+
+def test_seed_keeps_a_team_account_whose_email_was_changed(app):
+    """A developer who moved to a real address is found by username; seeding neither crashes nor undoes it."""
+    with app.app_context():
+        from seed import seed_database
+        seed_database()
+        dev = User.query.filter_by(username='hanvith').first()
+        dev.email = 'real.person@example.com'
+        db.session.commit()
+
+        seed_database()
+        seed_database(force_reset=True)
+
+        assert User.query.filter_by(username='hanvith').count() == 1
+        assert User.query.filter_by(username='hanvith').first().email == 'real.person@example.com'
+        assert User.query.filter_by(email='hanvith@intellitrack.dev').count() == 0
