@@ -231,14 +231,14 @@ Open **http://127.0.0.1:5000**. Set a strong `SECRET_KEY` in `.env`, and use a W
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Admin** | `saisanath@intellitrack.dev` (Saisanath) | `admin123` |
+| **Admin** | `hanvith.admin@intellitrack.dev` (Hanvith Varma) | `admin123` |
 | **Developer** | `hanvith@intellitrack.dev` (Hanvith Varma) | `dev123` |
 | **Developer** | `aathilakshmi@intellitrack.dev` (Aathi Laxmi) | `dev123` |
 | **Developer** | `deepanshu@intellitrack.dev` (Deepanshu Upadhyay) | `dev123` |
+| **Reporter / QA** | `saisanath@intellitrack.dev` (Saisanath) | `reporter123` |
 | **Reporter / QA** | `lahari@intellitrack.dev` (Lahari Bhairi) | `reporter123` |
-| **Reporter / QA** | `aakash@intellitrack.dev` (Aakash) | `reporter123` |
 
-These six are the only accounts. `flask seed-db` merges the older demo accounts in the shipped database (`admin@`, `akash@`, `laxmiji@intellitrack.dev`, `lahari@intellitrack.user`) into them, keeping their issues and history. An old account that appears in the audit log is retired (hidden, no sign-in) rather than deleted, because that log is append-only.
+These six are the only accounts (Hanvith has two: the admin and his developer account). `flask seed-db` merges the older demo accounts in the shipped database (`admin@`, `akash@`, `aakash@`, `laxmiji@intellitrack.dev`, `lahari@intellitrack.user`) into them, keeping their issues and history. An old account that appears in the audit log is retired (hidden, no sign-in) rather than deleted, because that log is append-only.
 
 The following predefined accounts are seeded into the IntelliTrack database for demonstration and evaluation purposes. They allow reviewers and developers to explore the application through different role-based workspaces.
 

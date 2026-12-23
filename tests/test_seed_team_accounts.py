@@ -5,14 +5,15 @@ from models.activity import Activity
 from models.issue import Issue
 from models.project import Project, ProjectMembership
 from models.user import User
+from seed import seed_database
 
 TEAM = {
-    'saisanath@intellitrack.dev': ('Saisanath', User.ROLE_ADMIN),
+    'saisanath@intellitrack.dev': ('Saisanath', User.ROLE_REPORTER),
+    'hanvith.admin@intellitrack.dev': ('Hanvith Varma', User.ROLE_ADMIN),
     'hanvith@intellitrack.dev': ('Hanvith Varma', User.ROLE_DEVELOPER),
     'aathilakshmi@intellitrack.dev': ('Aathi Laxmi', User.ROLE_DEVELOPER),
     'deepanshu@intellitrack.dev': ('Deepanshu Upadhyay', User.ROLE_DEVELOPER),
     'lahari@intellitrack.dev': ('Lahari Bhairi', User.ROLE_REPORTER),
-    'aakash@intellitrack.dev': ('Aakash', User.ROLE_REPORTER),
 }
 
 
@@ -85,8 +86,8 @@ def test_seed_merges_duplicates_when_both_accounts_exist(app):
         # History stays on the retired account, shown under the person's team name.
         entry = Activity.query.filter_by(event_type='commented').one()
         assert entry.actor.is_deleted and entry.actor.first_name == 'Aathi'
-        aakash = User.query.filter_by(email='aakash@intellitrack.dev').first()
-        assert ProjectMembership.query.filter_by(user_id=aakash.id, project_id=proj.id).count() == 1
+        lahari = User.query.filter_by(email='lahari@intellitrack.dev').first()
+        assert ProjectMembership.query.filter_by(user_id=lahari.id, project_id=proj.id).count() == 1
 
 
 def test_seed_does_not_overwrite_existing_users(app):
@@ -124,3 +125,23 @@ def test_seed_keeps_a_team_account_whose_email_was_changed(app):
         assert User.query.filter_by(username='hanvith').count() == 1
         assert User.query.filter_by(username='hanvith').first().email == 'real.person@example.com'
         assert User.query.filter_by(email='hanvith@intellitrack.dev').count() == 0
+
+
+def test_seed_retires_the_old_aakash_account(app):
+    """Aakash is not on the team: an existing account is retired and its tickets move to Lahari."""
+    with app.app_context():
+        aakash = _user('aakash', 'aakash@intellitrack.dev', 'Aakash', '', User.ROLE_REPORTER)
+        _user('lahari', 'lahari@intellitrack.dev', 'Lahari', 'Bhairi', User.ROLE_REPORTER)
+        proj = Project(name='P', key='PRJ', description='', status=Project.STATUS_ACTIVE)
+        db.session.add(proj)
+        db.session.flush()
+        db.session.add(Issue(project_id=proj.id, issue_key='PRJ-1', title='t', description='d',
+                             reporter_id=aakash.id))
+        db.session.commit()
+
+        seed_database()
+
+        _check_team(app)
+        lahari = User.query.filter_by(email='lahari@intellitrack.dev').first()
+        assert Issue.query.filter_by(title='t').one().reporter_id == lahari.id
+        assert db.session.get(User, aakash.id).is_deleted
