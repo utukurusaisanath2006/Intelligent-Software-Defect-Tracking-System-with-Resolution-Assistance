@@ -97,7 +97,7 @@ def create_user():
         is_strong, strength_err = validate_password_strength(password)
         if not is_strong:
             flash(strength_err, 'error')
-            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES)
+            return render_template('admin/user_form.html', is_edit=False, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids={p.id for p in projects})
 
         if User.query.filter_by(email=email).first():
             flash('Email is already registered.', 'error')
@@ -162,8 +162,8 @@ def edit_user(user_id):
         password = request.form.get('password')
 
         # Safety check: Prevent removing admin role from last active admin
-        if user.is_admin and new_role != User.ROLE_ADMIN:
-            admin_count = User.query.filter_by(role=User.ROLE_ADMIN, is_active=True).count()
+        if user.is_admin and new_role and new_role != User.ROLE_ADMIN:
+            admin_count = User.query.filter(User.role == User.ROLE_ADMIN, User.is_active.is_(True), User.not_deleted()).count()
             if admin_count <= 1:
                 flash('Cannot revoke admin role from the sole active administrator.', 'error')
                 return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids=user_project_ids)
@@ -180,7 +180,7 @@ def edit_user(user_id):
             is_strong, strength_err = validate_password_strength(password)
             if not is_strong:
                 flash(strength_err, 'error')
-                return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES)
+                return render_template('admin/user_form.html', is_edit=True, user=user, valid_roles=User.VALID_ROLES, projects=projects, user_project_ids=user_project_ids)
             user.set_password(password)
             user.invalidate_sessions()
 
@@ -229,7 +229,7 @@ def toggle_user_active(user_id):
         return redirect(url_for('admin.users'))
 
     if user.is_admin and user.is_active:
-        admin_count = User.query.filter_by(role=User.ROLE_ADMIN, is_active=True).count()
+        admin_count = User.query.filter(User.role == User.ROLE_ADMIN, User.is_active.is_(True), User.not_deleted()).count()
         if admin_count <= 1:
             flash('Cannot deactivate the sole remaining active administrator.', 'error')
             return redirect(url_for('admin.users'))
@@ -416,6 +416,19 @@ def analytics():
     )
 
 
+def _csv_safe_cell(value):
+    """Prefix spreadsheet formula characters to prevent CSV formula injection."""
+    if value is None:
+        return ''
+    text = str(value)
+    if text and text[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + text
+    return text
+
+
+MAX_CSV_IMPORT_ROWS = 200
+
+
 @admin_bp.route('/analytics/export')
 def export_csv():
     """Export filtered issue data as CSV."""
@@ -436,17 +449,17 @@ def export_csv():
 
     for issue in issues:
         writer.writerow([
-            issue.issue_key,
-            issue.title,
-            issue.issue_type,
-            issue.category,
-            issue.severity,
-            issue.priority,
-            issue.status,
-            issue.project.name if issue.project else '',
-            issue.component,
-            issue.reporter.full_name if issue.reporter else '',
-            issue.assignee.full_name if issue.assignee else 'Unassigned',
+            _csv_safe_cell(issue.issue_key),
+            _csv_safe_cell(issue.title),
+            _csv_safe_cell(issue.issue_type),
+            _csv_safe_cell(issue.category),
+            _csv_safe_cell(issue.severity),
+            _csv_safe_cell(issue.priority),
+            _csv_safe_cell(issue.status),
+            _csv_safe_cell(issue.project.name if issue.project else ''),
+            _csv_safe_cell(issue.component),
+            _csv_safe_cell(issue.reporter.full_name if issue.reporter else ''),
+            _csv_safe_cell(issue.assignee.full_name if issue.assignee else 'Unassigned'),
             issue.created_at.strftime('%Y-%m-%d %H:%M:%S') if issue.created_at else '',
             issue.resolved_at.strftime('%Y-%m-%d %H:%M:%S') if issue.resolved_at else '',
         ])
@@ -486,8 +499,12 @@ def import_csv():
     from services.assignment_service import AssignmentService
 
     reader = csv.DictReader(io.StringIO(content))
+    rows = list(reader)
+    if len(rows) > MAX_CSV_IMPORT_ROWS:
+        flash(f'CSV import is limited to {MAX_CSV_IMPORT_ROWS} rows per upload (received {len(rows)}).', 'error')
+        return redirect(url_for('issues.list_issues'))
     imported = 0
-    for row in reader:
+    for row in rows:
         norm = {str(k).strip().lower(): (v or '').strip() for k, v in row.items() if k}
         title = norm.get('title', '')
         if not title:

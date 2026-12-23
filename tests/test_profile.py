@@ -97,7 +97,7 @@ def test_profile_change_password_validation_and_success(client, sample_data):
     assert b'Your password has been updated successfully' in ok.data
 
     # Re-login with new password
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     relogin = login(client, 'reporter@test.dev', 'newpassword123')
     assert relogin.status_code == 200
     assert b'Reporter Dashboard' in relogin.data

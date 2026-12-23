@@ -38,7 +38,7 @@ def test_http_security_headers_present_on_all_responses(client):
 
     assert res.headers.get('X-Content-Type-Options') == 'nosniff'
     assert res.headers.get('X-Frame-Options') == 'SAMEORIGIN'
-    assert res.headers.get('X-XSS-Protection') == '1; mode=block'
+    assert 'X-XSS-Protection' not in res.headers
     assert res.headers.get('Referrer-Policy') == 'strict-origin-when-cross-origin'
     assert res.headers.get('X-Download-Options') == 'noopen'
 
@@ -321,7 +321,7 @@ def test_mandatory_admin_2fa_qr_and_backup_recovery_codes(app, client, sample_da
     assert b'cannot disable 2FA' in disable_res.data
     assert db.session.get(User, admin.id).totp_enabled is True
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     # Sign in using a single-use backup recovery code
     pw_res = client.post('/auth/login', data={'email': 'admin@test.dev', 'password': 'secret123'}, follow_redirects=False)
@@ -331,7 +331,7 @@ def test_mandatory_admin_2fa_qr_and_backup_recovery_codes(app, client, sample_da
     assert b'System Overview' in backup_login.data
 
     # Same backup code cannot be reused
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     client.post('/auth/login', data={'email': 'admin@test.dev', 'password': 'secret123'})
     reuse_backup = client.post('/auth/2fa/verify', data={'code': codes[0]}, follow_redirects=True)
     assert b'Invalid authenticator or backup code' in reuse_backup.data
@@ -414,3 +414,32 @@ def test_2fa_setup_page_says_why_admin_pages_are_locked(app, client, sample_data
 
     app.config['ENFORCE_ADMIN_2FA'] = True
     assert notice in client.get('/auth/2fa/setup').data
+
+
+def test_totp_secret_encrypted_at_rest_and_legacy_compatible(app, sample_data):
+    """TOTP secrets must be Fernet-encrypted in the DB while still reading legacy plaintext."""
+    admin = sample_data['admin']
+    secret = admin.generate_totp_secret()
+    db.session.commit()
+
+    raw_val = db.session.execute(
+        text("SELECT totp_secret FROM users WHERE id = :id"),
+        {'id': admin.id},
+    ).scalar()
+    assert raw_val.startswith('enc:')
+    assert secret not in raw_val
+
+    db.session.expire(admin)
+    assert admin.totp_secret == secret
+    assert admin.verify_totp(pyotp.TOTP(secret).now()) is True
+
+    # Legacy plaintext row compatibility
+    legacy_secret = pyotp.random_base32()
+    db.session.execute(
+        text("UPDATE users SET totp_secret = :s WHERE id = :id"),
+        {'s': legacy_secret, 'id': admin.id},
+    )
+    db.session.commit()
+    db.session.expire(admin)
+    assert admin.totp_secret == legacy_secret
+    assert admin.verify_totp(pyotp.TOTP(legacy_secret).now()) is True

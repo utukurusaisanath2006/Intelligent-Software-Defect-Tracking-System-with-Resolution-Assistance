@@ -48,6 +48,14 @@ def assign_issue(key):
     from services.transfer_service import TransferService, AssignmentControlError
     try:
         if current_user.is_admin:
+            if assignee is not None and (
+                not assignee.is_active
+                or assignee.is_deleted
+                or not assignee.has_project_access(issue.project_id)
+            ):
+                raise AssignmentControlError(
+                    'Selected assignee must be an active member with access to this project.'
+                )
             TransferService.admin_assign(issue, assignee, current_user)
         elif assignee is not None and assignee.id == current_user.id:
             TransferService.take(issue, current_user)

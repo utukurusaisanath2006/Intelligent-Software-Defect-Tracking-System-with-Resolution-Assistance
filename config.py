@@ -67,6 +67,7 @@ class Config:
     PASSWORD_RESET_EXPIRATION = int(os.environ.get('PASSWORD_RESET_EXPIRATION', 1800))
     EMAIL_VERIFICATION_EXPIRATION = int(os.environ.get('EMAIL_VERIFICATION_EXPIRATION', 86400))
     ENFORCE_ADMIN_2FA = os.environ.get('ENFORCE_ADMIN_2FA', 'true').lower() in ('true', '1', 'yes')
+    TOTP_ENCRYPTION_KEY = os.environ.get('TOTP_ENCRYPTION_KEY', '')
     REQUIRE_EMAIL_VERIFICATION = os.environ.get('REQUIRE_EMAIL_VERIFICATION', 'true').lower() in ('true', '1', 'yes')
 
     # File Upload & Cloud Vault Hardening

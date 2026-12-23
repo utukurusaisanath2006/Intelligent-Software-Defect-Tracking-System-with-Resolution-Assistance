@@ -79,6 +79,7 @@ def login():
                     target_user,
                     'Suspicious login activity: 5+ failed login attempts blocked',
                     client_ip=client_ip,
+                    throttle=True,
                 )
                 db.session.add(Activity(
                     actor_id=target_user.id,
@@ -107,7 +108,6 @@ def login():
                 flash('Please verify your email address before signing in.', 'error')
                 return render_template('auth/login.html', unverified_email=user.email)
 
-            login_limiter.reset(client_ip, email=email)
             next_page = request.args.get('next')
 
             if user.totp_enabled and user.totp_secret:
@@ -116,6 +116,7 @@ def login():
                 session['pending_2fa_next'] = next_page if is_safe_redirect_url(next_page) else ''
                 return redirect(url_for('auth.verify_2fa'))
 
+            login_limiter.reset(client_ip, email=email)
             return _complete_login(user, remember=remember, next_page=next_page, client_ip=client_ip)
         else:
             current_app.logger.warning(f"Security Alert: Failed login attempt for identifier='{identifier}' from ip={client_ip}")
@@ -358,7 +359,7 @@ def verify_2fa():
     if request.method == 'POST':
         client_ip = request.remote_addr or '127.0.0.1'
         if _should_rate_limit() and login_limiter.is_limited(client_ip, email=user.email, max_attempts=5, window_seconds=60):
-            EmailService.send_security_alert(user, '5+ failed 2FA attempts blocked', client_ip=client_ip)
+            EmailService.send_security_alert(user, '5+ failed 2FA attempts blocked', client_ip=client_ip, throttle=True)
             flash('Too many 2FA attempts. Please wait 1 minute before trying again.', 'error')
             return render_template('auth/verify_2fa.html'), 429
 
@@ -410,23 +411,29 @@ def setup_2fa():
                 details=f"TOTP 2FA enabled for user {current_user.username}",
             ))
             db.session.commit()
-            session['new_backup_codes'] = backup_codes
             EmailService.send_security_alert(
                 current_user,
                 'Two-Factor Authentication (2FA) was enabled on your account',
                 client_ip=request.remote_addr or '127.0.0.1',
             )
             flash('Two-Factor Authentication (2FA) is now enabled. Save your backup codes below!', 'success')
-            return redirect(url_for('auth.setup_2fa'))
+            return render_template(
+                'auth/setup_2fa.html',
+                totp_secret=current_user.totp_secret,
+                totp_uri=current_user.get_totp_uri(),
+                qr_data_uri=current_user.get_totp_qr_data_uri(),
+                new_backup_codes=backup_codes,
+                remaining_backup_count=current_user.remaining_backup_codes_count(),
+                admin_2fa_enforced=bool(current_user.is_admin and current_app.config.get('ENFORCE_ADMIN_2FA', True)),
+            )
         flash('Verification failed: invalid 6-digit authenticator code.', 'error')
 
-    new_backup_codes = session.pop('new_backup_codes', None)
     return render_template(
         'auth/setup_2fa.html',
         totp_secret=current_user.totp_secret,
         totp_uri=current_user.get_totp_uri(),
         qr_data_uri=current_user.get_totp_qr_data_uri(),
-        new_backup_codes=new_backup_codes,
+        new_backup_codes=None,
         remaining_backup_count=current_user.remaining_backup_codes_count(),
         admin_2fa_enforced=bool(current_user.is_admin and current_app.config.get('ENFORCE_ADMIN_2FA', True)),
     )
@@ -452,9 +459,16 @@ def regenerate_backup_codes():
         details=f"2FA backup codes regenerated for user {current_user.username}",
     ))
     db.session.commit()
-    session['new_backup_codes'] = backup_codes
     flash('Generated 8 new single-use backup codes. Save them securely!', 'success')
-    return redirect(url_for('auth.setup_2fa'))
+    return render_template(
+        'auth/setup_2fa.html',
+        totp_secret=current_user.totp_secret,
+        totp_uri=current_user.get_totp_uri(),
+        qr_data_uri=current_user.get_totp_qr_data_uri(),
+        new_backup_codes=backup_codes,
+        remaining_backup_count=current_user.remaining_backup_codes_count(),
+        admin_2fa_enforced=bool(current_user.is_admin and current_app.config.get('ENFORCE_ADMIN_2FA', True)),
+    )
 
 
 @auth_bp.route('/2fa/disable', methods=['POST'])
@@ -489,7 +503,7 @@ def disable_2fa():
     return redirect(url_for('auth.setup_2fa'))
 
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
     """Log out current user."""

@@ -172,7 +172,7 @@ def test_api_similar_issues_endpoint_and_rbac(client, sample_data):
     assert forbidden_res.status_code == 403
 
     # Outsider with zero project memberships -> 403
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'outsider@test.dev')
     outsider_res = client.post('/api/v1/issues/similar', json={
         'project_id': proj1.id,

@@ -213,7 +213,6 @@ def create_app(config_name=None):
         nonce = getattr(g, 'csp_nonce', '')
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-        response.headers['X-XSS-Protection'] = '1; mode=block'
         response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response.headers['X-Download-Options'] = 'noopen'
         if app.config.get('HSTS_ENABLED') or request.is_secure:
