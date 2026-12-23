@@ -130,8 +130,6 @@ def create_issue():
             'priority': priority,
             'component': request.form.get('component', '').strip(),
             'environment': request.form.get('environment', '').strip(),
-            'expected_result': request.form.get('expected_result', '').strip(),
-            'actual_result': request.form.get('actual_result', '').strip(),
         }
 
         issue = IssueService.create_issue(data, reporter=current_user, project=project)

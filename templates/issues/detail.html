@@ -148,6 +148,19 @@
         </div>
         {% endif %}
 
+        <!-- Expected and actual result, built from the fix once the ticket is resolved -->
+        {% if issue.status in ('resolved', 'closed') and (issue.resolution_notes or issue.root_cause) %}
+        <div class="card">
+            <div class="card-header"><h3>Expected and Actual Result</h3></div>
+            <div class="card-body">
+                <p class="text-muted">Built automatically from the resolution notes and root cause.</p>
+                <div class="detail-section"><h4>Actual result (as reported)</h4><p>{{ issue.actual_result or issue.title }}</p></div>
+                {% if issue.root_cause %}<div class="detail-section"><h4>Cause</h4><p>{{ issue.root_cause }}</p></div>{% endif %}
+                {% if issue.resolution_notes %}<div class="detail-section"><h4>Expected result (after the fix)</h4><p>{{ issue.resolution_notes }}</p></div>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Root Cause & Resolution -->
         {% if issue.root_cause or issue.resolution_notes or current_user.is_admin or current_user.id == issue.assignee_id %}
         <div class="card">

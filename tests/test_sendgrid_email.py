@@ -81,4 +81,4 @@ def test_report_form_has_no_steps_to_reproduce(client, sample_data):
     login(client, 'reporter@test.dev')
     page = client.get('/issues/new').get_data(as_text=True)
     assert 'steps_to_reproduce' not in page
-    assert 'Expected Result' in page
+    assert 'Expected Result' not in page  # asked after the fix instead, see test_resolution_summary
