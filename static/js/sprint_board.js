@@ -47,9 +47,11 @@
         col.classList.remove('drag-over');
         if (!draggedCard) return;
 
+        // dragend fires right after drop and clears draggedCard, so keep our own reference
+        const card = draggedCard;
         const targetStatus = col.dataset.status;
-        const issueKey = draggedCard.dataset.issueKey;
-        const currentStatus = draggedCard.dataset.status;
+        const issueKey = card.dataset.issueKey;
+        const currentStatus = card.dataset.status;
         if (!targetStatus || !issueKey || targetStatus === currentStatus) return;
 
         try {
@@ -69,8 +71,8 @@
 
           const list = col.querySelector('.kanban-cards');
           if (list) {
-            list.appendChild(draggedCard);
-            draggedCard.dataset.status = targetStatus;
+            list.appendChild(card);
+            card.dataset.status = targetStatus;
           }
           if (window.showToast) window.showToast(`${issueKey} moved to ${targetStatus.replace(/_/g, ' ')}.`, 'success');
         } catch (err) {
