@@ -31,91 +31,167 @@
 {% endblock %}
 
 {% block content %}
-{% if metrics %}
-<div class="metrics-grid">
-    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ metrics.total_issues }}</div><div class="stat-label">Total Issues</div></div>
-    <div class="stat-card stat-card-success tilt-card" data-tilt><div class="stat-value">{{ metrics.completed }}</div><div class="stat-label">Completed</div></div>
-    <div class="stat-card stat-card-warning tilt-card" data-tilt><div class="stat-value">{{ metrics.in_progress }}</div><div class="stat-label">In Progress</div></div>
-    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ metrics.todo }}</div><div class="stat-label">To Do</div></div>
-    <div class="stat-card tilt-card" data-tilt><div class="stat-value">{{ metrics.completion_rate }}%</div><div class="stat-label">Completion Rate</div></div>
-</div>
-{% endif %}
-
-{% if sprint.goal %}
-<div class="content-section"><h2 class="section-title">Sprint Goal</h2><p>{{ sprint.goal }}</p></div>
-{% endif %}
-
-<div class="content-section">
-    <h2 class="section-title">Sprint Kanban Board</h2>
-    <div class="kanban-board" id="sprintKanbanBoard">
-        {% set board_cols = [
-            ('assigned', 'Assigned'),
-            ('in_progress', 'In Progress'),
-            ('code_review', 'Code Review'),
-            ('qa_verification', 'QA Verification'),
-            ('resolved', 'Resolved')
-        ] %}
-        {% for col_status, col_label in board_cols %}
-        <div class="kanban-column" data-status="{{ col_status }}">
-            <div class="kanban-column-header">
-                <span>{{ col_label }}</span>
-                <span class="mono text-xs">{{ issues|selectattr('status', 'equalto', col_status)|list|length }}</span>
+<div class="sprint-overview-grid">
+    <section class="content-section sprint-burndown-card" aria-labelledby="burndownHeading">
+        <div class="sprint-burndown-header">
+            <div class="sprint-burndown-title-wrap">
+                <h2 class="section-title sprint-section-title" id="burndownHeading">Sprint Burn-Down</h2>
+                <span class="sprint-range-pill mono">{{ burndown.range_label }}</span>
             </div>
-            <div class="kanban-cards">
-                {% for issue in issues if issue.status == col_status %}
-                <div class="kanban-card" draggable="true" data-issue-key="{{ issue.issue_key }}" data-status="{{ issue.status }}">
-                    <div class="kanban-card-top">
-                        <a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" class="mono fw-600">{{ issue.issue_key }}</a>
-                        <span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span>
-                    </div>
-                    <div class="kanban-card-title">{{ issue.title|truncate(60) }}</div>
-                    <div class="kanban-card-meta text-xs text-muted">
-                        <span>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</span>
-                        <span>{{ issue.priority|title }}</span>
-                    </div>
-                </div>
-                {% endfor %}
+            <div class="sprint-burndown-legend" aria-hidden="true">
+                <span class="sprint-legend-item">
+                    <span class="sprint-legend-swatch sprint-legend-ideal"></span>Ideal
+                </span>
+                <span class="sprint-legend-item">
+                    <span class="sprint-legend-swatch sprint-legend-actual"></span>Actual
+                </span>
             </div>
         </div>
-        {% endfor %}
+        <div class="sprint-burndown-canvas-wrap">
+            <canvas id="sprintBurndownChart" role="img" aria-label="Sprint burn-down chart comparing ideal and actual remaining issues"></canvas>
+        </div>
+    </section>
+
+    <div class="sprint-stats-grid" id="sprintStatsGrid">
+        <div class="stat-card stat-card-info tilt-card" data-tilt>
+            <div class="stat-value tabular-nums" id="sprintStatTotal">{{ burndown.summary.total }}</div>
+            <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-card stat-card-warning tilt-card" data-tilt>
+            <div class="stat-value tabular-nums" id="sprintStatRemaining">{{ burndown.summary.remaining }}</div>
+            <div class="stat-label">Remaining</div>
+        </div>
+        <div class="stat-card stat-card-success tilt-card" data-tilt>
+            <div class="stat-value tabular-nums" id="sprintStatResolved">{{ burndown.summary.resolved }}</div>
+            <div class="stat-label">Resolved</div>
+        </div>
+        <div class="stat-card tilt-card" data-tilt>
+            <div class="stat-value tabular-nums" id="sprintStatDaysLeft">
+                {% if burndown.summary.days_left is not none %}{{ burndown.summary.days_left }}{% else %}—{% endif %}
+            </div>
+            <div class="stat-label">Days Left</div>
+        </div>
     </div>
 </div>
 
-<div class="content-section">
-    <h2 class="section-title">Sprint Issues</h2>
-    {% if issues %}
-    <div class="table-responsive">
-        <table class="table table-hover table-compact">
-            <thead><tr><th>Key</th><th>Title</th><th>Severity</th><th>Priority</th><th>Status</th><th>Assignee</th></tr></thead>
-            <tbody>
-                {% for issue in issues %}
-                <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
-                    <td><span class="mono">{{ issue.issue_key }}</span></td>
-                    <td>{{ issue.title|truncate(50) }}</td>
-                    <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
-                    <td><span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span></td>
-                    <td><span class="badge badge-status badge-{{ issue.status|replace('_','-') }}">{{ issue.status_display }}</span></td>
-                    <td>{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</td>
-                </tr>
+{% if sprint.goal %}
+<div class="content-section sprint-goal-card">
+    <h2 class="section-title sprint-section-title">Sprint Goal</h2>
+    <p class="sprint-goal-text">{{ sprint.goal }}</p>
+</div>
+{% endif %}
+
+<section class="content-section sprint-grouped-section" id="sprintGroupedView" aria-labelledby="sprintIssuesHeading">
+    <div class="sprint-toolbar">
+        <div class="sprint-toolbar-heading">
+            <h2 class="section-title sprint-section-title" id="sprintIssuesHeading">Sprint Issues</h2>
+            <span class="sprint-visible-count text-xs text-muted mono" id="sprintVisibleCount">{{ issues|length }} / {{ issues|length }}</span>
+        </div>
+
+        <div class="sprint-toolbar-controls">
+            <div class="sprint-search-wrap">
+                <svg class="sprint-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                    type="search"
+                    id="sprintSearchInput"
+                    class="form-control sprint-search-input"
+                    placeholder="Search key or title..."
+                    aria-label="Search sprint issues"
+                >
+            </div>
+
+            <select id="sprintSeverityFilter" class="form-control sprint-filter-select" aria-label="Filter by severity">
+                <option value="">All Severities</option>
+                {% for sev in severities %}
+                <option value="{{ sev }}">{{ sev|title }}</option>
                 {% endfor %}
-            </tbody>
-        </table>
+            </select>
+
+            <select id="sprintAssigneeFilter" class="form-control sprint-filter-select" aria-label="Filter by assignee">
+                <option value="">All Assignees</option>
+                {% for a in sprint_assignees %}
+                <option value="{{ a.id }}">{{ a.name }}</option>
+                {% endfor %}
+                {% if has_unassigned %}
+                <option value="unassigned">Unassigned</option>
+                {% endif %}
+            </select>
+
+            <div class="sprint-groupby-wrap">
+                <label for="sprintGroupBy" class="sprint-groupby-label">Group by</label>
+                <select id="sprintGroupBy" class="form-control sprint-filter-select">
+                    <option value="status" selected>Status</option>
+                    <option value="assignee">Assignee</option>
+                    <option value="severity">Severity</option>
+                </select>
+            </div>
+
+            <button type="button" class="btn btn-sm btn-secondary sprint-toggle-all-btn" id="sprintToggleAllBtn">
+                Collapse All
+            </button>
+        </div>
+    </div>
+
+    {% if issues %}
+    <div class="sprint-groups-container" id="sprintGroupsContainer"></div>
+
+    <div class="sprint-empty-filtered" id="sprintEmptyFiltered" hidden>
+        <p>No sprint issues match your current filters.</p>
+        <button type="button" class="btn btn-sm btn-secondary" id="sprintResetFiltersBtn">Reset Filters</button>
+    </div>
+
+    <!-- Server-rendered canonical rows moved into collapsible groups by sprint_board.js -->
+    <div class="sprint-rows-pool" id="sprintRowsPool">
+        {% for issue in issues %}
+        <article
+            class="sprint-issue-row"
+            data-issue-key="{{ issue.issue_key }}"
+            data-title="{{ issue.title }}"
+            data-severity="{{ issue.severity }}"
+            data-priority="{{ issue.priority }}"
+            data-status="{{ issue.status }}"
+            data-assignee-id="{{ issue.assignee.id if issue.assignee else 'unassigned' }}"
+            data-assignee-name="{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}"
+        >
+            <div class="sprint-row-main">
+                <a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" class="mono fw-600 sprint-row-key">{{ issue.issue_key }}</a>
+                <a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" class="sprint-row-title">{{ issue.title }}</a>
+            </div>
+            <div class="sprint-row-meta">
+                <span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span>
+                <span class="badge badge-priority badge-{{ issue.priority }}">{{ issue.priority|title }}</span>
+                <span class="sprint-row-assignee text-xs text-muted">{{ issue.assignee.full_name if issue.assignee else 'Unassigned' }}</span>
+                <select
+                    class="form-control sprint-status-select"
+                    data-issue-key="{{ issue.issue_key }}"
+                    data-prev-status="{{ issue.status }}"
+                    aria-label="Status for {{ issue.issue_key }}"
+                >
+                    {% for opt in status_options %}
+                    <option value="{{ opt.value }}" {% if opt.value == issue.status %}selected{% endif %}>{{ opt.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </article>
+        {% endfor %}
     </div>
     {% else %}
     <div class="empty-state-sm"><p>No issues added to this sprint yet.</p></div>
     {% endif %}
-</div>
+</section>
 
 {% if backlog_issues and (current_user.is_admin or current_user.is_developer) %}
 <div class="content-section">
-    <h2 class="section-title">Project Backlog (Unassigned to Sprint)</h2>
+    <h2 class="section-title sprint-section-title">Project Backlog (Unassigned to Sprint)</h2>
     <div class="table-responsive">
         <table class="table table-compact">
             <thead><tr><th>Key</th><th>Title</th><th>Severity</th><th>Action</th></tr></thead>
             <tbody>
                 {% for issue in backlog_issues[:10] %}
                 <tr>
-                    <td><span class="mono">{{ issue.issue_key }}</span></td>
+                    <td><a href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" class="mono">{{ issue.issue_key }}</a></td>
                     <td>{{ issue.title|truncate(50) }}</td>
                     <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>
                     <td>
@@ -132,5 +208,11 @@
     </div>
 </div>
 {% endif %}
+
+<script type="application/json" id="sprintBurndownData">{{ burndown|tojson }}</script>
 {% endblock %}
-{% block extra_scripts %}<script src="{{ url_for('static', filename='js/sprint_board.js') }}"></script>{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/sprint_board.js') }}?v=2"></script>
+{% endblock %}
