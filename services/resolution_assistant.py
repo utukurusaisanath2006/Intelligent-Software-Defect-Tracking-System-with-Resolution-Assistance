@@ -159,7 +159,10 @@ class ResolutionAssistant:
 
         Returns ranked matches sorted by similarity score descending.
         """
-        query_text = f"{title or ''} {description or ''}".strip()
+        MAX_CANDIDATES = 400
+        safe_title = (title or '')[:500]
+        safe_description = (description or '')[:4000]
+        query_text = f"{safe_title} {safe_description}".strip()
         if not query_text or not project_id:
             return []
 
@@ -167,12 +170,12 @@ class ResolutionAssistant:
         if exclude_issue_id is not None:
             query = query.filter(Issue.id != exclude_issue_id)
 
-        candidates = query.all()
+        candidates = query.order_by(Issue.id.desc()).limit(MAX_CANDIDATES).all()
         if len(candidates) < 1:
             return []
 
         candidate_texts = [
-            f"{item.title or ''} {item.description or ''}".strip()
+            f"{(item.title or '')[:500]} {(item.description or '')[:4000]}".strip()
             for item in candidates
         ]
         if not any(candidate_texts):

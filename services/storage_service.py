@@ -2,6 +2,7 @@
 
 import os
 from flask import send_from_directory, redirect
+from werkzeug.utils import secure_filename
 
 
 class LocalVaultStorage:
@@ -74,12 +75,13 @@ class S3VaultStorage:
 
     def send_download(self, stored_filename, original_filename, content_type, fallback_folder=None):
         client = self._client()
+        safe_download_name = secure_filename(original_filename or '') or 'attachment'
         url = client.generate_presigned_url(
             'get_object',
             Params={
                 'Bucket': self.bucket,
                 'Key': stored_filename,
-                'ResponseContentDisposition': f'attachment; filename="{original_filename}"',
+                'ResponseContentDisposition': f'attachment; filename="{safe_download_name}"',
                 'ResponseContentType': content_type or 'application/octet-stream',
             },
             ExpiresIn=self.presign_expiry,

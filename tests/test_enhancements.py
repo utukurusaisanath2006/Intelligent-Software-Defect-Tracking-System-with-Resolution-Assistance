@@ -10,18 +10,53 @@ from services.analytics_service import AnalyticsService
 from tests.conftest import login
 
 
-def test_sprint_kanban_board_renders_and_transitions(client, sample_data):
+def test_sprint_burndown_and_grouped_list_renders_and_transitions(client, sample_data):
     login(client, 'dev@test.dev')
     sprint = sample_data['sprint']
     res = client.get(f'/sprints/{sprint.id}')
     assert res.status_code == 200
-    assert b'Sprint Kanban Board' in res.data
+    assert b'Sprint Burn-Down' in res.data
+    assert b'id="sprintBurndownChart"' in res.data
+    assert b'id="sprintGroupBy"' in res.data
+    assert b'id="sprintBurndownData"' in res.data
+    assert b'kanban-board' not in res.data
     assert b'CORE-2' in res.data
 
-    # Drag-and-drop transition via API
+    # Inline status transition via API
     tr = client.post('/api/v1/issues/CORE-2/transition', json={'target_status': 'in_progress'})
     assert tr.status_code == 200
     assert tr.get_json()['new_status'] == 'in_progress'
+
+
+def test_sprint_burndown_handles_missing_and_equal_dates(client, sample_data):
+    from datetime import date
+    from models.sprint import Sprint
+    from routes.sprints import _build_burndown_data
+
+    login(client, 'admin@test.dev')
+
+    # Missing dates
+    s_none = Sprint(name='No Dates', project_id=sample_data['proj1'].id, start_date=None, end_date=None)
+    db.session.add(s_none)
+    db.session.commit()
+    res_none = client.get(f'/sprints/{s_none.id}')
+    assert res_none.status_code == 200
+    data_none = _build_burndown_data(s_none, [])
+    assert data_none['dates_estimated'] is True
+    assert len(data_none['labels']) == len(data_none['ideal']) == len(data_none['actual'])
+    assert data_none['summary']['days_left'] is None
+
+    # Equal start_date and end_date
+    today = date.today()
+    s_eq = Sprint(name='One Day', project_id=sample_data['proj1'].id, start_date=today, end_date=today)
+    db.session.add(s_eq)
+    db.session.commit()
+    res_eq = client.get(f'/sprints/{s_eq.id}')
+    assert res_eq.status_code == 200
+    data_eq = _build_burndown_data(s_eq, [])
+    assert len(data_eq['labels']) == 2
+    assert data_eq['ideal'] == [0, 0]
+    assert data_eq['summary']['days_left'] == 0
 
 
 def test_ml_feedback_tracking_and_analytics_metric(client, sample_data):
@@ -44,7 +79,7 @@ def test_ml_feedback_tracking_and_analytics_metric(client, sample_data):
     assert stats['overrides'] == 1
     assert stats['agreement_rate'] == 0.0
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'admin@test.dev')
     analytics_res = client.get('/admin/analytics')
     assert analytics_res.status_code == 200
@@ -82,7 +117,7 @@ def test_comment_mentions_and_notification_preferences(client, sample_data):
     assert 'mentioned you' in mention_notif.message
 
     # Dev disables comment notifications in /profile/
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'dev@test.dev')
     pref_res = client.post('/profile/', data={
         'first_name': dev.first_name,
@@ -99,7 +134,7 @@ def test_comment_mentions_and_notification_preferences(client, sample_data):
     assert dev.notify_comment is False
 
     before_count = Notification.query.filter_by(user_id=dev.id).count()
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     client.post('/issues/CORE-1/comment', data={
         'body': f'@{dev.username} checking again'

@@ -15,13 +15,13 @@ def test_list_releases_access(client, sample_data):
     res = client.get('/releases/')
     assert res.status_code == 200
     assert b'Release Management' in res.data
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     login(client, 'dev@test.dev')
     res = client.get('/releases/')
     assert res.status_code == 200
     assert b'Release Management' in res.data
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     login(client, 'reporter@test.dev')
     res = client.get('/releases/')
@@ -40,7 +40,7 @@ def test_create_release_and_role_permissions(client, sample_data):
         'version': '1.0.0',
     })
     assert res.status_code == 403
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     # 2. Developer can create release in assigned project
     login(client, 'dev@test.dev')
@@ -102,7 +102,7 @@ def test_view_release_and_idor_protection(client, sample_data):
     res = client.get(f'/releases/{release.id}')
     assert res.status_code == 200
     assert b'Secret Release' in res.data
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     # Outsider blocked
     login(client, 'outsider@test.dev')

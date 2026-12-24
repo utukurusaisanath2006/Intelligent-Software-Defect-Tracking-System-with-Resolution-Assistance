@@ -112,7 +112,7 @@ def test_unauthenticated_download_attachment(client, sample_data):
     att = Attachment.query.filter_by(original_filename='auth_check.log').first()
     assert att is not None
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     res = client.get(f'/issues/CORE-1/attachments/{att.id}/download', follow_redirects=False)
     assert res.status_code == 302
@@ -126,7 +126,7 @@ def test_unauthorized_project_member_download_attachment(client, sample_data):
     att = Attachment.query.filter_by(original_filename='confidential.log').first()
     assert att is not None
 
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'outsider@test.dev')
 
     res = client.get(f'/issues/CORE-1/attachments/{att.id}/download')

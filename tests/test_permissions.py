@@ -12,7 +12,7 @@ def test_non_admin_blocked_from_admin_routes(client, sample_data):
         for url in ['/admin/overview', '/admin/users', '/admin/projects', '/admin/analytics', '/admin/activity', '/admin/settings']:
             res = client.get(url)
             assert res.status_code == 403, f"{email} should be blocked from {url}"
-        client.get('/auth/logout')
+        client.post('/auth/logout')
 
 
 def test_project_level_idor_protection(client, sample_data):
@@ -25,7 +25,7 @@ def test_project_level_idor_protection(client, sample_data):
     assert res_proj.status_code == 403
 
     # Outsider belongs to NO projects
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'outsider@test.dev')
     assert client.get('/issues/CORE-1').status_code == 403
     assert client.get('/api/v1/issues/CORE-1').status_code == 403
@@ -109,7 +109,7 @@ def test_admin_assigns_project_membership_and_developer_appears_in_assignee_drop
     assert b'Lahari Bahari' in assign_res.data
 
     # Lahari logs in (by username) and is redirected to /developer/dashboard
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login_res = login(client, 'lahari_dev', 'Password@123')
     assert login_res.status_code == 200
     assert b'Developer Workspace' in login_res.data
@@ -126,7 +126,7 @@ def test_admin_assigns_project_membership_and_developer_appears_in_assignee_drop
     assert b'Developer Workspace' in dash.data
 
     # Reporter is blocked (403) from /developer/dashboard and direct assign endpoint
-    client.get('/auth/logout')
+    client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     rep_dev_dash = client.get('/developer/dashboard')
     assert rep_dev_dash.status_code == 403

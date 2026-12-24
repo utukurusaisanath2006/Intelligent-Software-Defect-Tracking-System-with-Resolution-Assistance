@@ -34,13 +34,13 @@ def test_role_dashboards_load(client, sample_data):
     res = login(client, 'admin@test.dev')
     assert res.status_code == 200
     assert b'System Overview' in res.data
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     # Developer loads developer workspace
     res = login(client, 'dev@test.dev')
     assert res.status_code == 200
     assert b'Developer Workspace' in res.data
-    client.get('/auth/logout')
+    client.post('/auth/logout')
 
     # Reporter loads reporter dashboard
     res = login(client, 'reporter@test.dev')
@@ -50,7 +50,7 @@ def test_role_dashboards_load(client, sample_data):
 
 def test_logout_clears_session(client, sample_data):
     login(client, 'reporter@test.dev')
-    res = client.get('/auth/logout', follow_redirects=True)
+    res = client.post('/auth/logout', follow_redirects=True)
     assert res.status_code == 200
     assert b'logged out' in res.data
     protected = client.get('/dashboard', follow_redirects=False)

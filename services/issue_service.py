@@ -235,8 +235,8 @@ class IssueService:
             ).order_by(Issue.updated_at.desc())
 
     @staticmethod
-    def search_issues(query_string, project_id=None, limit=20):
-        """Search issues by title or key."""
+    def search_issues(query_string, project_id=None, limit=20, user=None):
+        """Search issues by title or key, scoped to the user's accessible projects in SQL."""
         search = f"%{query_string}%"
         query = Issue.query.filter(
             or_(
@@ -244,6 +244,11 @@ class IssueService:
                 Issue.issue_key.ilike(search),
             )
         )
+        if user is not None and not user.is_admin:
+            member_project_ids = db.session.query(ProjectMembership.project_id).filter(
+                ProjectMembership.user_id == user.id
+            )
+            query = query.filter(Issue.project_id.in_(member_project_ids))
         if project_id:
             query = query.filter(Issue.project_id == project_id)
         return query.order_by(Issue.updated_at.desc()).limit(limit).all()
