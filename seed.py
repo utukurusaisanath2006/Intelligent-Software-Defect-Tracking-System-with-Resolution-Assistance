@@ -450,7 +450,7 @@ def seed_database(force_reset=False):
                 'res_notes': '',
                 'reporter': reporter,
                 'assignee': dev1,
-                'sprint': None,
+                'sprint': sprint1,
                 'created_delta': 4,
             },
             {
