@@ -1,6 +1,6 @@
 """Sprint planning and release tracking routes."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from extensions import db
@@ -43,10 +43,103 @@ def list_sprints():
     )
 
 
+def _build_burndown_data(sprint, issues):
+    """Build daily burn-down chart series and summary counts for a sprint."""
+    today = datetime.now(timezone.utc).date()
+    done_statuses = {Issue.STATUS_RESOLVED, Issue.STATUS_CLOSED}
+
+    total = len(issues)
+    resolved = sum(1 for i in issues if i.status in done_statuses)
+    remaining = total - resolved
+
+    start = sprint.start_date
+    end = sprint.end_date
+    dates_estimated = False
+
+    if start and end:
+        if end < start:
+            end = start
+    elif start and not end:
+        dates_estimated = True
+        end = max(start + timedelta(days=13), today)
+    elif end and not start:
+        dates_estimated = True
+        start = end - timedelta(days=13)
+    else:
+        dates_estimated = True
+        created_dates = [i.created_at.date() for i in issues if i.created_at]
+        start = min(created_dates) if created_dates else (today - timedelta(days=6))
+        end = max(start + timedelta(days=6), today)
+
+    # Cap extremely long date spans so chart labels remain readable
+    if (end - start).days > 180:
+        start = end - timedelta(days=180)
+
+    days_left = max(0, (sprint.end_date - today).days) if sprint.end_date else None
+
+    num_days = (end - start).days
+    if num_days == 0:
+        labels = [f"{start.strftime('%b %d')} (Start)", f"{end.strftime('%b %d')} (End)"]
+        ideal = [total, 0]
+        actual = [total, remaining] if (start <= today or sprint.status == Sprint.STATUS_COMPLETED) else [None, None]
+        today_index = 1 if start == today else None
+        range_label = start.strftime('%b %d, %Y')
+    else:
+        dates = [start + timedelta(days=offset) for offset in range(num_days + 1)]
+        labels = [d.strftime('%b %d') for d in dates]
+        ideal = [round(total * (1 - idx / num_days), 2) for idx in range(num_days + 1)]
+
+        actual = []
+        today_index = None
+        for idx, day in enumerate(dates):
+            if day == today:
+                today_index = idx
+            if day > today and sprint.status != Sprint.STATUS_COMPLETED:
+                actual.append(None)
+                continue
+            day_remaining = 0
+            for issue in issues:
+                created_day = issue.created_at.date() if issue.created_at else None
+                if created_day is not None and created_day > day:
+                    continue
+                is_done = issue.status in done_statuses
+                if is_done:
+                    resolved_dt = issue.resolved_at or issue.updated_at or issue.created_at
+                    resolved_day = resolved_dt.date() if resolved_dt else day
+                    if resolved_day <= day:
+                        continue
+                day_remaining += 1
+            actual.append(day_remaining)
+
+        if start.year == end.year:
+            range_label = f"{start.strftime('%b %d')} – {end.strftime('%b %d, %Y')}"
+        else:
+            range_label = f"{start.strftime('%b %d, %Y')} – {end.strftime('%b %d, %Y')}"
+
+    if dates_estimated:
+        range_label = f"{range_label} (Estimated)"
+
+    return {
+        'labels': labels,
+        'ideal': ideal,
+        'actual': actual,
+        'today_index': today_index,
+        'dates_estimated': dates_estimated,
+        'range_label': range_label,
+        'is_completed': sprint.status == Sprint.STATUS_COMPLETED,
+        'summary': {
+            'total': total,
+            'remaining': remaining,
+            'resolved': resolved,
+            'days_left': days_left,
+        },
+    }
+
+
 @sprints_bp.route('/<int:sprint_id>')
 @login_required
 def view_sprint(sprint_id):
-    """View sprint board, issue backlog, and velocity metrics."""
+    """View sprint burn-down chart, grouped issue list, and backlog."""
     sprint = Sprint.query.get_or_404(sprint_id)
 
     if not current_user.is_admin and not current_user.has_project_access(sprint.project_id):
@@ -54,6 +147,25 @@ def view_sprint(sprint_id):
 
     metrics = AnalyticsService.get_sprint_metrics(sprint_id)
     sprint_issues = sprint.issues.order_by(Issue.priority.asc(), Issue.created_at.desc()).all()
+    burndown = _build_burndown_data(sprint, sprint_issues)
+
+    # Unique assignees for client-side filter dropdown
+    seen_assignees = {}
+    has_unassigned = False
+    for issue in sprint_issues:
+        if issue.assignee:
+            seen_assignees[issue.assignee.id] = issue.assignee.full_name
+        else:
+            has_unassigned = True
+    sprint_assignees = [
+        {'id': uid, 'name': name}
+        for uid, name in sorted(seen_assignees.items(), key=lambda item: item[1].lower())
+    ]
+
+    status_options = [
+        {'value': s, 'label': s.replace('_', ' ').title()}
+        for s in Issue.VALID_STATUSES
+    ]
 
     # Backlog issues in same project not yet assigned to any sprint
     backlog_issues = Issue.query.filter_by(
@@ -65,7 +177,12 @@ def view_sprint(sprint_id):
         'sprints/detail.html',
         sprint=sprint,
         metrics=metrics,
+        burndown=burndown,
         issues=sprint_issues,
+        status_options=status_options,
+        severities=Issue.VALID_SEVERITIES,
+        sprint_assignees=sprint_assignees,
+        has_unassigned=has_unassigned,
         backlog_issues=backlog_issues,
     )
 
