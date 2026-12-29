@@ -19,3 +19,7 @@ instance/*.db-wal
 # Protect database backups
 instance/_backup.db
 instance/_before_recovery.db
+
+# Neon / Node tooling
+.neon
+node_modules/

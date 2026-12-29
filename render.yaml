@@ -1,0 +1,27 @@
+# Render Blueprint for IntelliTrack (paired with external free PostgreSQL, e.g. Neon)
+# Uses 1 gunicorn worker x 4 threads to fit comfortably within Render's 512 MB free RAM.
+
+services:
+  - type: web
+    name: intellitrack
+    runtime: python
+    plan: free
+    branch: main
+    healthCheckPath: /health
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: flask db upgrade && flask seed-if-empty && gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ENFORCE_ADMIN_2FA
+        value: "true"
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "false"
+      - key: MAIL_SUPPRESS_SEND
+        value: "true"
