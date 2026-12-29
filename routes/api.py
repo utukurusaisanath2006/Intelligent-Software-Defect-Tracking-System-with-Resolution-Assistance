@@ -331,6 +331,9 @@ def get_suggestions(key):
     if not current_user.has_project_access(issue.project_id):
         return jsonify({'success': False, 'error': 'Forbidden'}), 403
 
+    if current_user.is_reporter:
+        return jsonify({'success': False, 'error': 'Forbidden'}), 403
+
     suggestions = ResolutionAssistant.get_suggestions(issue)
     return jsonify({
         'success': True,

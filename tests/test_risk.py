@@ -59,3 +59,13 @@ def test_panel_shown_to_developer_not_reporter(client, sample_data):
     client.post('/auth/logout')
     login(client, 'reporter@test.dev')
     assert 'id="risk-card"' not in client.get('/issues/CORE-1').get_data(as_text=True)
+
+
+def test_resolution_assistance_hidden_from_reporter(client, sample_data):
+    login(client, 'dev@test.dev')
+    assert 'Resolution Assistance' in client.get('/issues/CORE-1').get_data(as_text=True)
+    assert client.get('/api/v1/issues/CORE-1/suggestions').status_code == 200
+    client.post('/auth/logout')
+    login(client, 'reporter@test.dev')
+    assert 'Resolution Assistance' not in client.get('/issues/CORE-1').get_data(as_text=True)
+    assert client.get('/api/v1/issues/CORE-1/suggestions').status_code == 403

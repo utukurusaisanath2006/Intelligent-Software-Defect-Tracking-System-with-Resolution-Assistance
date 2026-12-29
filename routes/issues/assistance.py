@@ -22,7 +22,8 @@ def build_issue_detail_context(issue):
     from services.transfer_service import TransferService
 
     available_transitions = WorkflowService.get_available_transitions(issue, current_user)
-    suggestions = ResolutionAssistant.get_suggestions(issue)
+    # Resolution assistance is for the people who fix tickets, not for reporters.
+    suggestions = None if current_user.is_reporter else ResolutionAssistant.get_suggestions(issue)
 
     assignable_users = User.query.join(ProjectMembership).filter(
         ProjectMembership.project_id == issue.project_id,
