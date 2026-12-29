@@ -12,6 +12,7 @@ def register_blueprints(app):
     from routes.releases import releases_bp
     from routes.profile import profile_bp
     from routes.api import api_bp
+    from routes.github_webhooks import github_webhooks_bp
 
     app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(dashboard_bp, url_prefix='/')
@@ -23,3 +24,4 @@ def register_blueprints(app):
     app.register_blueprint(releases_bp, url_prefix='/releases')
     app.register_blueprint(profile_bp, url_prefix='/profile')
     app.register_blueprint(api_bp, url_prefix='/api/v1')
+    app.register_blueprint(github_webhooks_bp, url_prefix='/webhooks/github')

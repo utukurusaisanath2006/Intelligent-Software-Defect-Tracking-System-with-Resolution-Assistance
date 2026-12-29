@@ -45,7 +45,7 @@ def list_sprints():
 
 def _build_burndown_data(sprint, issues):
     """Build daily burn-down chart series and summary counts for a sprint."""
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now().date()
     done_statuses = {Issue.STATUS_RESOLVED, Issue.STATUS_CLOSED}
 
     total = len(issues)

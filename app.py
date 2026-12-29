@@ -10,7 +10,7 @@ from flask_login import current_user
 from markupsafe import Markup, escape
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
-from config import config, normalize_database_url
+import config as config_module
 from extensions import db, login_manager, csrf, migrate, limiter
 import models  # Register all models for SQLAlchemy metadata and migrations
 from routes import register_blueprints
@@ -100,10 +100,10 @@ def create_app(config_name=None):
         config_name = os.environ.get('FLASK_ENV', 'development')
 
     app = Flask(__name__, instance_relative_config=True)
-    config_cls = config.get(config_name, config['default'])
+    config_cls = config_module.config.get(config_name, config_module.config['default'])
     app.config.from_object(config_cls)
     if os.environ.get('DATABASE_URL') and not app.config.get('TESTING'):
-        app.config['SQLALCHEMY_DATABASE_URI'] = normalize_database_url(os.environ.get('DATABASE_URL'))
+        app.config['SQLALCHEMY_DATABASE_URI'] = config_module.normalize_database_url(os.environ.get('DATABASE_URL'))
 
     # Run environment-specific startup validation (e.g., strong SECRET_KEY in production)
     if hasattr(config_cls, 'init_app'):
