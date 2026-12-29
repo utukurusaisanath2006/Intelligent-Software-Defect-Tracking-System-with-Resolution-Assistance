@@ -150,6 +150,10 @@
             {% endif %}
 
             <div class="nav-divider"></div>
+            <a href="{{ url_for('dashboard.api_endpoints_page') }}" class="nav-item {% if request.endpoint == 'dashboard.api_endpoints_page' %}active{% endif %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>API Endpoints</span>
+            </a>
             <a href="#" class="nav-item" id="notifications-nav-link">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                 <span>Notifications{% if unread_notifications_count > 0 %} <span class="nav-badge">{{ unread_notifications_count }}</span>{% endif %}</span>

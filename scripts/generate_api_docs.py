@@ -5,7 +5,6 @@ Usage (from the repository root):
 CI fails (tests/test_api_docs.py) when the file is out of date or an endpoint has no docstring.
 """
 
-import inspect
 import sys
 from pathlib import Path
 
@@ -17,14 +16,10 @@ GUIDES = {'API_V1_ANALYTICS.md': '/api/v1/analytics', 'API_V1_ISSUE_TIMELINE.md'
 
 def api_endpoints(app):
     """One entry per method and path, sorted by path."""
-    endpoints = []
-    for rule in app.url_map.iter_rules():
-        if not rule.rule.startswith(PREFIX):
-            continue
-        description = inspect.getdoc(app.view_functions[rule.endpoint]) or ''
-        for method in sorted(rule.methods - {'HEAD', 'OPTIONS'}):
-            endpoints.append({'method': method, 'path': rule.rule, 'description': description.strip()})
-    return sorted(endpoints, key=lambda e: (e['path'], e['method']))
+    sys.path.insert(0, str(ROOT))
+    from services.api_catalog import api_endpoints as catalog
+
+    return catalog(app)
 
 
 def _group(path):
