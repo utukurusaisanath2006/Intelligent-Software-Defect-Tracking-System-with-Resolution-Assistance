@@ -69,7 +69,7 @@ class EmailService:
             return True, None
 
         if to_email.lower().endswith(DEMO_DOMAIN):
-            logger.info('Demo address %s skipped: not a real inbox', to_email)
+            logger.warning('Email to %s skipped: %s is a demo domain, not a real inbox. Give the account a real address to receive mail.', to_email, DEMO_DOMAIN)
             return True, None
 
         # Twilio SendGrid (HTTPS API) takes over whenever an API key is configured

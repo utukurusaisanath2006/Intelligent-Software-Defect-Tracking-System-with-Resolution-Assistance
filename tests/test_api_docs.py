@@ -25,3 +25,17 @@ def test_reference_is_right_that_every_endpoint_needs_a_sign_in(client, app):
         response = client.open(path, method=endpoint['method'])
 
         assert response.status_code in (302, 401), f"{endpoint['method']} {path}"
+
+
+def test_api_endpoints_page_lists_every_endpoint(client, sample_data):
+    from tests.test_risk import login
+    from services.api_catalog import api_endpoints
+    from flask import current_app
+    from markupsafe import escape
+
+    assert client.get('/api-docs').status_code == 302  # needs sign-in
+    login(client, 'reporter@test.dev')
+    html = client.get('/api-docs').get_data(as_text=True)
+    assert 'REST API Endpoints' in html
+    for endpoint in api_endpoints(current_app):
+        assert str(escape(endpoint['path'])) in html

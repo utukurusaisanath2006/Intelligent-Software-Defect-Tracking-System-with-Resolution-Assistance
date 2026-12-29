@@ -25,6 +25,21 @@ def about():
     return render_template('about.html')
 
 
+@dashboard_bp.route('/api-docs')
+@login_required
+def api_endpoints_page():
+    """List the REST API endpoints under /api/v1, read from the app's routes."""
+    from flask import current_app
+    from services.api_catalog import api_endpoints, group_of
+
+    groups = {}
+    for endpoint in api_endpoints(current_app):
+        endpoint['tryable'] = endpoint['method'] == 'GET' and '<' not in endpoint['path']
+        groups.setdefault(group_of(endpoint['path']), []).append(endpoint)
+    return render_template('api_endpoints.html', groups=groups,
+                           total=sum(len(v) for v in groups.values()))
+
+
 @dashboard_bp.route('/dashboard')
 @login_required
 def index():

@@ -1,11 +1,14 @@
 """Notification service for creating and managing in-app user notifications."""
 
+import logging
 import re
 from datetime import datetime, timezone
 from extensions import db
 from models.notification import Notification
 from models.project import ProjectMembership
 from models.user import User
+
+logger = logging.getLogger(__name__)
 
 MENTION_RE = re.compile(r'(?<!\w)@([A-Za-z0-9_.-]{2,80})')
 
@@ -104,10 +107,15 @@ class NotificationService:
         try:
             from services.email_service import EmailService
             admins = User.query.filter_by(role=User.ROLE_ADMIN, is_active=True).all()
+            if not admins:
+                logger.warning('Ticket %s raised but there is no active admin to email', issue.issue_key)
             for admin in admins:
-                EmailService.send_ticket_raised(issue, reporter, issue.assignee, admin)
+                ok, note = EmailService.send_ticket_raised(issue, reporter, issue.assignee, admin)
+                logger.info('Ticket-raised email for %s to admin %s: ok=%s %s',
+                            issue.issue_key, admin.username, ok, note or '')
         except Exception:
-            pass  # email must never break ticket creation
+            # email must never break ticket creation, but the reason must not vanish
+            logger.exception('Could not email admins about %s', getattr(issue, 'issue_key', '?'))
 
     @classmethod
     def notify_issue_assigned(cls, issue, assignee, actor):
