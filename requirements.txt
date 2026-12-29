@@ -18,3 +18,4 @@ pyotp==2.12.4
 qrcode==8.2
 Pillow==13.0.0
 cryptography==51.0.1
+PyGithub==2.11.0
