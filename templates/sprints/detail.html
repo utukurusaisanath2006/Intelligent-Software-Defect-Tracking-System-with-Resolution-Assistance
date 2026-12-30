@@ -9,6 +9,10 @@
 {% block page_subtitle %}<span class="badge badge-{{ sprint.status }}">{{ sprint.status|title }}</span> — {{ sprint.project.name }}{% endblock %}
 
 {% block page_actions %}
+<a href="{{ url_for('sprints.export_sprint_pdf', sprint_id=sprint.id) }}" class="btn btn-secondary">Export PDF</a>
+{% if current_user.is_admin or (current_user.is_developer and current_user.has_project_access(sprint.project_id)) %}
+<button type="button" class="btn btn-secondary" data-modal-open="editSprintModal">Edit Sprint</button>
+{% endif %}
 {% if sprint.status == 'planning' %}
 <form class="is-inline" method="POST" action="{{ url_for('sprints.update_sprint_status', sprint_id=sprint.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -173,6 +177,13 @@
                     <option value="{{ opt.value }}" {% if opt.value == issue.status %}selected{% endif %}>{{ opt.label }}</option>
                     {% endfor %}
                 </select>
+                {% if current_user.is_admin or (current_user.is_developer and current_user.has_project_access(sprint.project_id)) %}
+                <form class="is-inline" method="POST" action="{{ url_for('sprints.remove_issue_from_sprint', sprint_id=sprint.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="issue_id" value="{{ issue.id }}">
+                    <button type="submit" class="btn btn-sm btn-secondary" title="Remove from sprint">&times;</button>
+                </form>
+                {% endif %}
             </div>
         </article>
         {% endfor %}
@@ -210,6 +221,43 @@
 {% endif %}
 
 <script type="application/json" id="sprintBurndownData">{{ burndown|tojson }}</script>
+
+{% if current_user.is_admin or (current_user.is_developer and current_user.has_project_access(sprint.project_id)) %}
+<div class="modal is-hidden" id="editSprintModal">
+    <div class="modal-overlay" data-modal-close="1"></div>
+    <div class="modal-content modal-sm">
+        <div class="modal-header">
+            <h3>Edit Sprint</h3>
+            <button type="button" class="modal-close" data-modal-close="1">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('sprints.edit_sprint', sprint_id=sprint.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="editSprintName">Name</label>
+                    <input id="editSprintName" type="text" name="name" class="form-input" value="{{ sprint.name }}" maxlength="120" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editSprintGoal">Goal</label>
+                    <textarea id="editSprintGoal" name="goal" class="form-textarea" rows="2">{{ sprint.goal or '' }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editSprintStart">Start Date</label>
+                    <input id="editSprintStart" type="date" name="start_date" class="form-input" value="{{ sprint.start_date.isoformat() if sprint.start_date else '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editSprintEnd">End Date</label>
+                    <input id="editSprintEnd" type="date" name="end_date" class="form-input" value="{{ sprint.end_date.isoformat() if sprint.end_date else '' }}">
+                </div>
+            </div>
+            <div class="modal-footer flex-end gap-8">
+                <button type="button" class="btn btn-secondary" data-modal-close="1">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}

@@ -24,6 +24,18 @@
 </div>
 {% endif %}
 
+{% if recently_viewed %}
+<div class="recent-viewed-strip mb-12" aria-label="Recently viewed issues">
+    <span class="recent-viewed-label">Recent:</span>
+    {% for rv in recently_viewed %}
+    <a href="{{ url_for('issues.view_issue', key=rv.issue_key) }}" class="recent-chip" title="{{ rv.title }}">
+        <span class="mono fw-600">{{ rv.issue_key }}</span>
+        <span class="recent-chip-title">{{ rv.title|truncate(26) }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
 <div class="filter-bar">
     <form method="GET" action="{{ url_for('issues.list_issues') }}" class="filter-form">
         <div class="filter-group">
@@ -59,8 +71,48 @@
                 {% for t in valid_types %}<option value="{{ t }}" {{ 'selected' if filters.issue_type == t }}>{{ t|replace('_',' ')|title }}</option>{% endfor %}
             </select>
         </div>
+        {% if labels %}
+        <div class="filter-group">
+            <select name="label_id" class="form-select form-select-sm">
+                <option value="">All Labels</option>
+                {% for lbl in labels %}<option value="{{ lbl.id }}" {{ 'selected' if filters.label_id|string == lbl.id|string }}>{{ lbl.name }}</option>{% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="filter-group">
+            <select name="due_state" class="form-select form-select-sm">
+                <option value="">Any Deadline</option>
+                <option value="overdue" {{ 'selected' if filters.due_state == 'overdue' }}>Overdue</option>
+                <option value="due_soon" {{ 'selected' if filters.due_state == 'due_soon' }}>Due Soon (≤2d)</option>
+            </select>
+        </div>
+        <label class="cicd-check-pill">
+            <input type="checkbox" name="show_archived" value="1" {{ 'checked' if filters.show_archived }}>
+            <span>Archived</span>
+        </label>
         <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
         <a href="{{ url_for('issues.list_issues') }}" class="btn btn-sm">Clear</a>
+    </form>
+</div>
+
+<!-- Saved Filters Bar -->
+<div class="saved-filters-bar mb-12">
+    <div class="saved-filters-list">
+        {% for sf in saved_filters %}
+        <span class="saved-filter-chip">
+            <a href="{{ url_for('issues.list_issues') }}{{ '?' ~ sf.query_string if sf.query_string else '' }}">{{ sf.name }}</a>
+            <form class="is-inline" method="POST" action="{{ url_for('issues.delete_filter', filter_id=sf.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="saved-filter-del" aria-label="Delete filter {{ sf.name }}">&times;</button>
+            </form>
+        </span>
+        {% endfor %}
+    </div>
+    <form class="saved-filter-save" method="POST" action="{{ url_for('issues.save_filter') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="query_string" value="{{ request.query_string.decode('utf-8') }}">
+        <input type="text" name="name" class="form-input form-input-sm" placeholder="Save current view as..." maxlength="80" required>
+        <button type="submit" class="btn btn-sm btn-secondary">Save Filter</button>
     </form>
 </div>
 
@@ -84,7 +136,13 @@
             {% for issue in issues %}
             <tr class="cursor-pointer" data-href="{{ url_for('issues.view_issue', key=issue.issue_key) }}" data-issue-preview="{{ issue.issue_key }}">
                 <td><span class="mono">{{ issue.issue_key }}</span></td>
-                <td class="issue-title-cell">{{ issue.title|truncate(55) }}</td>
+                <td class="issue-title-cell">
+                    {{ issue.title|truncate(55) }}
+                    {% if issue.is_archived %}<span class="badge badge-status badge-closed">Archived</span>{% endif %}
+                    {% set dl = issue.deadline_status %}
+                    {% if dl.state == 'overdue' %}<span class="badge badge-critical">{{ dl.label }}</span>{% elif dl.state == 'due_soon' %}<span class="badge badge-major">{{ dl.label }}</span>{% endif %}
+                    {% for lbl in issue.labels[:3] %}<span class="label-pill label-{{ lbl.css_color }}">{{ lbl.name }}</span>{% endfor %}
+                </td>
                 <td><span class="text-muted">{{ issue.type_display }}</span></td>
                 <td><span class="mono text-muted">{{ issue.project.key }}</span></td>
                 <td><span class="badge badge-severity badge-{{ issue.severity }}">{{ issue.severity|title }}</span></td>

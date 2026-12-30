@@ -26,7 +26,39 @@
     <span class="badge badge-minor" title="Target: {{ sla.target_hours }}h">SLA: {{ sla.label }}</span>
     {% endif %}
     {% if assignment_lock %}<span class="badge badge-critical" title="Force-assigned by {{ assignment_lock.locked_by.full_name }}">Locked to assignee</span>{% endif %}
+    {% if issue.is_archived %}<span class="badge badge-status badge-closed">Archived</span>{% endif %}
+    {% set dl = issue.deadline_status %}
+    {% if dl.state == 'overdue' %}<span class="badge badge-critical">{{ dl.label }}</span>{% elif dl.state == 'due_soon' %}<span class="badge badge-major">{{ dl.label }}</span>{% elif dl.state == 'on_track' %}<span class="badge badge-minor">{{ dl.label }}</span>{% endif %}
+    {% if issue.merged_into %}<a href="{{ url_for('issues.view_issue', key=issue.merged_into.issue_key) }}" class="badge badge-status badge-closed">Merged into {{ issue.merged_into.issue_key }}</a>{% endif %}
+    {% for lbl in issue.labels %}<span class="label-pill label-{{ lbl.css_color }}">{{ lbl.name }}</span>{% endfor %}
 </div>
+{% endblock %}
+
+{% block page_actions %}
+{% if current_user.is_admin or current_user.id in (issue.assignee_id, issue.reporter_id) %}
+<div class="is-flex gap-8">
+    {% if not current_user.is_reporter and not issue.merged_into_id and merge_candidates %}
+    <button type="button" class="btn btn-sm btn-secondary" data-modal-open="mergeIssueModal">Merge Duplicate</button>
+    {% endif %}
+    {% if issue.is_archived %}
+    <form class="is-inline" method="POST" action="{{ url_for('issues.restore_issue', key=issue.issue_key) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-secondary">Restore</button>
+    </form>
+    {% else %}
+    <form class="is-inline" method="POST" action="{{ url_for('issues.archive_issue', key=issue.issue_key) }}" data-confirm="Archive issue {{ issue.issue_key }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-secondary">Archive</button>
+    </form>
+    {% endif %}
+    {% if current_user.is_admin %}
+    <form class="is-inline" method="POST" action="{{ url_for('issues.delete_issue', key=issue.issue_key) }}" data-confirm="Permanently delete {{ issue.issue_key }}? This cannot be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -347,6 +379,16 @@
                 <div class="detail-row"><span class="detail-label">Project</span><a href="{{ url_for('projects.view_project', project_id=issue.project_id) }}">{{ issue.project.name }}</a></div>
                 <div class="detail-row"><span class="detail-label">Component</span><span>{{ issue.component or '—' }}</span></div>
                 <div class="detail-row"><span class="detail-label">Environment</span><span>{{ issue.environment or '—' }}</span></div>
+                {% if issue.browser %}<div class="detail-row"><span class="detail-label">Browser</span><span>{{ issue.browser }}</span></div>{% endif %}
+                {% if issue.os_info %}<div class="detail-row"><span class="detail-label">OS</span><span>{{ issue.os_info }}</span></div>{% endif %}
+                {% if issue.app_version %}<div class="detail-row"><span class="detail-label">Version</span><span class="mono">{{ issue.app_version }}</span></div>{% endif %}
+                <div class="detail-row"><span class="detail-label">Deadline</span><span class="mono">{{ issue.due_date.isoformat() if issue.due_date else '—' }}</span></div>
+                {% if not current_user.is_reporter %}
+                <form method="POST" action="{{ url_for('issues.update_issue', key=issue.issue_key) }}" class="detail-row-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="date" name="due_date" class="form-input form-input-sm" value="{{ issue.due_date.isoformat() if issue.due_date else '' }}" data-auto-submit="1" aria-label="Deadline date">
+                </form>
+                {% endif %}
                 <div class="detail-row"><span class="detail-label">Category</span><span>{{ issue.category_display }}</span></div>
                 {% if issue.sprint %}
                 <div class="detail-row"><span class="detail-label">Sprint</span><a href="{{ url_for('sprints.view_sprint', sprint_id=issue.sprint.id) }}">{{ issue.sprint.name }}</a></div>
@@ -399,9 +441,97 @@
             </div>
         </div>
 
+        <!-- Labels -->
+        <div class="card">
+            <div class="card-header"><h3>Labels</h3></div>
+            <div class="card-body">
+                <div class="labels-wrap mb-8">
+                    {% for lbl in issue.labels %}
+                    <span class="label-pill label-{{ lbl.css_color }}">
+                        {{ lbl.name }}
+                        {% if not current_user.is_reporter %}
+                        <form class="is-inline" method="POST" action="{{ url_for('issues.detach_label', key=issue.issue_key, label_id=lbl.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="label-pill-del" aria-label="Remove {{ lbl.name }}">&times;</button>
+                        </form>
+                        {% endif %}
+                    </span>
+                    {% else %}
+                    <span class="text-muted text-xs">No labels attached.</span>
+                    {% endfor %}
+                </div>
+                {% if not current_user.is_reporter %}
+                <form method="POST" action="{{ url_for('issues.attach_label', key=issue.issue_key) }}" class="label-add-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text" name="new_label_name" class="form-input form-input-sm" placeholder="New label..." maxlength="40">
+                    <select name="color" class="form-select form-select-sm" aria-label="Label color">
+                        {% for c in label_colors %}<option value="{{ c }}">{{ c|title }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-secondary">Add</button>
+                </form>
+                {% if project_labels %}
+                <form method="POST" action="{{ url_for('issues.attach_label', key=issue.issue_key) }}" class="mt-6">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="label_id" class="form-select form-select-sm" data-auto-submit="1" aria-label="Attach existing label">
+                        <option value="">Attach existing label...</option>
+                        {% for lbl in project_labels %}{% if lbl not in issue.labels %}<option value="{{ lbl.id }}">{{ lbl.name }}</option>{% endif %}{% endfor %}
+                    </select>
+                </form>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Linked GitHub Commits & PRs -->
+        {% if github_refs %}
+        <div class="card">
+            <div class="card-header"><h3>GitHub Links ({{ github_refs|length }})</h3></div>
+            <div class="card-body">
+                {% for ref in github_refs %}
+                <div class="github-ref-row">
+                    <span class="badge badge-status badge-closed">{{ 'PR' if ref.reference_type == 'pull_request' else 'Commit' }}</span>
+                    <a href="{{ ref.url }}" target="_blank" rel="noopener">{{ ref.title or ref.external_id }}</a>
+                    <span class="text-xs text-muted mono">{{ ref.state or '' }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
         {% include 'components/resolution_panel.html' %}
     </div>
 </div>
+
+{% if not current_user.is_reporter and not issue.merged_into_id and merge_candidates %}
+<div class="modal is-hidden" id="mergeIssueModal">
+    <div class="modal-overlay" data-modal-close="1"></div>
+    <div class="modal-content modal-sm">
+        <div class="modal-header">
+            <h3>Merge Duplicate {{ issue.issue_key }}</h3>
+            <button type="button" class="modal-close" data-modal-close="1">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('issues.merge_issue', key=issue.issue_key) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <p class="text-sm text-muted">Moves comments, attachments, labels, and GitHub links into the target issue, then closes and archives {{ issue.issue_key }}.</p>
+                <div class="form-group">
+                    <label class="form-label" for="mergeTargetKey">Canonical Target Issue</label>
+                    <select id="mergeTargetKey" name="target_key" class="form-select" required>
+                        <option value="">-- Select target issue --</option>
+                        {% for c in merge_candidates %}
+                        <option value="{{ c.issue_key }}">[{{ c.issue_key }}] {{ c.title|truncate(48) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer flex-end gap-8">
+                <button type="button" class="btn btn-secondary" data-modal-close="1">Cancel</button>
+                <button type="submit" class="btn btn-primary">Merge &amp; Close</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/risk.css') }}">{% endblock %}
 {% block extra_scripts %}<script src="{{ url_for('static', filename='js/issues.js') }}"></script><script src="{{ url_for('static', filename='js/risk.js') }}"></script>{% endblock %}
