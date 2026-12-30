@@ -92,6 +92,16 @@ class Config:
     # Twilio SendGrid: when set (and MAIL_SUPPRESS_SEND is false) email goes through its API instead of SMTP
     SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY') or None
 
+    # CI/CD Dashboard, GitHub Integration & Outgoing Webhooks
+    GITHUB_TOKEN = os.environ.get('GITHUB_TOKEN') or None
+    GITHUB_WEBHOOK_SECRET = os.environ.get('GITHUB_WEBHOOK_SECRET') or None
+    GITHUB_REPO = os.environ.get(
+        'GITHUB_REPO',
+        'utukurusaisanath2006/Intelligent-Software-Defect-Tracking-System-with-Resolution-Assistance',
+    )
+    RENDER_DASHBOARD_URL = os.environ.get('RENDER_DASHBOARD_URL', 'https://dashboard.render.com/')
+    WEBHOOK_ALLOW_PRIVATE_IPS = os.environ.get('WEBHOOK_ALLOW_PRIVATE_IPS', 'false').lower() in ('true', '1', 'yes')
+
     @classmethod
     def init_app(cls, app):
         """Hook for environment-specific startup validation."""

@@ -9,8 +9,9 @@
 {% block page_title %}{{ release.name }}{% endblock %}
 
 {% block page_actions %}
-{% if can_manage %}
 <div class="is-flex gap-8">
+    <a href="{{ url_for('releases.export_release_pdf', release_id=release.id) }}" class="btn btn-secondary">Export PDF</a>
+    {% if can_manage %}
     {% if release.status == 'planning' %}
     <form class="is-inline" method="POST" action="{{ url_for('releases.update_release_status', release_id=release.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -29,8 +30,8 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger">Delete</button>
     </form>
+    {% endif %}
 </div>
-{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -54,7 +55,37 @@
         <div class="metric-value">{{ release.completed_issues }} / {{ release.total_issues }}</div>
         <div class="metric-label">Completion ({{ release.completion_rate }}%)</div>
     </div>
+    <div class="card metric-card">
+        <div class="metric-value">
+            <span class="badge badge-status {{ 'badge-resolved' if readiness.state == 'success' else ('badge-critical' if readiness.state == 'danger' else 'badge-in_progress') }}">{{ readiness.label }}</span>
+        </div>
+        <div class="metric-label">Readiness ({{ readiness.blockers|length }} blocker{{ '' if readiness.blockers|length == 1 else 's' }})</div>
+    </div>
 </div>
+
+{% if readiness.blockers %}
+<div class="card mb-24">
+    <div class="card-header"><h3>Unresolved Critical / Major Blockers ({{ readiness.blockers|length }})</h3></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-compact m-0">
+                <thead><tr><th>Key</th><th>Title</th><th>Severity</th><th>Status</th><th>Assignee</th></tr></thead>
+                <tbody>
+                    {% for b in readiness.blockers %}
+                    <tr>
+                        <td><a href="{{ url_for('issues.view_issue', key=b.issue_key) }}" class="mono">{{ b.issue_key }}</a></td>
+                        <td>{{ b.title }}</td>
+                        <td><span class="badge badge-severity badge-{{ b.severity }}">{{ b.severity|title }}</span></td>
+                        <td><span class="badge badge-status badge-{{ b.status|replace('_','-') }}">{{ b.status_display }}</span></td>
+                        <td>{{ b.assignee.full_name if b.assignee else 'Unassigned' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 {% if release.description %}
 <div class="card mb-24">

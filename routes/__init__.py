@@ -13,6 +13,7 @@ def register_blueprints(app):
     from routes.profile import profile_bp
     from routes.api import api_bp
     from routes.github_webhooks import github_webhooks_bp
+    from routes.cicd import cicd_bp
 
     app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(dashboard_bp, url_prefix='/')
@@ -25,3 +26,4 @@ def register_blueprints(app):
     app.register_blueprint(profile_bp, url_prefix='/profile')
     app.register_blueprint(api_bp, url_prefix='/api/v1')
     app.register_blueprint(github_webhooks_bp, url_prefix='/webhooks/github')
+    app.register_blueprint(cicd_bp, url_prefix='/cicd')

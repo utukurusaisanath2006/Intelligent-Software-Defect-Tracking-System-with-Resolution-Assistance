@@ -559,3 +559,11 @@ def get_chart_data(chart_type):
         'success': True,
         'data': data
     })
+
+
+# Register extended REST API v1 write & CRUD endpoints
+from routes import api_write as _api_write  # noqa: E402, F401
+
+
+# Register extended REST API v1 write & CRUD endpoints
+from routes import api_write as _api_write  # noqa: E402, F401

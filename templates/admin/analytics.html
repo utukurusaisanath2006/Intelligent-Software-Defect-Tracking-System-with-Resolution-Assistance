@@ -3,7 +3,10 @@
 {% block breadcrumb %}<span class="breadcrumb-item">Admin</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Analytics</span>{% endblock %}
 {% block page_title %}Quality Analytics &amp; Reports{% endblock %}
 {% block page_actions %}
-<a href="{{ url_for('admin.export_csv', project_id=selected_project_id) if selected_project_id else url_for('admin.export_csv') }}" class="btn btn-primary">Export CSV Report</a>
+<div class="is-flex gap-8">
+    <a href="{{ url_for('admin.export_pdf', project_id=selected_project_id) if selected_project_id else url_for('admin.export_pdf') }}" class="btn btn-secondary">Export PDF</a>
+    <a href="{{ url_for('admin.export_csv', project_id=selected_project_id) if selected_project_id else url_for('admin.export_csv') }}" class="btn btn-primary">Export CSV Report</a>
+</div>
 {% endblock %}
 
 {% block content %}
@@ -48,6 +51,14 @@
     <div class="stat-card tilt-card" data-tilt>
         <div class="stat-value">{{ ml_feedback.agreement_rate }}%</div>
         <div class="stat-label">ML Severity Agreement ({{ ml_feedback.agreements }}/{{ ml_feedback.total_tracked }})</div>
+    </div>
+    <div class="stat-card stat-card-info tilt-card" data-tilt>
+        <div class="stat-value">{{ ttfr.avg_hours }}h</div>
+        <div class="stat-label">Avg First Response (Median {{ ttfr.median_hours }}h)</div>
+    </div>
+    <div class="stat-card stat-card-warning tilt-card" data-tilt>
+        <div class="stat-value">{{ density.avg_bugs_per_project }}</div>
+        <div class="stat-label">Defect Density (Bugs / Project)</div>
     </div>
 </div>
 
@@ -130,6 +141,27 @@
         {% endif %}
     </div>
 </div>
+
+{% if density and density.by_component %}
+<div class="content-section mt-16">
+    <h2 class="section-title">Defect Density by Component</h2>
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Component</th><th>Total Bugs</th><th>Open</th><th>Critical</th></tr></thead>
+            <tbody>
+                {% for c in density.by_component[:10] %}
+                <tr>
+                    <td><strong>{{ c.component }}</strong></td>
+                    <td class="mono">{{ c.total }}</td>
+                    <td class="mono">{{ c.open }}</td>
+                    <td class="mono"><span class="{{ 'text-danger' if c.critical > 0 }}">{{ c.critical }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_scripts %}

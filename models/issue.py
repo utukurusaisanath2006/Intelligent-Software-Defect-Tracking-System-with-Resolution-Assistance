@@ -18,7 +18,8 @@ class Issue(db.Model):
     TYPE_FEATURE = 'feature'
     TYPE_ENHANCEMENT = 'enhancement'
     TYPE_TECHNICAL_DEBT = 'technical_debt'
-    VALID_TYPES = [TYPE_BUG, TYPE_FEATURE, TYPE_ENHANCEMENT, TYPE_TECHNICAL_DEBT]
+    TYPE_SUPPORT_TICKET = 'support_ticket'
+    VALID_TYPES = [TYPE_BUG, TYPE_FEATURE, TYPE_ENHANCEMENT, TYPE_TECHNICAL_DEBT, TYPE_SUPPORT_TICKET]
 
     # Severities
     SEV_CRITICAL = 'critical'
@@ -72,11 +73,21 @@ class Issue(db.Model):
     status = db.Column(db.String(30), nullable=False, default=STATUS_REPORTED, index=True)
     component = db.Column(db.String(100), default='')
     environment = db.Column(db.String(200), default='')
+    browser = db.Column(db.String(100), nullable=False, default='', server_default='')
+    os_info = db.Column(db.String(100), nullable=False, default='', server_default='')
+    app_version = db.Column(db.String(60), nullable=False, default='', server_default='')
     steps_to_reproduce = db.Column(db.Text, default='')
     expected_result = db.Column(db.Text, default='')
     actual_result = db.Column(db.Text, default='')
     root_cause = db.Column(db.Text, default='')
     resolution_notes = db.Column(db.Text, default='')
+
+    # Lifecycle extras: archive, duplicate merge, deadlines
+    is_archived = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false(), index=True)
+    archived_at = db.Column(db.DateTime, nullable=True)
+    merged_into_id = db.Column(db.Integer, db.ForeignKey('issues.id'), nullable=True, index=True)
+    due_date = db.Column(db.Date, nullable=True, index=True)
+    deadline_alert_sent_at = db.Column(db.DateTime, nullable=True)
 
     # Foreign keys
     project_id = db.Column(db.Integer, db.ForeignKey('projects.id'), nullable=False, index=True)
@@ -97,6 +108,14 @@ class Issue(db.Model):
                                  cascade='all, delete-orphan', order_by='Activity.created_at.desc()')
     attachments = db.relationship('Attachment', backref='issue', lazy='dynamic',
                                   cascade='all, delete-orphan')
+    merged_into = db.relationship('Issue', remote_side=[id], backref='merged_duplicates')
+    labels = db.relationship(
+        'Label',
+        secondary='issue_labels',
+        backref=db.backref('issues', lazy='dynamic'),
+        lazy='subquery',
+        order_by='Label.name.asc()',
+    )
 
     @property
     def is_open(self):
@@ -145,6 +164,21 @@ class Issue(db.Model):
         remaining = max(1, int(target - elapsed))
         return {'state': 'on_track', 'label': f'{remaining}h left', 'target_hours': target, 'elapsed_hours': round(elapsed, 1)}
 
+    @property
+    def deadline_status(self):
+        """Return deadline status based on explicit due_date."""
+        if not self.due_date or self.status in (self.STATUS_RESOLVED, self.STATUS_CLOSED):
+            return {'state': 'none', 'label': ''}
+        today = datetime.now(timezone.utc).date()
+        delta = (self.due_date - today).days
+        if delta < 0:
+            return {'state': 'overdue', 'label': f'Overdue ({abs(delta)}d)', 'days': delta}
+        if delta == 0:
+            return {'state': 'due_soon', 'label': 'Due today', 'days': 0}
+        if delta <= 2:
+            return {'state': 'due_soon', 'label': f'Due in {delta}d', 'days': delta}
+        return {'state': 'on_track', 'label': f'Due {self.due_date.strftime("%b %d")}', 'days': delta}
+
     def to_dict(self):
         """Serialize issue to dictionary."""
         return {
@@ -159,6 +193,16 @@ class Issue(db.Model):
             'status': self.status,
             'component': self.component,
             'environment': self.environment,
+            'browser': self.browser or '',
+            'os_info': self.os_info or '',
+            'app_version': self.app_version or '',
+            'is_archived': bool(self.is_archived),
+            'merged_into_id': self.merged_into_id,
+            'due_date': self.due_date.isoformat() if self.due_date else None,
+            'deadline_status': self.deadline_status,
+            'labels': [lbl.to_dict() for lbl in (self.labels or [])],
+            'sprint_id': self.sprint_id,
+            'release_id': self.release_id,
             'project_id': self.project_id,
             'project_name': self.project.name if self.project else None,
             'project_key': self.project.key if self.project else None,

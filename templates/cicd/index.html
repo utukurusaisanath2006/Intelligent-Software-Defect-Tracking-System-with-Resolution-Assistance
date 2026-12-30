@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block title %}CI/CD &amp; Deploys — IntelliTrack{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item">CI/CD &amp; Deploys</span>{% endblock %}
+{% block page_title %}CI/CD &amp; Deploys{% endblock %}
+{% block page_subtitle %}Pipeline health, GitHub Actions runs, repository links, webhooks, and runtime environment.{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('cicd.dashboard', refresh=1, branch=selected_branch) if selected_branch else url_for('cicd.dashboard', refresh=1) }}" class="btn btn-secondary">Refresh Runs</a>
+{% if current_user.is_admin %}
+<form class="is-inline" method="POST" action="{{ url_for('cicd.check_deadlines') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary">Check Deadlines</button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Top KPI Row -->
+<div class="metrics-grid">
+    <div class="stat-card stat-card-{{ 'success' if ci_status.state == 'success' else ('danger' if ci_status.state == 'danger' else ('warning' if ci_status.state == 'warning' else 'info')) }} tilt-card" data-tilt>
+        <div class="stat-value">{{ ci_status.label }}</div>
+        <div class="stat-label">CI Pipeline Status</div>
+    </div>
+    <div class="stat-card stat-card-info tilt-card" data-tilt>
+        <div class="stat-value tabular-nums">{{ integrations|length }}</div>
+        <div class="stat-label">Connected Repos</div>
+    </div>
+    <div class="stat-card tilt-card" data-tilt>
+        <div class="stat-value tabular-nums">{{ events_processed }} / {{ events_failed }}</div>
+        <div class="stat-label">Webhooks (Processed / Failed)</div>
+    </div>
+    <div class="stat-card stat-card-{{ 'success' if runtime.db_ok else 'danger' }} tilt-card" data-tilt>
+        <div class="stat-value mono">{{ runtime.alembic_revision }}</div>
+        <div class="stat-label">DB Revision ({{ runtime.db_engine }})</div>
+    </div>
+</div>
+
+<!-- Pipeline Stage Flow -->
+<section class="content-section">
+    <div class="cicd-section-head">
+        <div>
+            <h2 class="section-title sprint-section-title">{{ workflow.name }}</h2>
+            <span class="text-xs text-muted">
+                Source: <span class="mono">.github/workflows/ci-security.yml</span>
+                &middot; Branches:
+                {% for b in workflow.branches %}<span class="badge badge-status badge-closed">{{ b }}</span> {% endfor %}
+            </span>
+        </div>
+        <div class="cicd-ext-links">
+            {% if runtime.repo %}
+            <a href="https://github.com/{{ runtime.repo }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">GitHub Repo</a>
+            <a href="https://github.com/{{ runtime.repo }}/actions" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">Actions Runs</a>
+            {% endif %}
+            <a href="{{ runtime.render_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-secondary">Render Dashboard</a>
+        </div>
+    </div>
+
+    <div class="cicd-pipeline-bar" role="list" aria-label="CI pipeline stages">
+        {% for step in workflow.steps %}
+        <div class="cicd-stage" role="listitem">
+            <span class="cicd-stage-index mono">{{ loop.index }}</span>
+            <span class="cicd-stage-label">{{ step }}</span>
+        </div>
+        {% else %}
+        <p class="text-muted m-0">Workflow definition not found.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- GitHub Actions Runs + Runtime Snapshot -->
+<div class="content-grid cicd-split-grid">
+    <section class="content-section">
+        <div class="cicd-section-head">
+            <div>
+                <h2 class="section-title sprint-section-title">Recent Workflow Runs</h2>
+                <span class="text-xs text-muted">
+                    {% if actions.available %}
+                        Source: {{ 'GitHub API (authenticated)' if actions.source == 'github_api_auth' else 'GitHub API (public)' }}
+                        &middot; {{ 'Cached ' ~ actions.cache_age_seconds ~ 's ago' if actions.cached else 'Updated just now' }}
+                    {% else %}
+                        {{ actions.error or 'Offline fallback mode' }}
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <div class="cicd-branch-pills" role="navigation" aria-label="Filter runs by branch">
+            <a href="{{ url_for('cicd.dashboard') }}" class="cicd-pill {{ 'is-active' if not selected_branch }}">All</a>
+            {% for b in branches %}
+            <a href="{{ url_for('cicd.dashboard', branch=b) }}" class="cicd-pill {{ 'is-active' if selected_branch == b }}">{{ b }}</a>
+            {% endfor %}
+        </div>
+
+        {% if runs %}
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <thead>
+                    <tr><th>Status</th><th>Commit / Workflow</th><th>Branch</th><th>SHA</th><th>Duration</th><th>Actor</th></tr>
+                </thead>
+                <tbody>
+                    {% for r in runs %}
+                    <tr>
+                        <td>
+                            {% set badge_cls = 'badge-resolved' if r.conclusion == 'success' else ('badge-critical' if r.conclusion in ('failure', 'timed_out', 'cancelled') else 'badge-in_progress') %}
+                            <span class="badge badge-status {{ badge_cls }}">{{ (r.conclusion or r.status)|replace('_',' ')|title }}</span>
+                        </td>
+                        <td><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.commit_title or r.name }}</a></td>
+                        <td class="mono text-xs">{{ r.branch }}</td>
+                        <td class="mono text-xs">{{ r.sha }}</td>
+                        <td class="mono text-xs">{% if r.duration_seconds is not none %}{{ r.duration_seconds }}s{% else %}—{% endif %}</td>
+                        <td class="text-xs text-muted">{{ r.actor or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-sm">
+            <p class="m-0">No live GitHub Actions runs loaded right now. Use <strong>Refresh Runs</strong> or inspect runs directly on GitHub Actions.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Runtime &amp; Integration Health</h2>
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <tbody>
+                    <tr><td>Python Runtime</td><td class="mono">{{ runtime.python_version }}</td></tr>
+                    <tr><td>Environment</td><td class="mono">{{ runtime.flask_env }}</td></tr>
+                    <tr><td>Database</td><td><span class="badge badge-status {{ 'badge-resolved' if runtime.db_ok else 'badge-critical' }}">{{ runtime.db_engine }}</span></td></tr>
+                    <tr><td>Alembic Head</td><td class="mono">{{ runtime.alembic_revision }}</td></tr>
+                    <tr><td>Attachment Vault</td><td class="mono">{{ runtime.storage_backend }}</td></tr>
+                    <tr><td>Admin 2FA Enforced</td><td><span class="badge badge-status {{ 'badge-resolved' if runtime.admin_2fa_enforced else 'badge-closed' }}">{{ 'Enabled' if runtime.admin_2fa_enforced else 'Disabled' }}</span></td></tr>
+                    <tr><td>GITHUB_TOKEN</td><td><span class="badge badge-status {{ 'badge-resolved' if runtime.github_token_configured else 'badge-closed' }}">{{ 'Configured' if runtime.github_token_configured else 'Not Configured' }}</span></td></tr>
+                    <tr><td>GITHUB_WEBHOOK_SECRET</td><td><span class="badge badge-status {{ 'badge-resolved' if runtime.webhook_secret_configured else 'badge-closed' }}">{{ 'Configured' if runtime.webhook_secret_configured else 'Not Configured' }}</span></td></tr>
+                    <tr><td>Email Dispatch</td><td><span class="badge badge-status {{ 'badge-resolved' if runtime.sendgrid_configured else 'badge-closed' }}">{{ 'SendGrid Live' if runtime.sendgrid_configured else ('Suppressed' if runtime.mail_suppressed else 'SMTP') }}</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="cicd-webhook-box mt-12">
+            <label class="form-label text-xs" for="githubWebhookUrl">Incoming GitHub Webhook URL</label>
+            <div class="cicd-copy-row">
+                <input id="githubWebhookUrl" type="text" class="form-input form-input-sm mono" value="{{ webhook_url }}" readonly>
+                <button type="button" class="btn btn-sm btn-secondary" id="copyWebhookUrlBtn" data-copy-target="githubWebhookUrl">Copy</button>
+            </div>
+            <small class="form-hint">Include an issue key like <code>CORE-12</code> in commit messages, PR titles, or branch names to auto-link.</small>
+        </div>
+    </section>
+</div>
+
+<!-- Connected GitHub Repositories -->
+<section class="content-section">
+    <h2 class="section-title sprint-section-title mb-12">Connected GitHub Repositories</h2>
+    {% if current_user.is_admin and projects %}
+    <form method="POST" action="{{ url_for('cicd.add_integration') }}" class="filter-form mb-12">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="project_id" class="form-select form-select-sm" required>
+            <option value="">Select Project...</option>
+            {% for p in projects %}<option value="{{ p.id }}">{{ p.name }} ({{ p.key }})</option>{% endfor %}
+        </select>
+        <input type="text" name="repository_full_name" class="form-input form-input-sm" placeholder="owner/repository" required>
+        <button type="submit" class="btn btn-sm btn-primary">Connect Repository</button>
+    </form>
+    {% endif %}
+
+    {% if integrations %}
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Repository</th><th>Project</th><th>Status</th><th>Connected</th>{% if current_user.is_admin %}<th>Actions</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for ig in integrations %}
+                <tr>
+                    <td><a href="{{ ig.repository_url }}" target="_blank" rel="noopener" class="mono">{{ ig.repository_full_name }}</a></td>
+                    <td>{{ ig.project.name if ig.project else '—' }}</td>
+                    <td><span class="badge badge-status {{ 'badge-resolved' if ig.is_active else 'badge-closed' }}">{{ 'Active' if ig.is_active else 'Paused' }}</span></td>
+                    <td class="text-xs text-muted">{{ ig.created_at.strftime('%Y-%m-%d') if ig.created_at else '' }}</td>
+                    {% if current_user.is_admin %}
+                    <td>
+                        <form class="is-inline" method="POST" action="{{ url_for('cicd.toggle_integration', integration_id=ig.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-secondary">{{ 'Pause' if ig.is_active else 'Activate' }}</button>
+                        </form>
+                        <form class="is-inline" method="POST" action="{{ url_for('cicd.delete_integration', integration_id=ig.id) }}" data-confirm="Disconnect {{ ig.repository_full_name }}?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Disconnect</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><p class="m-0">No repositories connected yet.</p></div>
+    {% endif %}
+</section>
+
+<!-- Outgoing Webhooks (Admin manage, Dev view) -->
+<section class="content-section">
+    <h2 class="section-title sprint-section-title mb-12">Outgoing Webhooks</h2>
+    {% if current_user.is_admin %}
+    <form method="POST" action="{{ url_for('cicd.add_webhook') }}" class="cicd-webhook-form mb-16">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="cicd-form-row">
+            <input type="text" name="name" class="form-input form-input-sm" placeholder="Webhook name (e.g. Slack Bridge)" required>
+            <input type="url" name="target_url" class="form-input form-input-sm" placeholder="https://example.com/hook" required>
+            <input type="text" name="secret" class="form-input form-input-sm" placeholder="Signing secret (optional)">
+            <button type="submit" class="btn btn-sm btn-primary">Add Webhook</button>
+        </div>
+        <div class="cicd-event-checks">
+            {% for ev in supported_events %}
+            <label class="cicd-check-pill"><input type="checkbox" name="events" value="{{ ev }}" {{ 'checked' if ev in ('issue.created', 'issue.status_changed') }}> <span class="mono">{{ ev }}</span></label>
+            {% endfor %}
+        </div>
+    </form>
+    {% endif %}
+
+    {% if outgoing_hooks %}
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Name</th><th>Target URL</th><th>Events</th><th>Status</th>{% if current_user.is_admin %}<th>Actions</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for wh in outgoing_hooks %}
+                <tr>
+                    <td><strong>{{ wh.name }}</strong></td>
+                    <td class="mono text-xs">{{ wh.target_url }}</td>
+                    <td class="text-xs">{% for ev in wh.event_list %}<span class="badge badge-status badge-closed">{{ ev }}</span> {% endfor %}</td>
+                    <td><span class="badge badge-status {{ 'badge-resolved' if wh.is_active else 'badge-closed' }}">{{ 'Active' if wh.is_active else 'Paused' }}</span></td>
+                    {% if current_user.is_admin %}
+                    <td>
+                        <form class="is-inline" method="POST" action="{{ url_for('cicd.ping_webhook', webhook_id=wh.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-secondary">Ping</button>
+                        </form>
+                        <form class="is-inline" method="POST" action="{{ url_for('cicd.toggle_webhook', webhook_id=wh.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-secondary">{{ 'Pause' if wh.is_active else 'Enable' }}</button>
+                        </form>
+                        <form class="is-inline" method="POST" action="{{ url_for('cicd.delete_webhook', webhook_id=wh.id) }}" data-confirm="Delete webhook {{ wh.name }}?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><p class="m-0">No outgoing webhooks configured.</p></div>
+    {% endif %}
+
+    {% if recent_deliveries %}
+    <h3 class="mt-16 mb-8 text-sm">Recent Outgoing Deliveries</h3>
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Webhook</th><th>Event</th><th>Result</th><th>HTTP</th><th>Time</th><th>Note</th></tr></thead>
+            <tbody>
+                {% for d in recent_deliveries %}
+                <tr>
+                    <td>{{ d.webhook.name if d.webhook else '—' }}</td>
+                    <td class="mono text-xs">{{ d.event_type }}</td>
+                    <td><span class="badge badge-status {{ 'badge-resolved' if d.success else 'badge-critical' }}">{{ 'OK' if d.success else 'Failed' }}</span></td>
+                    <td class="mono text-xs">{{ d.status_code or '—' }}</td>
+                    <td class="mono text-xs">{{ d.duration_ms }}ms</td>
+                    <td class="text-xs text-muted">{{ d.error_message or d.response_excerpt or '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Incoming Webhook Events & Linked PRs/Commits -->
+<div class="content-grid cicd-split-grid">
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Recent Incoming GitHub Events</h2>
+        {% if events %}
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <thead><tr><th>Event</th><th>Action</th><th>Status</th><th>Delivery</th><th>Received</th></tr></thead>
+                <tbody>
+                    {% for ev in events %}
+                    <tr>
+                        <td class="mono text-xs">{{ ev.event_type }}</td>
+                        <td class="text-xs">{{ ev.action or '—' }}</td>
+                        <td><span class="badge badge-status {{ 'badge-resolved' if ev.processing_status == 'processed' else ('badge-critical' if ev.processing_status == 'failed' else 'badge-in_progress') }}">{{ ev.processing_status|title }}</span></td>
+                        <td class="mono text-xs">{{ ev.delivery_id[:12] }}</td>
+                        <td class="text-xs text-muted">{{ ev.received_at.strftime('%b %d %H:%M') if ev.received_at else '' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-sm"><p class="m-0">No incoming GitHub webhook deliveries yet.</p></div>
+        {% endif %}
+    </section>
+
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Linked PRs &amp; Commits</h2>
+        {% if references %}
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <thead><tr><th>Issue</th><th>Type</th><th>Reference</th><th>State</th></tr></thead>
+                <tbody>
+                    {% for ref in references %}
+                    <tr>
+                        <td><a href="{{ url_for('issues.view_issue', key=ref.issue.issue_key) }}" class="mono">{{ ref.issue.issue_key }}</a></td>
+                        <td class="text-xs">{{ ref.reference_type|replace('_',' ')|title }}</td>
+                        <td><a href="{{ ref.url }}" target="_blank" rel="noopener">{{ ref.title or ref.external_id }}</a></td>
+                        <td><span class="badge badge-status badge-closed">{{ ref.state or 'linked' }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-sm"><p class="m-0">No commits or pull requests linked yet. Mention an issue key like <code>CORE-12</code> in a commit or PR title.</p></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/cicd.js') }}"></script>{% endblock %}

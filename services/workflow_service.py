@@ -110,6 +110,13 @@ class WorkflowService:
 
         try:
             db.session.commit()
+            from services.webhook_service import WebhookService
+            WebhookService.dispatch_event('issue.status_changed', {
+                'issue_key': issue.issue_key,
+                'old_status': old_status,
+                'new_status': new_status,
+                'actor': user.username,
+            })
             return True, f"Issue transitioned to {new_status.replace('_', ' ').title()}"
         except Exception as e:
             db.session.rollback()

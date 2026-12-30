@@ -222,6 +222,15 @@ class NotificationService:
         except Exception:
             pass
 
+        from services.webhook_service import WebhookService
+        WebhookService.dispatch_event('comment.created', {
+            'issue_key': issue.issue_key,
+            'comment_id': comment.id,
+            'parent_id': comment.parent_id,
+            'author': author.username,
+            'excerpt': (comment.body or '')[:140],
+        })
+
     @classmethod
     def notify_release_created(cls, release, actor):
         """Notify project members about a new release."""
@@ -265,3 +274,64 @@ class NotificationService:
             EmailService.send_release_notification(release, actor, event='status_changed', old_status=old_status, new_status=new_status)
         except Exception:
             pass
+
+        from services.webhook_service import WebhookService
+        WebhookService.dispatch_event('release.updated', {
+            'release_id': release.id,
+            'name': release.name,
+            'version': release.version,
+            'old_status': old_status,
+            'new_status': new_status,
+        })
+
+    @classmethod
+    def check_and_notify_deadlines(cls):
+        """
+        Send approaching/overdue deadline & escalation alerts for open issues.
+        Respects a 24h cooldown per issue via deadline_alert_sent_at.
+        Returns dict with counts of alerts created.
+        """
+        from datetime import timedelta
+        from models.issue import Issue
+
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        today = now.date()
+        cooldown_cutoff = now - timedelta(hours=24)
+
+        candidates = Issue.query.filter(
+            Issue.is_archived.is_(False),
+            Issue.due_date.isnot(None),
+            Issue.due_date <= today + timedelta(days=2),
+            Issue.status.in_(Issue.OPEN_STATUSES),
+        ).all()
+
+        overdue_count = 0
+        approaching_count = 0
+        admins = User.query.filter_by(role=User.ROLE_ADMIN, is_active=True).all()
+
+        for issue in candidates:
+            if issue.deadline_alert_sent_at and issue.deadline_alert_sent_at > cooldown_cutoff:
+                continue
+            delta = (issue.due_date - today).days
+            if delta < 0:
+                msg = f'OVERDUE ({abs(delta)}d): {issue.issue_key} ({issue.title[:50]}) missed its deadline.'
+                target_ids = {u.id for u in admins}
+                if issue.assignee_id:
+                    target_ids.add(issue.assignee_id)
+                for uid in target_ids:
+                    cls.create_notification(user_id=uid, issue_id=issue.id, n_type=Notification.TYPE_INFO, message=msg)
+                overdue_count += 1
+            else:
+                if issue.assignee_id:
+                    when = 'today' if delta == 0 else f'in {delta}d'
+                    cls.create_notification(
+                        user_id=issue.assignee_id,
+                        issue_id=issue.id,
+                        n_type=Notification.TYPE_INFO,
+                        message=f'Deadline approaching ({when}): {issue.issue_key} ({issue.title[:50]}).',
+                    )
+                    approaching_count += 1
+            issue.deadline_alert_sent_at = now
+
+        db.session.commit()
+        return {'overdue_alerts': overdue_count, 'approaching_alerts': approaching_count}

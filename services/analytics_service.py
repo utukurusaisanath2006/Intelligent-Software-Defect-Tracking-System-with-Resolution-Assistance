@@ -379,3 +379,90 @@ class AnalyticsService:
             'overrides': overrides,
             'agreement_rate': rate,
         }
+
+    @staticmethod
+    def get_time_to_first_response(project_id=None, project_ids=None):
+        """Calculate average and median hours from issue creation to first response (comment or assignment)."""
+        from models.comment import Comment
+        from models.activity import Activity
+
+        query = Issue.query.filter(Issue.is_archived.is_(False))
+        if project_id:
+            query = query.filter(Issue.project_id == project_id)
+        elif project_ids is not None:
+            query = query.filter(Issue.project_id.in_(project_ids)) if project_ids else query.filter(False)
+
+        issues = query.order_by(Issue.created_at.desc()).limit(500).all()
+        hours = []
+        for issue in issues:
+            if not issue.created_at:
+                continue
+            candidates = []
+            first_comment = Comment.query.filter(
+                Comment.issue_id == issue.id,
+                Comment.author_id != issue.reporter_id,
+                Comment.is_deleted.is_(False),
+            ).order_by(Comment.created_at.asc()).first()
+            if first_comment and first_comment.created_at:
+                candidates.append(first_comment.created_at)
+
+            first_act = Activity.query.filter(
+                Activity.issue_id == issue.id,
+                Activity.event_type.in_([Activity.EVT_ASSIGNED, Activity.EVT_STATUS_CHANGED]),
+            ).order_by(Activity.created_at.asc()).first()
+            if first_act and first_act.created_at:
+                candidates.append(first_act.created_at)
+
+            if candidates:
+                delta_h = (min(candidates) - issue.created_at).total_seconds() / 3600.0
+                if delta_h >= 0:
+                    hours.append(delta_h)
+
+        if not hours:
+            return {'avg_hours': 0, 'median_hours': 0, 'sample_size': 0}
+        hours.sort()
+        mid = len(hours) // 2
+        median = hours[mid] if len(hours) % 2 == 1 else (hours[mid - 1] + hours[mid]) / 2
+        return {
+            'avg_hours': round(sum(hours) / len(hours), 1),
+            'median_hours': round(median, 1),
+            'sample_size': len(hours),
+        }
+
+    @staticmethod
+    def get_defect_density(project_id=None, project_ids=None):
+        """Calculate defect density across active projects and software components."""
+        proj_q = Project.query.filter_by(status=Project.STATUS_ACTIVE)
+        issue_q = Issue.query.filter(Issue.is_archived.is_(False))
+        if project_id:
+            proj_q = proj_q.filter(Project.id == project_id)
+            issue_q = issue_q.filter(Issue.project_id == project_id)
+        elif project_ids is not None:
+            proj_q = proj_q.filter(Project.id.in_(project_ids)) if project_ids else proj_q.filter(False)
+            issue_q = issue_q.filter(Issue.project_id.in_(project_ids)) if project_ids else issue_q.filter(False)
+
+        projects_count = max(1, proj_q.count())
+        issues = issue_q.all()
+        bugs = [i for i in issues if i.issue_type == Issue.TYPE_BUG]
+        total_bugs = len(bugs)
+        critical_bugs = sum(1 for i in bugs if i.severity == Issue.SEV_CRITICAL)
+        critical_ratio = round((critical_bugs / total_bugs) * 100, 1) if total_bugs > 0 else 0.0
+
+        comp_map = {}
+        for item in bugs:
+            comp = (item.component or 'Unspecified').strip() or 'Unspecified'
+            entry = comp_map.setdefault(comp, {'component': comp, 'total': 0, 'open': 0, 'critical': 0})
+            entry['total'] += 1
+            if item.status in Issue.OPEN_STATUSES:
+                entry['open'] += 1
+            if item.severity == Issue.SEV_CRITICAL:
+                entry['critical'] += 1
+
+        by_component = sorted(comp_map.values(), key=lambda x: x['total'], reverse=True)
+        return {
+            'total_bugs': total_bugs,
+            'projects_count': projects_count,
+            'avg_bugs_per_project': round(total_bugs / projects_count, 1),
+            'critical_ratio': critical_ratio,
+            'by_component': by_component,
+        }

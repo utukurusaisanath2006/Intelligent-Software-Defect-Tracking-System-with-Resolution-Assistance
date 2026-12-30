@@ -1,22 +1,83 @@
-        <!-- Comments -->
+        <!-- Threaded Comments -->
         <div class="card">
             <div class="card-header"><h3>Comments ({{ issue.comments.count() }})</h3></div>
             <div class="card-body">
-                {% for comment in issue.comments.all() %}
-                <div class="comment">
+                {% for comment in top_level_comments %}
+                <div class="comment" id="comment-{{ comment.id }}">
                     <div class="comment-header">
                         <div class="avatar avatar-sm">{{ comment.author.initials }}</div>
                         <strong>{{ comment.author.full_name }}</strong>
                         <span class="text-muted">{{ comment.created_at.strftime('%b %d, %Y at %H:%M') }}</span>
+                        {% if comment.edited_at and not comment.is_deleted %}<span class="text-xs text-muted">(edited)</span>{% endif %}
                     </div>
-                    <div class="comment-body">{{ comment.body|nl2br }}</div>
+                    <div class="comment-body {% if comment.is_deleted %}text-muted{% endif %}">{{ comment.display_body|nl2br }}</div>
+                    <div class="comment-actions">
+                        {% if not comment.is_deleted %}
+                        <details class="comment-inline-details">
+                            <summary class="comment-action-link">Reply</summary>
+                            <form method="POST" action="{{ url_for('issues.add_comment', key=issue.issue_key) }}" class="mt-6">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                <textarea name="body" class="form-textarea" rows="2" required placeholder="Write a reply..."></textarea>
+                                <button type="submit" class="btn btn-primary btn-sm mt-6">Post Reply</button>
+                            </form>
+                        </details>
+                        {% endif %}
+                        {% if not comment.is_deleted and (current_user.is_admin or comment.author_id == current_user.id) %}
+                        <details class="comment-inline-details">
+                            <summary class="comment-action-link">Edit</summary>
+                            <form method="POST" action="{{ url_for('issues.edit_comment', key=issue.issue_key, comment_id=comment.id) }}" class="mt-6">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <textarea name="body" class="form-textarea" rows="2" required>{{ comment.body }}</textarea>
+                                <button type="submit" class="btn btn-secondary btn-sm mt-6">Save</button>
+                            </form>
+                        </details>
+                        <form class="is-inline" method="POST" action="{{ url_for('issues.delete_comment', key=issue.issue_key, comment_id=comment.id) }}" data-confirm="Delete this comment?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="comment-action-link comment-action-danger">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    {% set replies = comment.replies.all() %}
+                    {% if replies %}
+                    <div class="comment-replies">
+                        {% for reply in replies %}
+                        <div class="comment comment-reply" id="comment-{{ reply.id }}">
+                            <div class="comment-header">
+                                <div class="avatar avatar-sm">{{ reply.author.initials }}</div>
+                                <strong>{{ reply.author.full_name }}</strong>
+                                <span class="text-muted">{{ reply.created_at.strftime('%b %d, %Y at %H:%M') }}</span>
+                                {% if reply.edited_at and not reply.is_deleted %}<span class="text-xs text-muted">(edited)</span>{% endif %}
+                            </div>
+                            <div class="comment-body {% if reply.is_deleted %}text-muted{% endif %}">{{ reply.display_body|nl2br }}</div>
+                            {% if not reply.is_deleted and (current_user.is_admin or reply.author_id == current_user.id) %}
+                            <div class="comment-actions">
+                                <details class="comment-inline-details">
+                                    <summary class="comment-action-link">Edit</summary>
+                                    <form method="POST" action="{{ url_for('issues.edit_comment', key=issue.issue_key, comment_id=reply.id) }}" class="mt-6">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <textarea name="body" class="form-textarea" rows="2" required>{{ reply.body }}</textarea>
+                                        <button type="submit" class="btn btn-secondary btn-sm mt-6">Save</button>
+                                    </form>
+                                </details>
+                                <form class="is-inline" method="POST" action="{{ url_for('issues.delete_comment', key=issue.issue_key, comment_id=reply.id) }}" data-confirm="Delete this reply?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="comment-action-link comment-action-danger">Delete</button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
                 {% endfor %}
 
                 <form method="POST" action="{{ url_for('issues.add_comment', key=issue.issue_key) }}" class="comment-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
-                        <textarea name="body" class="form-textarea" rows="3" required placeholder="Add a comment or status note..."></textarea>
+                        <textarea name="body" class="form-textarea" rows="3" required placeholder="Add a comment or @mention a teammate..."></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
                 </form>

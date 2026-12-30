@@ -39,6 +39,10 @@ class IssueService:
             status=Issue.STATUS_REPORTED,
             component=data.get('component', '').strip(),
             environment=data.get('environment', '').strip(),
+            browser=data.get('browser', '').strip()[:100],
+            os_info=data.get('os_info', '').strip()[:100],
+            app_version=data.get('app_version', '').strip()[:60],
+            due_date=data.get('due_date'),
             steps_to_reproduce=data.get('steps_to_reproduce', '').strip(),
             expected_result=data.get('expected_result', '').strip(),
             actual_result=data.get('actual_result', '').strip(),
@@ -64,6 +68,17 @@ class IssueService:
         NotificationService.notify_issue_created(issue, reporter)
 
         db.session.commit()
+
+        from services.webhook_service import WebhookService
+        WebhookService.dispatch_event('issue.created', {
+            'issue_key': issue.issue_key,
+            'title': issue.title,
+            'issue_type': issue.issue_type,
+            'severity': issue.severity,
+            'priority': issue.priority,
+            'project': project.key,
+            'reporter': reporter.username,
+        })
         return issue
 
     @staticmethod
@@ -77,7 +92,8 @@ class IssueService:
         changes = []
         tracked_fields = [
             'title', 'description', 'issue_type', 'category', 'severity',
-            'priority', 'component', 'environment', 'steps_to_reproduce',
+            'priority', 'component', 'environment', 'browser', 'os_info',
+            'app_version', 'due_date', 'steps_to_reproduce',
             'expected_result', 'actual_result', 'root_cause', 'resolution_notes',
         ]
 
@@ -121,6 +137,8 @@ class IssueService:
             query = query.filter(Issue.project_id.in_(accessible_projects))
 
         if filters:
+            if not filters.get('show_archived'):
+                query = query.filter(Issue.is_archived.is_(False))
             if filters.get('project_id'):
                 query = query.filter(Issue.project_id == int(filters['project_id']))
             if filters.get('status'):
@@ -135,6 +153,25 @@ class IssueService:
                 query = query.filter(Issue.assignee_id == int(filters['assignee_id']))
             if filters.get('reporter_id'):
                 query = query.filter(Issue.reporter_id == int(filters['reporter_id']))
+            if filters.get('label_id'):
+                from models.features import Label
+                query = query.filter(Issue.labels.any(Label.id == int(filters['label_id'])))
+            if filters.get('due_state') == 'overdue':
+                today = datetime.now(timezone.utc).date()
+                query = query.filter(
+                    Issue.due_date.isnot(None),
+                    Issue.due_date < today,
+                    Issue.status.in_(Issue.OPEN_STATUSES),
+                )
+            elif filters.get('due_state') == 'due_soon':
+                from datetime import timedelta
+                today = datetime.now(timezone.utc).date()
+                query = query.filter(
+                    Issue.due_date.isnot(None),
+                    Issue.due_date >= today,
+                    Issue.due_date <= today + timedelta(days=2),
+                    Issue.status.in_(Issue.OPEN_STATUSES),
+                )
             if filters.get('search'):
                 search = f"%{filters['search']}%"
                 query = query.filter(
@@ -144,6 +181,8 @@ class IssueService:
                         Issue.description.ilike(search),
                     )
                 )
+        else:
+            query = query.filter(Issue.is_archived.is_(False))
 
         # Sorting
         sort_column = getattr(Issue, sort_by, Issue.created_at)
@@ -216,6 +255,13 @@ class IssueService:
                 )
 
         db.session.commit()
+        from services.webhook_service import WebhookService
+        WebhookService.dispatch_event('issue.assigned', {
+            'issue_key': issue.issue_key,
+            'old_assignee': old_assignee_name,
+            'new_assignee': new_assignee_name,
+            'actor': actor.username,
+        })
         return issue
 
     @staticmethod
@@ -292,3 +338,150 @@ class IssueService:
         ).order_by(Issue.created_at.desc()).limit(limit).all()
 
         return similar
+
+    @staticmethod
+    def archive_issue(issue, actor):
+        """Soft-archive an issue and record audit activity."""
+        issue.is_archived = True
+        issue.archived_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        issue.updated_at = issue.archived_at
+        db.session.add(Activity(
+            issue_id=issue.id,
+            project_id=issue.project_id,
+            actor_id=actor.id,
+            event_type=Activity.EVT_UPDATED,
+            field_name='is_archived',
+            old_value='false',
+            new_value='true',
+            details=f'Issue {issue.issue_key} archived by {actor.full_name}',
+        ))
+        db.session.commit()
+        return issue
+
+    @staticmethod
+    def restore_issue(issue, actor):
+        """Restore a soft-archived issue."""
+        issue.is_archived = False
+        issue.archived_at = None
+        issue.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.add(Activity(
+            issue_id=issue.id,
+            project_id=issue.project_id,
+            actor_id=actor.id,
+            event_type=Activity.EVT_UPDATED,
+            field_name='is_archived',
+            old_value='true',
+            new_value='false',
+            details=f'Issue {issue.issue_key} restored by {actor.full_name}',
+        ))
+        db.session.commit()
+        return issue
+
+    @staticmethod
+    def merge_duplicate(duplicate, target, actor):
+        """
+        Merge a duplicate issue into a canonical target issue in the same project:
+        moves comments, attachments, labels, and GitHub references; links merged_into_id;
+        closes duplicate; logs audit trail on both issues.
+        """
+        from models.attachment import Attachment
+        from models.comment import Comment
+        from models.github_integration import GitHubReference
+
+        if duplicate.id == target.id:
+            return False, 'Cannot merge an issue into itself.'
+        if duplicate.project_id != target.project_id:
+            return False, 'Issues must belong to the same project to merge.'
+        if duplicate.merged_into_id is not None:
+            return False, f'{duplicate.issue_key} has already been merged.'
+
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        Comment.query.filter_by(issue_id=duplicate.id).update({'issue_id': target.id})
+        Attachment.query.filter_by(issue_id=duplicate.id).update({'issue_id': target.id})
+        existing_refs = {
+            (r.integration_id, r.reference_type, r.external_id)
+            for r in GitHubReference.query.filter_by(issue_id=target.id).all()
+        }
+        for ref in GitHubReference.query.filter_by(issue_id=duplicate.id).all():
+            if (ref.integration_id, ref.reference_type, ref.external_id) not in existing_refs:
+                ref.issue_id = target.id
+
+        existing_label_ids = {lbl.id for lbl in target.labels}
+        for lbl in list(duplicate.labels):
+            if lbl.id not in existing_label_ids:
+                target.labels.append(lbl)
+
+        duplicate.merged_into_id = target.id
+        duplicate.status = Issue.STATUS_CLOSED
+        duplicate.resolved_at = duplicate.resolved_at or now
+        duplicate.is_archived = True
+        duplicate.archived_at = now
+        duplicate.updated_at = now
+        target.updated_at = now
+
+        db.session.add(Comment(
+            issue_id=target.id,
+            author_id=actor.id,
+            body=f'Merged duplicate issue {duplicate.issue_key} ("{duplicate.title}") into {target.issue_key}.',
+        ))
+        db.session.add(Activity(
+            issue_id=duplicate.id,
+            project_id=duplicate.project_id,
+            actor_id=actor.id,
+            event_type=Activity.EVT_STATUS_CHANGED,
+            field_name='merged_into',
+            old_value='',
+            new_value=target.issue_key,
+            details=f'Merged into canonical issue {target.issue_key} and closed.',
+        ))
+        db.session.add(Activity(
+            issue_id=target.id,
+            project_id=target.project_id,
+            actor_id=actor.id,
+            event_type=Activity.EVT_UPDATED,
+            field_name='merged_duplicate',
+            old_value='',
+            new_value=duplicate.issue_key,
+            details=f'Duplicate issue {duplicate.issue_key} merged into this issue.',
+        ))
+        db.session.commit()
+        return True, f'Merged {duplicate.issue_key} into {target.issue_key}.'
+
+    @staticmethod
+    def record_recently_viewed(user, issue, max_items=10):
+        """Upsert a recently-viewed record for user & issue, keeping the latest max_items."""
+        from models.features import RecentlyViewedIssue
+        if not user or not issue:
+            return
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        rec = RecentlyViewedIssue.query.filter_by(user_id=user.id, issue_id=issue.id).first()
+        if rec:
+            rec.viewed_at = now
+        else:
+            db.session.add(RecentlyViewedIssue(user_id=user.id, issue_id=issue.id, viewed_at=now))
+        db.session.commit()
+
+        extras = RecentlyViewedIssue.query.filter_by(user_id=user.id).order_by(
+            RecentlyViewedIssue.viewed_at.desc()
+        ).offset(max_items).all()
+        if extras:
+            for item in extras:
+                db.session.delete(item)
+            db.session.commit()
+
+    @staticmethod
+    def get_recently_viewed(user, limit=6):
+        """Return latest viewed accessible issues for the user."""
+        from models.features import RecentlyViewedIssue
+        if not user:
+            return []
+        rows = RecentlyViewedIssue.query.filter_by(user_id=user.id).order_by(
+            RecentlyViewedIssue.viewed_at.desc()
+        ).limit(limit * 2).all()
+        issues = []
+        for r in rows:
+            if r.issue and not r.issue.is_archived and user.has_project_access(r.issue.project_id):
+                issues.append(r.issue)
+            if len(issues) >= limit:
+                break
+        return issues

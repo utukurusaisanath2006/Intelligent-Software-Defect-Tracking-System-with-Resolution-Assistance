@@ -16,10 +16,20 @@ from models.github_integration import (
     GitHubEvent,
     GitHubReference,
 )
+from models.features import (
+    Label,
+    issue_labels,
+    SavedFilter,
+    RecentlyViewedIssue,
+    OutgoingWebhook,
+    WebhookDelivery,
+)
 
 __all__ = [
     'User', 'Project', 'ProjectMembership', 'Issue', 'Comment',
     'Activity', 'Attachment', 'Sprint', 'Release', 'Notification',
     'AssignmentLock', 'TransferRequest', 'RateLimitAttempt',
     'GitHubIntegration', 'GitHubEvent', 'GitHubReference',
+    'Label', 'issue_labels', 'SavedFilter', 'RecentlyViewedIssue',
+    'OutgoingWebhook', 'WebhookDelivery',
 ]

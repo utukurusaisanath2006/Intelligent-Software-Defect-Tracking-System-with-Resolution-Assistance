@@ -79,8 +79,39 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="environment">Environment</label>
-                        <input type="text" id="environment" name="environment" class="form-input" placeholder="e.g. Chrome 120, Windows 11">
+                        <input type="text" id="environment" name="environment" class="form-input" placeholder="e.g. Production, Staging, Dev">
                     </div>
+                    <div class="form-group">
+                        <label class="form-label" for="browser">Browser</label>
+                        <input type="text" id="browser" name="browser" class="form-input" placeholder="e.g. Chrome 131">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="os_info">Operating System</label>
+                        <input type="text" id="os_info" name="os_info" class="form-input" placeholder="e.g. Windows 11, macOS 15">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="app_version">App Version</label>
+                        <input type="text" id="app_version" name="app_version" class="form-input" placeholder="e.g. v2.4.1">
+                    </div>
+                    {% if not current_user.is_reporter %}
+                    <div class="form-group">
+                        <label class="form-label" for="due_date">Deadline (Optional)</label>
+                        <input type="date" id="due_date" name="due_date" class="form-input">
+                    </div>
+                    {% endif %}
+                    {% if labels %}
+                    <div class="form-group">
+                        <label class="form-label">Labels</label>
+                        <div class="cicd-event-checks">
+                            {% for lbl in labels %}
+                            <label class="cicd-check-pill">
+                                <input type="checkbox" name="label_ids" value="{{ lbl.id }}">
+                                <span class="label-pill label-{{ lbl.css_color }}">{{ lbl.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
 
                     {% if not current_user.is_reporter and assignable_users %}
                     <div class="form-group">

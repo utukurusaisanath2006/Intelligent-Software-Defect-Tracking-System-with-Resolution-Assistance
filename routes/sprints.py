@@ -269,6 +269,79 @@ def create_sprint():
     return redirect(url_for('sprints.view_sprint', sprint_id=sprint.id))
 
 
+@sprints_bp.route('/<int:sprint_id>/edit', methods=['POST'])
+@login_required
+def edit_sprint(sprint_id):
+    """Edit sprint name, goal, and start/end dates."""
+    sprint = Sprint.query.get_or_404(sprint_id)
+    if not current_user.is_admin and not (current_user.is_developer and current_user.has_project_access(sprint.project_id)):
+        abort(403)
+
+    name = request.form.get('name', '').strip()
+    goal = request.form.get('goal', '').strip()
+    start_str = request.form.get('start_date', '').strip()
+    end_str = request.form.get('end_date', '').strip()
+
+    if not name or len(name) > 120:
+        flash('Sprint name is required (max 120 characters).', 'error')
+        return redirect(url_for('sprints.view_sprint', sprint_id=sprint_id))
+
+    start_date = parse_sprint_date(start_str)
+    end_date = parse_sprint_date(end_str)
+    if (start_str and start_date is None) or (end_str and end_date is None):
+        flash('Enter valid sprint dates (YYYY-MM-DD).', 'error')
+        return redirect(url_for('sprints.view_sprint', sprint_id=sprint_id))
+    if start_date and end_date and end_date < start_date:
+        flash('End date cannot be before the start date.', 'error')
+        return redirect(url_for('sprints.view_sprint', sprint_id=sprint_id))
+
+    sprint.name = name
+    sprint.goal = goal
+    sprint.start_date = start_date
+    sprint.end_date = end_date
+    db.session.commit()
+    flash(f'Sprint "{sprint.name}" updated.', 'success')
+    return redirect(url_for('sprints.view_sprint', sprint_id=sprint_id))
+
+
+@sprints_bp.route('/<int:sprint_id>/remove-issue', methods=['POST'])
+@login_required
+def remove_issue_from_sprint(sprint_id):
+    """Remove an issue from this sprint back to the backlog."""
+    sprint = Sprint.query.get_or_404(sprint_id)
+    if not current_user.is_admin and not (current_user.is_developer and current_user.has_project_access(sprint.project_id)):
+        abort(403)
+    issue_id = request.form.get('issue_id', type=int)
+    issue = db.session.get(Issue, issue_id) if issue_id else None
+    if issue and issue.sprint_id == sprint.id:
+        issue.sprint_id = None
+        db.session.commit()
+        flash(f'Issue {issue.issue_key} removed from sprint and returned to backlog.', 'success')
+    else:
+        flash('Issue is not assigned to this sprint.', 'error')
+    return redirect(url_for('sprints.view_sprint', sprint_id=sprint_id))
+
+
+@sprints_bp.route('/<int:sprint_id>/report.pdf', methods=['GET'])
+@login_required
+def export_sprint_pdf(sprint_id):
+    """Download a PDF sprint summary report."""
+    from flask import Response
+    from services.pdf_service import build_sprint_pdf
+
+    sprint = Sprint.query.get_or_404(sprint_id)
+    if not current_user.is_admin and not current_user.has_project_access(sprint.project_id):
+        abort(403)
+    metrics = AnalyticsService.get_sprint_metrics(sprint_id)
+    issues = sprint.issues.order_by(Issue.priority.asc(), Issue.created_at.desc()).all()
+    pdf_bytes = build_sprint_pdf(sprint, metrics, issues)
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename="sprint_{sprint.id}_report.pdf"'},
+    )
+
+
 @sprints_bp.route('/<int:sprint_id>/delete', methods=['POST'])
 @login_required
 def delete_sprint(sprint_id):
