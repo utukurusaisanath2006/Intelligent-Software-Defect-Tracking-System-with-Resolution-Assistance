@@ -45,16 +45,35 @@ def list_releases():
     )
 
 
+def _compute_release_readiness(issues):
+    """Compute release readiness score, status pill, and unresolved critical/major blockers."""
+    total = len(issues)
+    done_statuses = {Issue.STATUS_RESOLVED, Issue.STATUS_CLOSED}
+    resolved = sum(1 for i in issues if i.status in done_statuses)
+    progress_pct = round((resolved / total) * 100) if total > 0 else 100
+    blockers = [
+        i for i in issues
+        if i.status not in done_statuses and i.severity in (Issue.SEV_CRITICAL, Issue.SEV_MAJOR)
+    ]
+    crit_blockers = [i for i in blockers if i.severity == Issue.SEV_CRITICAL]
+    if crit_blockers:
+        return {'label': 'Blocked', 'state': 'danger', 'total': total, 'resolved': resolved, 'progress_pct': progress_pct, 'blockers': blockers}
+    if blockers or (total > 0 and progress_pct < 80):
+        return {'label': 'At Risk', 'state': 'warning', 'total': total, 'resolved': resolved, 'progress_pct': progress_pct, 'blockers': blockers}
+    return {'label': 'Ready', 'state': 'success', 'total': total, 'resolved': resolved, 'progress_pct': progress_pct, 'blockers': blockers}
+
+
 @releases_bp.route('/<int:release_id>')
 @login_required
 def view_release(release_id):
-    """View release details, milestones, and associated issues."""
+    """View release details, milestones, readiness gate, and associated issues."""
     release = Release.query.get_or_404(release_id)
 
     if not current_user.is_admin and not current_user.has_project_access(release.project_id):
         abort(403)
 
     release_issues = release.issues.order_by(Issue.priority.asc(), Issue.created_at.desc()).all()
+    readiness = _compute_release_readiness(release_issues)
 
     # Backlog issues in same project not yet assigned to any release
     backlog_issues = Issue.query.filter_by(
@@ -68,9 +87,30 @@ def view_release(release_id):
         'releases/detail.html',
         release=release,
         issues=release_issues,
+        readiness=readiness,
         backlog_issues=backlog_issues,
         can_manage=can_manage,
         valid_statuses=Release.VALID_STATUSES,
+    )
+
+
+@releases_bp.route('/<int:release_id>/report.pdf', methods=['GET'])
+@login_required
+def export_release_pdf(release_id):
+    """Download a PDF release readiness report."""
+    from flask import Response
+    from services.pdf_service import build_release_pdf
+
+    release = Release.query.get_or_404(release_id)
+    if not current_user.is_admin and not current_user.has_project_access(release.project_id):
+        abort(403)
+    release_issues = release.issues.order_by(Issue.priority.asc(), Issue.created_at.desc()).all()
+    readiness = _compute_release_readiness(release_issues)
+    pdf_bytes = build_release_pdf(release, readiness, release_issues)
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename="release_{release.id}_report.pdf"'},
     )
 
 

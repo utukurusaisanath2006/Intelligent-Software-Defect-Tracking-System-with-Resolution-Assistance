@@ -402,6 +402,8 @@ def analytics():
     developer_workload = AnalyticsService.get_developer_workload(project_id=project_id)
     project_comparison = AnalyticsService.get_project_comparison()
     ml_feedback = AnalyticsService.get_ml_feedback_stats(project_id=project_id)
+    ttfr = AnalyticsService.get_time_to_first_response(project_id=project_id)
+    density = AnalyticsService.get_defect_density(project_id=project_id)
 
     return render_template(
         'admin/analytics.html',
@@ -413,6 +415,41 @@ def analytics():
         developer_workload=developer_workload,
         project_comparison=project_comparison,
         ml_feedback=ml_feedback,
+        ttfr=ttfr,
+        density=density,
+    )
+
+
+@admin_bp.route('/analytics/export/pdf')
+def export_pdf():
+    """Export quality analytics report as a downloadable PDF."""
+    from services.pdf_service import build_analytics_pdf
+
+    project_id = request.args.get('project_id', type=int)
+    project = db.session.get(Project, project_id) if project_id else None
+    scope_label = project.name if project else 'All Active Projects'
+
+    stats = AnalyticsService.get_overview_stats(project_id=project_id)
+    resolution_times = AnalyticsService.get_resolution_times(project_id=project_id)
+    developer_workload = AnalyticsService.get_developer_workload(project_id=project_id)
+    project_comparison = AnalyticsService.get_project_comparison()
+    ttfr = AnalyticsService.get_time_to_first_response(project_id=project_id)
+    density = AnalyticsService.get_defect_density(project_id=project_id)
+
+    pdf_bytes = build_analytics_pdf(
+        stats=stats,
+        resolution_times=resolution_times,
+        workload=developer_workload,
+        project_comparison=project_comparison,
+        ttfr=ttfr,
+        density=density,
+        scope_label=scope_label,
+    )
+    filename = f"intellitrack_report_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.pdf"
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'},
     )
 
 
