@@ -19,6 +19,12 @@ Get secure dashboard KPI statistics.
 
 Details and examples: [API_V1_ANALYTICS.md](API_V1_ANALYTICS.md)
 
+### GET `/api/v1/analytics/quality`
+
+Return Time to First Response and Defect Density metrics.
+
+Details and examples: [API_V1_ANALYTICS.md](API_V1_ANALYTICS.md)
+
 ### GET `/api/v1/analytics/resolution-times`
 
 Get resolution time metrics.
@@ -47,9 +53,57 @@ History-based hints for one ticket.
 
 Retrieve paginated issue list in JSON format.
 
+### POST `/api/v1/issues`
+
+Create a new issue via REST API.
+
+### DELETE `/api/v1/issues/<key>`
+
+Archive an issue (or permanently delete when ?permanent=1 by admin).
+
 ### GET `/api/v1/issues/<key>`
 
 Retrieve full issue details by key.
+
+### PATCH `/api/v1/issues/<key>`
+
+Update an issue via REST API.
+
+### POST `/api/v1/issues/<key>/assign`
+
+Assign an issue to an active project member via REST API.
+
+### GET `/api/v1/issues/<key>/attachments`
+
+List or upload validated attachments for an issue.
+
+### POST `/api/v1/issues/<key>/attachments`
+
+List or upload validated attachments for an issue.
+
+### GET `/api/v1/issues/<key>/comments`
+
+List or create (optionally threaded) comments on an issue.
+
+### POST `/api/v1/issues/<key>/comments`
+
+List or create (optionally threaded) comments on an issue.
+
+### DELETE `/api/v1/issues/<key>/comments/<int:comment_id>`
+
+Edit or soft-delete a comment (author or admin only).
+
+### PATCH `/api/v1/issues/<key>/comments/<int:comment_id>`
+
+Edit or soft-delete a comment (author or admin only).
+
+### DELETE `/api/v1/issues/<key>/labels`
+
+Attach or remove a label on an issue.
+
+### POST `/api/v1/issues/<key>/labels`
+
+Attach or remove a label on an issue.
 
 ### GET `/api/v1/issues/<key>/suggestions`
 
@@ -69,6 +123,16 @@ Execute workflow transition via JSON API.
 
 Find semantically similar existing issues within the selected project.
 
+## Labels
+
+### GET `/api/v1/labels`
+
+List or create reusable issue labels.
+
+### POST `/api/v1/labels`
+
+List or create reusable issue labels.
+
 ## Notifications
 
 ### GET `/api/v1/notifications`
@@ -83,8 +147,76 @@ Mark a notification as read.
 
 Mark all user notifications as read.
 
+## Projects
+
+### GET `/api/v1/projects`
+
+List accessible projects or create a new project (admin only).
+
+### POST `/api/v1/projects`
+
+List accessible projects or create a new project (admin only).
+
+### GET `/api/v1/projects/<int:project_id>`
+
+Retrieve or update a project's metadata (PATCH is admin only).
+
+### PATCH `/api/v1/projects/<int:project_id>`
+
+Retrieve or update a project's metadata (PATCH is admin only).
+
+## Releases
+
+### GET `/api/v1/releases`
+
+List accessible releases or create a new release.
+
+### POST `/api/v1/releases`
+
+List accessible releases or create a new release.
+
+### DELETE `/api/v1/releases/<int:release_id>`
+
+Update a release or delete it safely (issues are preserved).
+
+### PATCH `/api/v1/releases/<int:release_id>`
+
+Update a release or delete it safely (issues are preserved).
+
 ## Search
 
 ### GET `/api/v1/search`
 
 Instant search across issues by key or title.
+
+## Sprints
+
+### GET `/api/v1/sprints`
+
+List accessible sprints or create a new sprint.
+
+### POST `/api/v1/sprints`
+
+List accessible sprints or create a new sprint.
+
+### DELETE `/api/v1/sprints/<int:sprint_id>`
+
+Update a sprint or delete it (admin only; issues return to backlog).
+
+### PATCH `/api/v1/sprints/<int:sprint_id>`
+
+Update a sprint or delete it (admin only; issues return to backlog).
+
+## Users
+
+### GET `/api/v1/users`
+
+List active users or create a new user account (admin only).
+
+### POST `/api/v1/users`
+
+List active users or create a new user account (admin only).
+
+### PATCH `/api/v1/users/<int:user_id>`
+
+Update a user's role, status, or name (admin only).
