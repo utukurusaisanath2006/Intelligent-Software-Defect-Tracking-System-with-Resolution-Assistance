@@ -71,10 +71,17 @@ def receive_webhook():
             'message': 'Repository is not connected',
         }), 202
 
+    linked_keys = GitHubService.process_webhook_payload(
+        integration=integration,
+        event_type=event_type,
+        action=action,
+        data=data,
+    )
     GitHubService.complete_webhook_event(event)
 
     return jsonify({
         'message': 'Webhook received successfully',
         'event': event_type,
         'action': action,
+        'linked_issues': linked_keys,
     }), 200

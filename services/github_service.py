@@ -12,8 +12,11 @@ from models.github_integration import (
 )
 import hashlib
 import hmac
+import re
 
 from flask import current_app
+
+ISSUE_KEY_RE = re.compile(r'\b([A-Z]{2,10}-\d+)\b')
 
 
 class GitHubService:
@@ -174,3 +177,120 @@ class GitHubService:
             expected_signature,
             signature
         )
+
+    @staticmethod
+    def extract_issue_keys(*texts):
+        """Extract unique IntelliTrack issue keys (e.g. CORE-12) from text snippets."""
+        keys = []
+        seen = set()
+        for text in texts:
+            if not text:
+                continue
+            for match in ISSUE_KEY_RE.findall(str(text)):
+                if match not in seen:
+                    seen.add(match)
+                    keys.append(match)
+        return keys
+
+    @classmethod
+    def process_webhook_payload(cls, integration, event_type, action, data):
+        """
+        Parse GitHub push, pull_request, and workflow_run payloads to auto-link
+        matching IntelliTrack issues in the connected project via GitHubReference.
+        Returns list of linked issue keys.
+        """
+        from models.activity import Activity
+        from models.issue import Issue
+
+        linked_keys = []
+        if not integration or not isinstance(data, dict):
+            return linked_keys
+
+        def _find_project_issues(keys):
+            if not keys:
+                return []
+            return Issue.query.filter(
+                Issue.project_id == integration.project_id,
+                Issue.issue_key.in_(keys),
+            ).all()
+
+        if event_type == 'push':
+            branch = (data.get('ref') or '').replace('refs/heads/', '')
+            for commit in (data.get('commits') or [])[:30]:
+                sha = (commit.get('id') or '')[:40]
+                msg = commit.get('message') or ''
+                title = msg.splitlines()[0][:280] if msg else f'Commit {sha[:7]}'
+                url = commit.get('url') or f'{integration.repository_url}/commit/{sha}'
+                keys = cls.extract_issue_keys(msg)
+                for issue in _find_project_issues(keys):
+                    cls.link_reference(
+                        integration=integration,
+                        issue=issue,
+                        reference_type='commit',
+                        external_id=sha or title,
+                        url=url,
+                        title=title,
+                        state='committed',
+                        commit_sha=sha,
+                        branch_name=branch[:200],
+                    )
+                    db.session.add(Activity(
+                        issue_id=issue.id,
+                        project_id=issue.project_id,
+                        actor_id=integration.connected_by,
+                        event_type=Activity.EVT_UPDATED,
+                        field_name='github_commit',
+                        new_value=f'{sha[:7]} ({branch})' if branch else sha[:7],
+                        details=f'Linked GitHub commit {sha[:7]}: {title[:120]}',
+                    ))
+                    db.session.commit()
+                    linked_keys.append(issue.issue_key)
+
+        elif event_type == 'pull_request':
+            pr = data.get('pull_request') or {}
+            pr_number = data.get('number') or pr.get('number')
+            pr_title = (pr.get('title') or f'PR #{pr_number}')[:280]
+            pr_body = pr.get('body') or ''
+            pr_url = pr.get('html_url') or f'{integration.repository_url}/pull/{pr_number}'
+            branch = ((pr.get('head') or {}).get('ref') or '')[:200]
+            state = 'merged' if pr.get('merged') else (pr.get('state') or action or 'open')
+            sha = ((pr.get('head') or {}).get('sha') or '')[:40]
+            keys = cls.extract_issue_keys(pr_title, pr_body, branch)
+            for issue in _find_project_issues(keys):
+                cls.link_reference(
+                    integration=integration,
+                    issue=issue,
+                    reference_type='pull_request',
+                    external_id=str(pr_number or pr_url),
+                    url=pr_url,
+                    github_number=pr_number,
+                    title=pr_title,
+                    state=state[:30],
+                    commit_sha=sha,
+                    branch_name=branch,
+                )
+                db.session.add(Activity(
+                    issue_id=issue.id,
+                    project_id=issue.project_id,
+                    actor_id=integration.connected_by,
+                    event_type=Activity.EVT_UPDATED,
+                    field_name='github_pr',
+                    new_value=f'#{pr_number} ({state})',
+                    details=f'Linked GitHub PR #{pr_number} [{state}]: {pr_title[:120]}',
+                ))
+                db.session.commit()
+                linked_keys.append(issue.issue_key)
+
+        elif event_type == 'workflow_run':
+            run = data.get('workflow_run') or {}
+            from services.webhook_service import WebhookService
+            WebhookService.dispatch_event('build.received', {
+                'repository': integration.repository_full_name,
+                'workflow': run.get('name'),
+                'status': run.get('status'),
+                'conclusion': run.get('conclusion'),
+                'branch': run.get('head_branch'),
+                'url': run.get('html_url'),
+            })
+
+        return linked_keys
