@@ -295,6 +295,13 @@ def create_app(config_name=None):
             seed_database(force_reset=reset_accounts)
             click.echo("Database seeded successfully with demo projects, users, and issues.")
 
+    @app.cli.command('check-deadlines')
+    def check_deadlines_command():
+        """Send approaching/overdue deadline and escalation alerts."""
+        from services.notification_service import NotificationService
+        res = NotificationService.check_and_notify_deadlines()
+        click.echo(f"Deadline alerts sent: {res['overdue_alerts']} overdue, {res['approaching_alerts']} approaching.")
+
     @app.cli.command('seed-if-empty')
     def seed_if_empty_command():
         """Seed demo data only when the users table has no records yet."""
