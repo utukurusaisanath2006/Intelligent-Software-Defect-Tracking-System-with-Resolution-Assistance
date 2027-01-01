@@ -146,6 +146,13 @@ def create_issue():
             severity = request.form.get('severity') or classification['suggested_severity']
             priority = request.form.get('priority') or classification['suggested_priority']
 
+        parent_id_raw = request.form.get('parent_id', type=int)
+        valid_parent_id = None
+        if parent_id_raw:
+            parent_issue = db.session.get(Issue, parent_id_raw)
+            if parent_issue and parent_issue.project_id == project.id:
+                valid_parent_id = parent_issue.id
+
         data = {
             'title': title,
             'description': description,
@@ -160,6 +167,7 @@ def create_issue():
             'os_info': request.form.get('os_info', '').strip()[:100],
             'app_version': request.form.get('app_version', '').strip()[:60],
             'due_date': _parse_due_date(request.form.get('due_date')),
+            'parent_id': valid_parent_id,
             'steps_to_reproduce': request.form.get('steps_to_reproduce', '').strip(),
             'expected_result': request.form.get('expected_result', '').strip(),
             'actual_result': request.form.get('actual_result', '').strip(),
@@ -245,11 +253,18 @@ def create_issue():
         db.or_(Label.project_id.is_(None), Label.project_id.in_(project_ids))
     ).order_by(Label.name.asc()).all() if project_ids else []
 
+    parent_candidates = Issue.query.filter(
+        Issue.project_id.in_(project_ids),
+        Issue.is_archived.is_(False),
+        Issue.issue_type.in_([Issue.TYPE_EPIC, Issue.TYPE_STORY, Issue.TYPE_FEATURE, Issue.TYPE_TASK]),
+    ).order_by(Issue.created_at.desc()).limit(50).all() if project_ids else []
+
     return render_template(
         'issues/create.html',
         projects=projects,
         assignable_users=assignable_users,
         labels=labels,
+        parent_candidates=parent_candidates,
         valid_types=Issue.VALID_TYPES,
         valid_severities=Issue.VALID_SEVERITIES,
         valid_priorities=Issue.VALID_PRIORITIES,
@@ -302,6 +317,15 @@ def update_issue(key):
     if not current_user.is_reporter and 'due_date' in request.form:
         raw_due = request.form.get('due_date', '').strip()
         data['due_date'] = _parse_due_date(raw_due) if raw_due else None
+
+    if not current_user.is_reporter and 'parent_id' in request.form:
+        pid_raw = request.form.get('parent_id', type=int)
+        if not pid_raw:
+            data['parent_id'] = None
+        else:
+            cand = db.session.get(Issue, pid_raw)
+            if cand and cand.id != issue.id and cand.project_id == issue.project_id:
+                data['parent_id'] = cand.id
 
     if current_user.is_reporter:
         data['severity'] = issue.severity

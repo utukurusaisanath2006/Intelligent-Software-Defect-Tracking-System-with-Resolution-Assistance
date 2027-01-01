@@ -24,6 +24,11 @@ from models.features import (
     OutgoingWebhook,
     WebhookDelivery,
 )
+from models.enterprise import (
+    RolePermission,
+    ApprovalRequest,
+    SystemConfigOption,
+)
 
 __all__ = [
     'User', 'Project', 'ProjectMembership', 'Issue', 'Comment',
@@ -32,4 +37,5 @@ __all__ = [
     'GitHubIntegration', 'GitHubEvent', 'GitHubReference',
     'Label', 'issue_labels', 'SavedFilter', 'RecentlyViewedIssue',
     'OutgoingWebhook', 'WebhookDelivery',
+    'RolePermission', 'ApprovalRequest', 'SystemConfigOption',
 ]

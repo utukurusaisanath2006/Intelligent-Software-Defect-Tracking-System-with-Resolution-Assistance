@@ -602,5 +602,78 @@
     }
 
     renderGroups();
+
+    // ==================== Backlog Drag-and-Drop Reordering ====================
+    const backlogBody = document.getElementById('sprintBacklogBody');
+    if (backlogBody) {
+      const reorderUrl = backlogBody.dataset.reorderUrl || '/sprints/backlog/reorder';
+      let draggedRow = null;
+
+      async function saveBacklogOrder() {
+        const ids = Array.from(backlogBody.querySelectorAll('tr[data-backlog-id]')).map((tr) =>
+          Number(tr.dataset.backlogId)
+        );
+        try {
+          const res = await fetch(reorderUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCsrfToken(),
+            },
+            body: JSON.stringify({ issue_ids: ids }),
+          });
+          const json = await res.json();
+          if (res.ok && json.success) {
+            notify('Backlog order saved.', 'success');
+          } else {
+            notify(json.error || 'Could not save backlog order.', 'error');
+          }
+        } catch (e) {
+          notify('Network error saving backlog order.', 'error');
+        }
+      }
+
+      backlogBody.addEventListener('dragstart', (e) => {
+        const row = e.target.closest('tr[data-backlog-id]');
+        if (!row) return;
+        draggedRow = row;
+        row.classList.add('is-dragging');
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      });
+
+      backlogBody.addEventListener('dragend', () => {
+        if (draggedRow) draggedRow.classList.remove('is-dragging');
+        draggedRow = null;
+      });
+
+      backlogBody.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const target = e.target.closest('tr[data-backlog-id]');
+        if (!draggedRow || !target || target === draggedRow) return;
+        const rect = target.getBoundingClientRect();
+        const after = e.clientY > rect.top + rect.height / 2;
+        backlogBody.insertBefore(draggedRow, after ? target.nextSibling : target);
+      });
+
+      backlogBody.addEventListener('drop', (e) => {
+        e.preventDefault();
+        if (draggedRow) saveBacklogOrder();
+      });
+
+      backlogBody.addEventListener('click', (e) => {
+        const up = e.target.closest('.backlog-move-up');
+        const down = e.target.closest('.backlog-move-down');
+        if (!up && !down) return;
+        const row = e.target.closest('tr[data-backlog-id]');
+        if (!row) return;
+        if (up && row.previousElementSibling) {
+          backlogBody.insertBefore(row, row.previousElementSibling);
+          saveBacklogOrder();
+        } else if (down && row.nextElementSibling) {
+          backlogBody.insertBefore(row.nextElementSibling, row);
+          saveBacklogOrder();
+        }
+      });
+    }
   });
 })();

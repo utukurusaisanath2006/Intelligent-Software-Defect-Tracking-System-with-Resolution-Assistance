@@ -25,11 +25,26 @@ class WorkflowService:
     # Role permissions for transitions
     ROLE_PERMISSIONS = {
         'admin': '*',  # All transitions
+        'project_manager': {
+            'reported': ['triaging'],
+            'triaging': ['assigned', 'closed'],
+            'assigned': ['in_progress', 'closed'],
+            'qa_verification': ['resolved', 'in_progress'],
+            'resolved': ['closed', 'reopened'],
+            'reopened': ['in_progress', 'closed'],
+            'closed': ['reopened'],
+        },
         'developer': {
             'assigned': ['in_progress'],
             'in_progress': ['code_review', 'assigned'],
             'code_review': ['qa_verification', 'in_progress'],
             'reopened': ['in_progress'],
+        },
+        'qa_engineer': {
+            'code_review': ['qa_verification', 'in_progress'],
+            'qa_verification': ['resolved', 'in_progress'],
+            'resolved': ['closed', 'reopened'],
+            'closed': ['reopened'],
         },
         'reporter': {
             'qa_verification': ['resolved', 'in_progress'],

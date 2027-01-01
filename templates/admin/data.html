@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Backup &amp; Data — IntelliTrack{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item">Admin</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Backup &amp; Data</span>{% endblock %}
+{% block page_title %}Backup, Recovery &amp; Archival{% endblock %}
+{% block page_subtitle %}Export portable snapshots, safely restore metadata, and bulk-archive aging resolved issues.{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('admin.download_backup') }}" class="btn btn-primary">Download JSON Backup</a>
+{% endblock %}
+
+{% block content %}
+<div class="metrics-grid">
+    <div class="stat-card stat-card-info tilt-card" data-tilt><div class="stat-value tabular-nums">{{ counts.issues }}</div><div class="stat-label">Total Issues</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value tabular-nums">{{ counts.issues_archived }}</div><div class="stat-label">Archived Issues</div></div>
+    <div class="stat-card stat-card-success tilt-card" data-tilt><div class="stat-value tabular-nums">{{ counts.activities }}</div><div class="stat-label">Audit Log Rows</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value tabular-nums">{{ counts.comments }}</div><div class="stat-label">Comments</div></div>
+</div>
+
+<div class="content-grid cicd-split-grid">
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Restore Metadata Snapshot</h2>
+        <p class="text-sm text-muted mb-12">Upload an <code>intellitrack-backup-v1</code> JSON snapshot to restore missing labels, system config options, and role permission rules. Existing users and append-only audit logs are never overwritten.</p>
+        <form method="POST" action="{{ url_for('admin.restore_backup') }}" enctype="multipart/form-data" class="filter-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file" name="backup_file" accept=".json,application/json" class="form-input form-input-sm" required>
+            <button type="submit" class="btn btn-secondary">Restore Metadata</button>
+        </form>
+    </section>
+
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Bulk Data Archival</h2>
+        <p class="text-sm text-muted mb-12">Soft-archive <strong>resolved</strong> or <strong>closed</strong> issues older than the threshold below to keep active queues fast while keeping all history intact.</p>
+        <form method="POST" action="{{ url_for('admin.archive_old_issues_route') }}" class="filter-form" data-confirm="Bulk-archive old resolved/closed issues?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="days" class="form-select form-select-sm">
+                <option value="30">Older than 30 days</option>
+                <option value="90" selected>Older than 90 days</option>
+                <option value="180">Older than 180 days</option>
+                <option value="365">Older than 365 days</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">Archive Old Issues</button>
+        </form>
+    </section>
+</div>
+
+<section class="content-section mt-16">
+    <h2 class="section-title sprint-section-title mb-12">Database Table Row Counts</h2>
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Table</th><th>Rows</th></tr></thead>
+            <tbody>
+                {% for name, qty in counts.items() %}
+                <tr>
+                    <td class="mono">{{ name }}</td>
+                    <td class="mono tabular-nums">{{ qty }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

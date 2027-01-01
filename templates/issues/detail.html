@@ -498,6 +498,88 @@
         </div>
         {% endif %}
 
+        <!-- Agile Hierarchy (Epic -> Story -> Task/Bug) -->
+        {% set kids = issue.child_progress %}
+        <div class="card">
+            <div class="card-header"><h3>Hierarchy{% if kids.total %} ({{ kids.done }}/{{ kids.total }} done){% endif %}</h3></div>
+            <div class="card-body">
+                <div class="detail-row">
+                    <span class="detail-label">Parent</span>
+                    {% if issue.parent %}
+                    <a href="{{ url_for('issues.view_issue', key=issue.parent.issue_key) }}" class="mono">{{ issue.parent.issue_key }} ({{ issue.parent.type_display }})</a>
+                    {% else %}
+                    <span class="text-muted">None</span>
+                    {% endif %}
+                </div>
+                {% if not current_user.is_reporter and parent_candidates %}
+                <form method="POST" action="{{ url_for('issues.update_issue', key=issue.issue_key) }}" class="detail-row-form mb-8">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="parent_id" class="form-select form-select-sm" data-auto-submit="1" aria-label="Parent issue">
+                        <option value="">No Parent</option>
+                        {% for pc in parent_candidates %}
+                        <option value="{{ pc.id }}" {{ 'selected' if issue.parent_id == pc.id }}>[{{ pc.issue_key }}] {{ pc.type_display }} — {{ pc.title|truncate(28) }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% endif %}
+                {% if kids['items'] %}
+                <div class="text-xs text-muted mb-6">Child Issues ({{ kids.pct }}% complete)</div>
+                {% for child in kids['items'] %}
+                <div class="github-ref-row">
+                    <a href="{{ url_for('issues.view_issue', key=child.issue_key) }}" class="mono">{{ child.issue_key }}</a>
+                    <span class="text-xs">{{ child.type_display }}</span>
+                    <span class="badge badge-status badge-{{ child.status|replace('_','-') }}">{{ child.status_display }}</span>
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Formal Approval Workflow -->
+        <div class="card">
+            <div class="card-header"><h3>Approvals ({{ approvals|length }})</h3></div>
+            <div class="card-body">
+                {% for ar in approvals %}
+                <div class="github-ref-row">
+                    <div>
+                        <strong class="text-xs">{{ ar.type_display }}</strong>
+                        <span class="badge badge-status {{ 'badge-resolved' if ar.status == 'approved' else ('badge-critical' if ar.status == 'rejected' else 'badge-in_progress') }}">{{ ar.status|title }}</span>
+                        <div class="text-xs text-muted">{{ ar.summary }}</div>
+                        {% if ar.decision_note %}<div class="text-xs text-muted">Note: {{ ar.decision_note }}</div>{% endif %}
+                    </div>
+                    {% if ar.status == 'pending' and (can_approve or (ar.reviewer_id and ar.reviewer_id == current_user.id)) %}
+                    <div class="is-flex gap-8 mt-6">
+                        <form class="is-inline" method="POST" action="{{ url_for('issues.decide_approval', key=issue.issue_key, req_id=ar.id, decision='approve') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-primary">Approve</button>
+                        </form>
+                        <form class="is-inline" method="POST" action="{{ url_for('issues.decide_approval', key=issue.issue_key, req_id=ar.id, decision='reject') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-xs text-muted mb-8">No approval requests yet.</p>
+                {% endfor %}
+                <form method="POST" action="{{ url_for('issues.request_approval', key=issue.issue_key) }}" class="mt-8">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="request_type" class="form-select form-select-sm mb-6" aria-label="Approval type">
+                        {% for at in approval_types %}<option value="{{ at }}">{{ at|replace('_',' ')|title }}</option>{% endfor %}
+                    </select>
+                    {% if approval_reviewers %}
+                    <select name="reviewer_id" class="form-select form-select-sm mb-6" aria-label="Reviewer">
+                        <option value="">Any authorized reviewer</option>
+                        {% for rev in approval_reviewers %}<option value="{{ rev.id }}">{{ rev.full_name }} ({{ rev.role|replace('_',' ')|title }})</option>{% endfor %}
+                    </select>
+                    {% endif %}
+                    <input type="text" name="summary" class="form-input form-input-sm mb-6" placeholder="Reason / gate summary...">
+                    <button type="submit" class="btn btn-sm btn-secondary btn-block">Request Approval</button>
+                </form>
+            </div>
+        </div>
+
         {% include 'components/resolution_panel.html' %}
     </div>
 </div>
