@@ -167,11 +167,14 @@ def view_sprint(sprint_id):
         for s in Issue.VALID_STATUSES
     ]
 
-    # Backlog issues in same project not yet assigned to any sprint
+    # Backlog issues in same project not yet assigned to any sprint (ordered by backlog_order)
     backlog_issues = Issue.query.filter_by(
         project_id=sprint.project_id,
-        sprint_id=None
-    ).filter(Issue.status.in_(Issue.OPEN_STATUSES)).all()
+        sprint_id=None,
+        is_archived=False,
+    ).filter(Issue.status.in_(Issue.OPEN_STATUSES)).order_by(
+        Issue.backlog_order.asc(), Issue.priority.asc(), Issue.created_at.desc()
+    ).all()
 
     return render_template(
         'sprints/detail.html',
@@ -302,6 +305,31 @@ def edit_sprint(sprint_id):
     db.session.commit()
     flash(f'Sprint "{sprint.name}" updated.', 'success')
     return redirect(url_for('sprints.view_sprint', sprint_id=sprint_id))
+
+
+@sprints_bp.route('/backlog/reorder', methods=['POST'])
+@login_required
+def reorder_backlog():
+    """Persist new drag-reordered backlog ranks for issues in an accessible project."""
+    from flask import jsonify
+    if not (current_user.is_admin or current_user.is_developer or current_user.is_project_manager):
+        return jsonify({'success': False, 'error': 'Forbidden'}), 403
+    payload = request.get_json(silent=True) or {}
+    raw_ids = payload.get('issue_ids') or []
+    if not isinstance(raw_ids, list) or not raw_ids:
+        return jsonify({'success': False, 'error': 'issue_ids list required'}), 400
+    updated = 0
+    for idx, raw_id in enumerate(raw_ids[:200]):
+        try:
+            iid = int(raw_id)
+        except (TypeError, ValueError):
+            continue
+        issue = db.session.get(Issue, iid)
+        if issue and current_user.has_project_access(issue.project_id):
+            issue.backlog_order = idx
+            updated += 1
+    db.session.commit()
+    return jsonify({'success': True, 'updated': updated})
 
 
 @sprints_bp.route('/<int:sprint_id>/remove-issue', methods=['POST'])

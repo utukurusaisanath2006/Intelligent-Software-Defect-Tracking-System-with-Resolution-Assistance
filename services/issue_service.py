@@ -43,6 +43,8 @@ class IssueService:
             os_info=data.get('os_info', '').strip()[:100],
             app_version=data.get('app_version', '').strip()[:60],
             due_date=data.get('due_date'),
+            parent_id=data.get('parent_id'),
+            backlog_order=data.get('backlog_order', 0) or 0,
             steps_to_reproduce=data.get('steps_to_reproduce', '').strip(),
             expected_result=data.get('expected_result', '').strip(),
             actual_result=data.get('actual_result', '').strip(),
@@ -93,7 +95,7 @@ class IssueService:
         tracked_fields = [
             'title', 'description', 'issue_type', 'category', 'severity',
             'priority', 'component', 'environment', 'browser', 'os_info',
-            'app_version', 'due_date', 'steps_to_reproduce',
+            'app_version', 'due_date', 'parent_id', 'steps_to_reproduce',
             'expected_result', 'actual_result', 'root_cause', 'resolution_notes',
         ]
 
