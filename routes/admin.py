@@ -643,3 +643,182 @@ def settings():
         'admin/settings.html',
         app_config=current_app.config,
     )
+
+
+# ---------------- Custom Role Permission Matrix ----------------
+
+@admin_bp.route('/permissions', methods=['GET', 'POST'])
+def permissions_matrix():
+    """View and edit custom role permissions for non-admin roles."""
+    from models.enterprise import PERMISSION_KEYS, RolePermission
+    from services import config_service
+
+    roles, lookup = config_service.get_permission_matrix()
+    if request.method == 'POST':
+        for role in roles:
+            for perm_key, _label in PERMISSION_KEYS:
+                field = f'perm__{role}__{perm_key}'
+                allowed = request.form.get(field) == '1'
+                row = RolePermission.query.filter_by(role=role, permission=perm_key).first()
+                if row:
+                    row.allowed = allowed
+                else:
+                    db.session.add(RolePermission(role=role, permission=perm_key, allowed=allowed))
+        db.session.add(Activity(
+            actor_id=current_user.id,
+            event_type=Activity.EVT_SECURITY_EVENT,
+            field_name='role_permissions',
+            details='Updated custom role permission matrix.',
+        ))
+        db.session.commit()
+        flash('Role permission matrix saved.', 'success')
+        return redirect(url_for('admin.permissions_matrix'))
+
+    return render_template(
+        'admin/permissions.html',
+        roles=roles,
+        permission_keys=PERMISSION_KEYS,
+        lookup=lookup,
+    )
+
+
+# ---------------- Admin Config Editor (Categories/Severities/Priorities/Statuses) ----------------
+
+@admin_bp.route('/config')
+def config_editor():
+    """Manage display labels, colors, ordering, and active state for system options."""
+    from models.enterprise import SystemConfigOption
+    from models.features import LABEL_COLOR_KEYS
+    from services import config_service
+
+    grouped = config_service.get_options_by_group()
+    return render_template(
+        'admin/config.html',
+        grouped=grouped,
+        groups=SystemConfigOption.VALID_GROUPS,
+        colors=LABEL_COLOR_KEYS,
+    )
+
+
+@admin_bp.route('/config/add', methods=['POST'])
+def config_add():
+    """Add a new configurable option."""
+    import re
+    from models.enterprise import SystemConfigOption
+    from models.features import LABEL_COLOR_KEYS
+
+    group = request.form.get('option_group', '').strip()
+    label = request.form.get('label', '').strip()[:80]
+    raw_key = request.form.get('key', '').strip().lower() or re.sub(r'[^a-z0-9_]+', '_', label.lower()).strip('_')
+    color = request.form.get('color', 'pine').strip()
+    if color not in LABEL_COLOR_KEYS:
+        color = 'pine'
+    if group not in SystemConfigOption.VALID_GROUPS or not raw_key or not label:
+        flash('Group, key, and label are required.', 'error')
+        return redirect(url_for('admin.config_editor'))
+    if SystemConfigOption.query.filter_by(option_group=group, key=raw_key).first():
+        flash(f'Option "{raw_key}" already exists in {group}.', 'error')
+        return redirect(url_for('admin.config_editor'))
+    db.session.add(SystemConfigOption(
+        option_group=group,
+        key=raw_key[:40],
+        label=label,
+        color=color,
+        sort_order=request.form.get('sort_order', 50, type=int) or 50,
+        is_active=True,
+    ))
+    db.session.commit()
+    flash(f'Added "{label}" to {group}.', 'success')
+    return redirect(url_for('admin.config_editor'))
+
+
+@admin_bp.route('/config/<int:opt_id>/toggle', methods=['POST'])
+def config_toggle(opt_id):
+    from models.enterprise import SystemConfigOption
+    opt = SystemConfigOption.query.get_or_404(opt_id)
+    opt.is_active = not opt.is_active
+    db.session.commit()
+    flash(f'{opt.label} {"enabled" if opt.is_active else "disabled"}.', 'success')
+    return redirect(url_for('admin.config_editor'))
+
+
+@admin_bp.route('/config/<int:opt_id>/update', methods=['POST'])
+def config_update(opt_id):
+    from models.enterprise import SystemConfigOption
+    from models.features import LABEL_COLOR_KEYS
+    opt = SystemConfigOption.query.get_or_404(opt_id)
+    label = request.form.get('label', '').strip()[:80]
+    color = request.form.get('color', opt.color).strip()
+    if label:
+        opt.label = label
+    if color in LABEL_COLOR_KEYS:
+        opt.color = color
+    opt.sort_order = request.form.get('sort_order', opt.sort_order, type=int)
+    db.session.commit()
+    flash(f'Updated "{opt.label}".', 'success')
+    return redirect(url_for('admin.config_editor'))
+
+
+# ---------------- Backup, Recovery & Data Archival ----------------
+
+@admin_bp.route('/data')
+def data_management():
+    """Database backup export, safe metadata restore, and bulk archival console."""
+    from services import backup_service
+    counts = backup_service.get_table_counts()
+    return render_template('admin/data.html', counts=counts)
+
+
+@admin_bp.route('/data/backup.json')
+def download_backup():
+    """Download portable JSON snapshot (excludes password hashes & secrets)."""
+    from services import backup_service
+    snapshot = backup_service.export_json_backup()
+    payload = json.dumps(snapshot, indent=2, default=str)
+    filename = f"intellitrack_backup_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.json"
+    resp = Response(
+        payload,
+        mimetype='application/json',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+    )
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
+@admin_bp.route('/data/restore', methods=['POST'])
+def restore_backup():
+    """Restore metadata (labels, config options, permissions) from backup JSON."""
+    from services import backup_service
+    file = request.files.get('backup_file')
+    if not file or not file.filename:
+        flash('Please upload a valid JSON backup file.', 'error')
+        return redirect(url_for('admin.data_management'))
+    try:
+        payload = json.loads(file.read().decode('utf-8'))
+    except (ValueError, UnicodeDecodeError):
+        flash('Uploaded file is not valid UTF-8 JSON.', 'error')
+        return redirect(url_for('admin.data_management'))
+    ok, msg = backup_service.restore_json_snapshot(payload, current_user)
+    flash(msg, 'success' if ok else 'error')
+    return redirect(url_for('admin.data_management'))
+
+
+@admin_bp.route('/data/archive-old', methods=['POST'])
+def archive_old_issues_route():
+    """Bulk soft-archive resolved/closed issues older than the chosen day threshold."""
+    from services import backup_service
+    days = request.form.get('days', 90, type=int)
+    archived = backup_service.archive_old_issues(days, current_user)
+    flash(f'Archived {archived} resolved/closed issue(s) older than {days} days.', 'success')
+    return redirect(url_for('admin.data_management'))
+
+
+# ---------------- APM & System Monitoring ----------------
+
+@admin_bp.route('/monitoring')
+def monitoring():
+    """Lightweight APM, DB latency, status breakdown, and error monitoring dashboard."""
+    from services import monitoring_service, backup_service
+    snap = monitoring_service.get_snapshot()
+    counts = backup_service.get_table_counts()
+    return render_template('admin/monitoring.html', snap=snap, counts=counts)

@@ -191,7 +191,9 @@ def create_app(config_name=None):
     # Block direct unauthenticated access to legacy static/uploads directory, generate CSP nonce & manage session lifetime
     @app.before_request
     def pre_request_security_check():
+        import time as _time
         g.csp_nonce = secrets.token_urlsafe(16)
+        g._req_start = _time.monotonic()
         if request.path.startswith('/static/uploads/'):
             abort(404)
         if current_user.is_authenticated:
@@ -230,6 +232,18 @@ def create_app(config_name=None):
             "frame-ancestors 'self';"
         )
         response.headers['Content-Security-Policy'] = csp_policy
+        # Record non-static request metrics into bounded APM ring buffer
+        start = getattr(g, '_req_start', None)
+        if start is not None and not request.path.startswith('/static/'):
+            import time as _time
+            from services import monitoring_service
+            monitoring_service.record_request(
+                method=request.method,
+                path=request.path,
+                endpoint=request.endpoint,
+                status_code=response.status_code,
+                duration_ms=(_time.monotonic() - start) * 1000.0,
+            )
         return response
 
     # Error handlers & Security event logging
@@ -264,6 +278,8 @@ def create_app(config_name=None):
 
     @app.errorhandler(500)
     def internal_server_error(e):
+        from services import monitoring_service
+        monitoring_service.record_error(request.path, request.endpoint, e.__class__.__name__, str(e))
         if request.path.startswith('/api/'):
             return jsonify({'success': False, 'error': 'Internal server error'}), 500
         return render_template('errors/500.html'), 500
