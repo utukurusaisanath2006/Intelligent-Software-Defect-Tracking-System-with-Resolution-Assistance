@@ -13,13 +13,19 @@ class Issue(db.Model):
         db.Index('ix_issues_assignee_status', 'assignee_id', 'status'),
     )
 
-    # Issue types
+    # Issue types (includes Agile hierarchy: epic -> story -> task/bug)
     TYPE_BUG = 'bug'
     TYPE_FEATURE = 'feature'
     TYPE_ENHANCEMENT = 'enhancement'
     TYPE_TECHNICAL_DEBT = 'technical_debt'
     TYPE_SUPPORT_TICKET = 'support_ticket'
-    VALID_TYPES = [TYPE_BUG, TYPE_FEATURE, TYPE_ENHANCEMENT, TYPE_TECHNICAL_DEBT, TYPE_SUPPORT_TICKET]
+    TYPE_EPIC = 'epic'
+    TYPE_STORY = 'story'
+    TYPE_TASK = 'task'
+    VALID_TYPES = [
+        TYPE_BUG, TYPE_FEATURE, TYPE_ENHANCEMENT, TYPE_TECHNICAL_DEBT,
+        TYPE_SUPPORT_TICKET, TYPE_EPIC, TYPE_STORY, TYPE_TASK,
+    ]
 
     # Severities
     SEV_CRITICAL = 'critical'
@@ -82,10 +88,12 @@ class Issue(db.Model):
     root_cause = db.Column(db.Text, default='')
     resolution_notes = db.Column(db.Text, default='')
 
-    # Lifecycle extras: archive, duplicate merge, deadlines
+    # Lifecycle extras: archive, duplicate merge, deadlines, hierarchy & backlog rank
     is_archived = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false(), index=True)
     archived_at = db.Column(db.DateTime, nullable=True)
     merged_into_id = db.Column(db.Integer, db.ForeignKey('issues.id'), nullable=True, index=True)
+    parent_id = db.Column(db.Integer, db.ForeignKey('issues.id'), nullable=True, index=True)
+    backlog_order = db.Column(db.Integer, nullable=False, default=0, server_default='0', index=True)
     due_date = db.Column(db.Date, nullable=True, index=True)
     deadline_alert_sent_at = db.Column(db.DateTime, nullable=True)
 
@@ -108,7 +116,8 @@ class Issue(db.Model):
                                  cascade='all, delete-orphan', order_by='Activity.created_at.desc()')
     attachments = db.relationship('Attachment', backref='issue', lazy='dynamic',
                                   cascade='all, delete-orphan')
-    merged_into = db.relationship('Issue', remote_side=[id], backref='merged_duplicates')
+    merged_into = db.relationship('Issue', remote_side=[id], foreign_keys=[merged_into_id], backref='merged_duplicates')
+    parent = db.relationship('Issue', remote_side=[id], foreign_keys=[parent_id], backref=db.backref('children', lazy='dynamic'))
     labels = db.relationship(
         'Label',
         secondary='issue_labels',
@@ -179,6 +188,16 @@ class Issue(db.Model):
             return {'state': 'due_soon', 'label': f'Due in {delta}d', 'days': delta}
         return {'state': 'on_track', 'label': f'Due {self.due_date.strftime("%b %d")}', 'days': delta}
 
+    @property
+    def child_progress(self):
+        """Return completion summary for child issues (Epic -> Story -> Task/Bug)."""
+        kids = self.children.filter(Issue.is_archived.is_(False)).all()
+        total = len(kids)
+        if total == 0:
+            return {'total': 0, 'done': 0, 'pct': 0, 'items': []}
+        done = sum(1 for k in kids if k.status in (self.STATUS_RESOLVED, self.STATUS_CLOSED))
+        return {'total': total, 'done': done, 'pct': round((done / total) * 100), 'items': kids}
+
     def to_dict(self):
         """Serialize issue to dictionary."""
         return {
@@ -198,6 +217,8 @@ class Issue(db.Model):
             'app_version': self.app_version or '',
             'is_archived': bool(self.is_archived),
             'merged_into_id': self.merged_into_id,
+            'parent_id': self.parent_id,
+            'backlog_order': self.backlog_order or 0,
             'due_date': self.due_date.isoformat() if self.due_date else None,
             'deadline_status': self.deadline_status,
             'labels': [lbl.to_dict() for lbl in (self.labels or [])],

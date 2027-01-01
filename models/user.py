@@ -71,9 +71,11 @@ class User(UserMixin, db.Model):
     __tablename__ = 'users'
 
     ROLE_ADMIN = 'admin'
+    ROLE_PROJECT_MANAGER = 'project_manager'
     ROLE_DEVELOPER = 'developer'
+    ROLE_QA_ENGINEER = 'qa_engineer'
     ROLE_REPORTER = 'reporter'
-    VALID_ROLES = [ROLE_ADMIN, ROLE_DEVELOPER, ROLE_REPORTER]
+    VALID_ROLES = [ROLE_ADMIN, ROLE_PROJECT_MANAGER, ROLE_DEVELOPER, ROLE_QA_ENGINEER, ROLE_REPORTER]
 
     VALID_GENDERS = [
         ('', 'Prefer not to say'),
@@ -303,12 +305,40 @@ class User(UserMixin, db.Model):
         return self.role == self.ROLE_ADMIN
 
     @property
+    def is_project_manager(self):
+        return self.role == self.ROLE_PROJECT_MANAGER
+
+    @property
     def is_developer(self):
         return self.role == self.ROLE_DEVELOPER
 
     @property
+    def is_qa_engineer(self):
+        return self.role == self.ROLE_QA_ENGINEER
+
+    @property
     def is_reporter(self):
         return self.role == self.ROLE_REPORTER
+
+    @property
+    def is_staff(self):
+        """True for internal team roles (admin, project_manager, developer, qa_engineer)."""
+        return self.role in (
+            self.ROLE_ADMIN,
+            self.ROLE_PROJECT_MANAGER,
+            self.ROLE_DEVELOPER,
+            self.ROLE_QA_ENGINEER,
+        )
+
+    def has_permission(self, permission_key):
+        """Check custom permission matrix (admins always allowed)."""
+        if self.is_admin:
+            return True
+        from models.enterprise import RolePermission, DEFAULT_PERMISSION_MATRIX
+        row = RolePermission.query.filter_by(role=self.role, permission=permission_key).first()
+        if row is not None:
+            return bool(row.allowed)
+        return bool(DEFAULT_PERMISSION_MATRIX.get(self.role, {}).get(permission_key, False))
 
     def has_project_access(self, project_id):
         """Check if user has access to a project."""
