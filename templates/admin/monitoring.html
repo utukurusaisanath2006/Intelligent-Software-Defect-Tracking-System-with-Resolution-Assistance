@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}System Monitoring — IntelliTrack{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item">Admin</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Monitoring</span>{% endblock %}
+{% block page_title %}APM &amp; System Monitoring{% endblock %}
+{% block page_subtitle %}In-process request latency, error rate, database ping health, and memory footprint.{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('admin.monitoring') }}" class="btn btn-secondary">Refresh Metrics</a>
+<a href="{{ url_for('api.api_monitoring_metrics') }}" target="_blank" rel="noopener" class="btn btn-primary">JSON Metrics</a>
+{% endblock %}
+
+{% block content %}
+<div class="metrics-grid">
+    <div class="stat-card stat-card-info tilt-card" data-tilt><div class="stat-value tabular-nums">{{ snap.requests_tracked }}</div><div class="stat-label">Requests Tracked (last 300)</div></div>
+    <div class="stat-card tilt-card" data-tilt><div class="stat-value tabular-nums">{{ snap.avg_latency_ms }} ms</div><div class="stat-label">Avg Latency (P95: {{ snap.p95_latency_ms }} ms)</div></div>
+    <div class="stat-card stat-card-{{ 'success' if snap.error_rate_pct == 0 else 'danger' }} tilt-card" data-tilt><div class="stat-value tabular-nums">{{ snap.error_rate_pct }}%</div><div class="stat-label">5xx Error Rate</div></div>
+    <div class="stat-card stat-card-{{ 'success' if snap.db_ok else 'danger' }} tilt-card" data-tilt><div class="stat-value tabular-nums">{{ snap.db_ping_ms if snap.db_ping_ms is not none else 'ERR' }} ms</div><div class="stat-label">DB Ping ({{ 'Healthy' if snap.db_ok else 'Down' }})</div></div>
+</div>
+
+<div class="content-grid cicd-split-grid">
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Slowest Endpoints</h2>
+        {% if snap.slowest_endpoints %}
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <thead><tr><th>Endpoint</th><th>Hits</th><th>Avg (ms)</th><th>Max (ms)</th><th>5xx</th></tr></thead>
+                <tbody>
+                    {% for ep in snap.slowest_endpoints %}
+                    <tr>
+                        <td class="mono text-xs">{{ ep.endpoint }}</td>
+                        <td class="mono">{{ ep.count }}</td>
+                        <td class="mono">{{ ep.avg_ms }}</td>
+                        <td class="mono">{{ ep.max_ms }}</td>
+                        <td class="mono">{{ ep.errors }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-sm"><p class="m-0">No requests recorded yet.</p></div>
+        {% endif %}
+    </section>
+
+    <section class="content-section">
+        <h2 class="section-title sprint-section-title mb-12">Status &amp; Resource Summary</h2>
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <tbody>
+                    <tr><td>2xx OK</td><td class="mono tabular-nums">{{ snap.status_buckets['2xx'] }}</td></tr>
+                    <tr><td>3xx Redirect</td><td class="mono tabular-nums">{{ snap.status_buckets['3xx'] }}</td></tr>
+                    <tr><td>4xx Client Error</td><td class="mono tabular-nums">{{ snap.status_buckets['4xx'] }}</td></tr>
+                    <tr><td>5xx Server Error</td><td class="mono tabular-nums">{{ snap.status_buckets['5xx'] }}</td></tr>
+                    <tr><td>Process Uptime</td><td class="mono">{{ snap.uptime_minutes }} min</td></tr>
+                    <tr><td>Process RSS Memory</td><td class="mono">{% if snap.memory_mb is not none %}{{ snap.memory_mb }} MB{% else %}N/A (non-Linux){% endif %}</td></tr>
+                    <tr><td>Total DB Issues</td><td class="mono tabular-nums">{{ counts.issues }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="content-section mt-16">
+    <h2 class="section-title sprint-section-title mb-12">Recent Server Errors</h2>
+    {% if snap.recent_errors %}
+    <div class="table-responsive">
+        <table class="table table-compact">
+            <thead><tr><th>Time (UTC)</th><th>Path</th><th>Exception</th><th>Message</th></tr></thead>
+            <tbody>
+                {% for err in snap.recent_errors %}
+                <tr>
+                    <td class="mono text-xs">{{ err.ts }}</td>
+                    <td class="mono text-xs">{{ err.path }}</td>
+                    <td class="mono text-xs">{{ err.exc_type }}</td>
+                    <td class="text-xs text-muted">{{ err.message }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state-sm"><p class="m-0">Zero server errors recorded in the current buffer.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

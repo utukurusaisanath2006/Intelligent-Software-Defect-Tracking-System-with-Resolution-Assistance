@@ -47,6 +47,17 @@
                             {% for t in valid_types %}<option value="{{ t }}">{{ t|replace('_',' ')|title }}</option>{% endfor %}
                         </select>
                     </div>
+                    {% if parent_candidates %}
+                    <div class="form-group">
+                        <label class="form-label" for="parent_id">Parent Issue (Optional)</label>
+                        <select id="parent_id" name="parent_id" class="form-select">
+                            <option value="">None (top-level)</option>
+                            {% for pc in parent_candidates %}
+                            <option value="{{ pc.id }}">[{{ pc.issue_key }}] {{ pc.type_display }} — {{ pc.title|truncate(34) }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
                     {% if current_user.is_reporter %}
                     <p class="form-hint m-0 mb-12" id="autoTriageNote">
                         Severity, priority and the assigned developer are set automatically by IntelliTrack

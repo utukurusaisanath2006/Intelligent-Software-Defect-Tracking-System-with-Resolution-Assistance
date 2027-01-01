@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Role Permissions — IntelliTrack{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-item">Admin</span><span class="breadcrumb-sep">/</span><span class="breadcrumb-item">Permissions</span>{% endblock %}
+{% block page_title %}Role Permission Matrix{% endblock %}
+{% block page_subtitle %}Customize capability flags for non-admin roles. Administrators always retain full access.{% endblock %}
+
+{% block content %}
+<div class="content-section">
+    <form method="POST" action="{{ url_for('admin.permissions_matrix') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="table-responsive">
+            <table class="table table-compact">
+                <thead>
+                    <tr>
+                        <th>Permission</th>
+                        {% for role in roles %}
+                        <th>{{ role|replace('_',' ')|title }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for perm_key, perm_label in permission_keys %}
+                    <tr>
+                        <td>
+                            <strong>{{ perm_label }}</strong>
+                            <div class="mono text-xs text-muted">{{ perm_key }}</div>
+                        </td>
+                        {% for role in roles %}
+                        <td>
+                            <label class="cicd-check-pill">
+                                <input type="checkbox" name="perm__{{ role }}__{{ perm_key }}" value="1" {{ 'checked' if lookup.get((role, perm_key), False) }}>
+                                <span>Allow</span>
+                            </label>
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-16">
+            <button type="submit" class="btn btn-primary">Save Permission Matrix</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
