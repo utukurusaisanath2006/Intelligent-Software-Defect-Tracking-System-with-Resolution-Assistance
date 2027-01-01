@@ -133,6 +133,12 @@ List or create reusable issue labels.
 
 List or create reusable issue labels.
 
+## Monitoring
+
+### GET `/api/v1/monitoring/metrics`
+
+Return in-process APM latency, error rate, and DB ping metrics (admin only).
+
 ## Notifications
 
 ### GET `/api/v1/notifications`

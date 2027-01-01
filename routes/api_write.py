@@ -611,3 +611,13 @@ def api_analytics_quality():
             'defect_density': AnalyticsService.get_defect_density(**scope),
         },
     })
+
+
+@api_bp.route('/monitoring/metrics', methods=['GET'])
+@login_required
+def api_monitoring_metrics():
+    """Return in-process APM latency, error rate, and DB ping metrics (admin only)."""
+    if not current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Admin required'}), 403
+    from services import monitoring_service
+    return jsonify({'success': True, 'data': monitoring_service.get_snapshot()})
