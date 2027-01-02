@@ -325,3 +325,49 @@ def test_extended_write_rest_api(client, sample_data):
     del_res = client.delete(f'/api/v1/issues/{key}')
     assert del_res.status_code == 200
     assert del_res.get_json()['archived'] is True
+
+
+def test_cicd_github_http_error_messages(app, monkeypatch):
+    import urllib.error
+    import urllib.request
+    from email.message import Message
+    from services.cicd_service import clear_cache, fetch_github_actions_runs
+
+    app.config['CICD_FETCH_IN_TESTS'] = True
+    try:
+        # HTTP 403 rate limit exhausted
+        def _rate_limited(req, timeout=5):
+            hdrs = Message()
+            hdrs['X-RateLimit-Remaining'] = '0'
+            raise urllib.error.HTTPError(req.full_url, 403, 'rate limit exceeded', hdrs, None)
+
+        monkeypatch.setattr(urllib.request, 'urlopen', _rate_limited)
+        clear_cache()
+        res_403 = fetch_github_actions_runs('acme/intellitrack', force_refresh=True)
+        assert res_403['available'] is False
+        assert 'HTTP 403' in res_403['error']
+        assert 'GITHUB_TOKEN' in res_403['error']
+
+        # HTTP 401 invalid token
+        def _unauth(req, timeout=5):
+            raise urllib.error.HTTPError(req.full_url, 401, 'Unauthorized', Message(), None)
+
+        monkeypatch.setattr(urllib.request, 'urlopen', _unauth)
+        clear_cache()
+        res_401 = fetch_github_actions_runs('acme/intellitrack', force_refresh=True)
+        assert res_401['available'] is False
+        assert 'HTTP 401' in res_401['error']
+
+        # HTTP 404 repo not found
+        def _not_found(req, timeout=5):
+            raise urllib.error.HTTPError(req.full_url, 404, 'Not Found', Message(), None)
+
+        monkeypatch.setattr(urllib.request, 'urlopen', _not_found)
+        clear_cache()
+        res_404 = fetch_github_actions_runs('acme/intellitrack', force_refresh=True)
+        assert res_404['available'] is False
+        assert 'HTTP 404' in res_404['error']
+        assert 'Not Found' in res_404['error']
+    finally:
+        app.config['CICD_FETCH_IN_TESTS'] = False
+        clear_cache()
