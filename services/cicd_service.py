@@ -103,6 +103,8 @@ def fetch_github_actions_runs(repo_full_name, force_refresh=False):
         }
 
     url = f'https://api.github.com/repos/{repo_full_name}/actions/runs?per_page=15'
+    if not url.startswith('https://'):
+        raise ValueError('Only HTTPS GitHub API URLs are allowed.')
     headers = {
         'Accept': 'application/vnd.github+json',
         'User-Agent': 'IntelliTrack-CICD-Dashboard/1.0',
@@ -112,7 +114,8 @@ def fetch_github_actions_runs(repo_full_name, force_refresh=False):
 
     req = urllib.request.Request(url, headers=headers, method='GET')
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        # HTTPS scheme is strictly verified immediately above.
+        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
             raw = json.loads(resp.read().decode('utf-8'))
         runs = []
         for r in raw.get('workflow_runs', [])[:15]:
@@ -151,7 +154,32 @@ def fetch_github_actions_runs(repo_full_name, force_refresh=False):
             'cache_age_seconds': 0,
             'cached': False,
         }
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+    except urllib.error.HTTPError as exc:
+        remaining = exc.headers.get('X-RateLimit-Remaining') if exc.headers else None
+        reason = str(exc.reason or '').strip()
+        if exc.code == 403 and (remaining == '0' or 'rate limit' in reason.lower()):
+            err_msg = (
+                'GitHub API rate limit reached (HTTP 403). '
+                'Add GITHUB_TOKEN in Render Environment for 5,000 req/hr.'
+            )
+        elif exc.code == 401:
+            err_msg = (
+                'GitHub API returned HTTP 401 (Unauthorized). '
+                'Check GITHUB_TOKEN in Render Environment.'
+            )
+        else:
+            err_msg = f'GitHub API returned HTTP {exc.code} ({reason or "error"}). Showing DB & workflow fallback.'
+        exc.close()
+        payload = {
+            'available': False,
+            'source': 'fallback',
+            'runs': [],
+            'error': err_msg,
+            'fetched_at': datetime.now(timezone.utc).replace(tzinfo=None).strftime('%Y-%m-%d %H:%M:%S UTC'),
+            'cache_age_seconds': 0,
+            'cached': False,
+        }
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
         payload = {
             'available': False,
             'source': 'fallback',

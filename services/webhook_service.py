@@ -35,7 +35,8 @@ class WebhookService:
         allow_private = bool(current_app.config.get('WEBHOOK_ALLOW_PRIVATE_IPS', False))
         if not allow_private:
             hostname = parsed.hostname.lower()
-            if hostname in ('localhost', '127.0.0.1', '::1', '0.0.0.0', 'metadata.google.internal'):
+            # SSRF blocklist string check, not a socket bind.
+            if hostname in ('localhost', '127.0.0.1', '::1', '0.0.0.0', 'metadata.google.internal'):  # nosec B104
                 return False, 'Webhook URL cannot target loopback or internal metadata hosts.'
             try:
                 infos = socket.getaddrinfo(hostname, None)
@@ -97,7 +98,8 @@ class WebhookService:
         else:
             req = urllib.request.Request(webhook.target_url, data=body_bytes, headers=headers, method='POST')
             try:
-                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                # URL scheme is restricted to http/https by validate_target_url.
+                with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310
                     status_code = resp.status
                     success = 200 <= resp.status < 300
                     excerpt = (resp.read(300) or b'').decode('utf-8', errors='replace')[:280]
